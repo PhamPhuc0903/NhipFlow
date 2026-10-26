@@ -14,3 +14,6 @@ Commit nên có nghĩa và rõ ràng. Thêm các từ sau tùy theo nội dung u
 1. Pull code từ branch development
 2. Tạo 1 branch mới tên task
 3. Submit code lên branch mới với content commit rõ ràng
+# Build và Run
+npm install
+npm run dev
