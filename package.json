@@ -1,0 +1,34 @@
+{
+    "name": "ticket-management",
+    "version": "1.0.0",
+    "private": true,
+    "workspaces": [
+        "apps/frontend",
+        "apps/backend"
+    ],
+    "scripts": {
+        "dev": "concurrently -k -n FRONTEND,BACKEND -c blue,green \"npm run dev -w @ticket-management/frontend\" \"npm run dev -w @ticket-management/backend\"",
+        "dev:frontend": "npm run dev -w @ticket-management/frontend",
+        "dev:backend": "npm run dev -w @ticket-management/backend",
+        "build": "npm run build -w @ticket-management/frontend && npm run build -w @ticket-management/backend",
+        "lint": "eslint \"apps/**/*.{ts,tsx}\"",
+        "lint:fix": "eslint \"apps/**/*.{ts,tsx}\" --fix",
+        "format": "prettier --write .",
+        "format:check": "prettier --check .",
+        "typecheck": "npm run typecheck @ticket-management/frontend && npm run typecheck @ticket-management/backend"
+    },
+    "devDependencies": {
+        "@eslint/js": "^10.0.1",
+        "concurrently": "^9.0.0",
+        "eslint": "^10.13.0",
+        "eslint-config-prettier": "^10.1.8",
+        "eslint-plugin-react-hooks": "^7.1.1",
+        "eslint-plugin-react-refresh": "^0.5.7",
+        "globals": "^17.13.0",
+        "prettier": "^3.9.10",
+        "typescript-eslint": "^8.72.0"
+    },
+    "dependencies": {
+        "dotenv": "^18.0.8"
+    }
+}
