@@ -1,0 +1,97 @@
+.sidebar {
+    flex: 0 0 auto;
+    overflow: hidden; /* che phần nội dung bị tràn */
+    transition: width 0.4s ease;
+    padding: 16px;
+    border-right: 1px solid var(--border-color);
+}
+
+.sidebar-toggle {
+    display: flex;
+    justify-content: center;
+}
+
+.sidebar-workspace {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+}
+
+.workspace-name {
+    font-size: var(--font-size-base);
+    font-weight: 600;
+}
+
+.workspace-member {
+    font-size: var(--font-size-small);
+}
+
+.sidebar-navigation {
+    margin: 28px 0 16px 0;
+}
+
+.sidebar-toggle button:hover {
+    background-color: var(--active-background) !important;
+}
+
+.navigation_block-name {
+    text-transform: uppercase;
+    font-size: var(--font-size-base);
+    letter-spacing: 1px;
+    color: #9ca3af;
+    font-weight: 500;
+    margin-bottom: 12px;
+}
+
+.navigation-list {
+    list-style-type: none;
+}
+
+.navigation__icon {
+    width: 16px;
+}
+
+.navigation-list {
+    display: block;
+}
+
+.navigation-item.active {
+    background-color: var(--active-background);
+}
+
+.navigation-item.active a span {
+    pointer-events: all;
+    font-weight: 600;
+}
+
+.navigation-item a {
+    display: flex;
+    justify-content: center;
+    color: #000;
+    text-decoration: none;
+}
+
+.navigation-item:hover {
+    background-color: var(--active-background);
+}
+
+.navigation-item:hover a {
+    font-weight: 600;
+}
+
+.navigation-item {
+    cursor: pointer;
+    padding: 12px;
+    margin: 8px 0;
+    border-radius: 10px;
+}
+
+.navigation__name {
+    flex: 1;
+    padding-left: 8px;
+}
+
+@media (min-width: 744px) and (max-width: 1376px) and (pointer: coarse) {
+
+}
