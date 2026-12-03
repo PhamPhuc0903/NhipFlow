@@ -12,7 +12,7 @@
     height: 52px;
     flex-shrink: 0;
     display: grid;
-    grid-template-columns: 1fr minmax(0, 280px) 1fr;  /* 480px = độ rộng tối đa của search */
+    grid-template-columns: 1fr minmax(0, 280px) 1fr; /* 480px = độ rộng tối đa của search */
     align-items: center;
     gap: 16px;
     padding: 0 24px;
@@ -31,13 +31,14 @@
 }
 
 @media (max-width: 767px) {
-  .header {
-    grid-template-columns: auto minmax(0, 0.8fr) auto;
-    gap: 8px;
-    padding: 0 12px;
-  }
+    .header {
+        grid-template-columns: auto minmax(0, 0.8fr) auto;
+        gap: 8px;
+        padding: 0 12px;
+    }
 
-  .ant-drawer-header, .ant-drawer-body {
-    padding: 12px !important;
-  }
+    .ant-drawer-header,
+    .ant-drawer-body {
+        padding: 12px !important;
+    }
 }

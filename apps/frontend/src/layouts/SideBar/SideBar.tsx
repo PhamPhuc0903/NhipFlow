@@ -13,8 +13,8 @@ interface SideBarProps {
 export const SideBar = ({ collapsed, onToggle }: SideBarProps) => {
     const isTablet = useMediaQuery("(min-width: 744px) and (max-width: 1199px)");
 
-    const collapsedWidth = 72  // px
-    const expandWidth = isTablet ? 220 : 260;   // px
+    const collapsedWidth = 72; // px
+    const expandWidth = isTablet ? 220 : 260; // px
 
     return (
         <aside
@@ -62,4 +62,3 @@ export const SideBar = ({ collapsed, onToggle }: SideBarProps) => {
         </aside>
     );
 };
-

@@ -7,10 +7,8 @@ function App() {
     return (
         <Routes>
             <Route element={<MainLayout />}>
-                
                 <Route path="/" element={<Dashboard />} />
                 <Route path="/notifications" element={<Dashboard />} /> {/* element chứa body */}
-                
             </Route>
         </Routes>
     );
