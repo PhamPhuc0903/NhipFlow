@@ -1,4 +1,3 @@
-
 import js from "@eslint/js";
 import globals from "globals";
 import reactHooks from "eslint-plugin-react-hooks";
@@ -11,39 +10,32 @@ import { fileURLToPath } from "node:url";
 const tsconfigRootDir = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig([
-  globalIgnores([
-    "**/dist/**",
-    "**/node_modules/**",
-    "**/coverage/**",
-  ]),
+    globalIgnores(["**/dist/**", "**/node_modules/**", "**/coverage/**"]),
 
-  {
-    files: ["apps/frontend/**/*.{ts,tsx}"],
-    extends: [
-      js.configs.recommended,
-      tseslint.configs.recommended,
-      reactHooks.configs.flat.recommended,
-      reactRefresh.configs.vite,
-    ],
-    languageOptions: {
-      globals: globals.browser,
-      parserOptions: {
-        tsconfigRootDir,
-      },
+    {
+        files: ["apps/frontend/**/*.{ts,tsx}"],
+        extends: [
+            js.configs.recommended,
+            tseslint.configs.recommended,
+            reactHooks.configs.flat.recommended,
+            reactRefresh.configs.vite,
+        ],
+        languageOptions: {
+            globals: globals.browser,
+            parserOptions: {
+                tsconfigRootDir,
+            },
+        },
     },
-  },
 
-  {
-    files: ["apps/backend/**/*.ts"],
-    extends: [
-      js.configs.recommended,
-      tseslint.configs.recommended,
-    ],
-    languageOptions: {
-      globals: globals.node,
-      parserOptions: {
-        tsconfigRootDir,
-      },
+    {
+        files: ["apps/backend/**/*.ts"],
+        extends: [js.configs.recommended, tseslint.configs.recommended],
+        languageOptions: {
+            globals: globals.node,
+            parserOptions: {
+                tsconfigRootDir,
+            },
+        },
     },
-  },
 ]);
