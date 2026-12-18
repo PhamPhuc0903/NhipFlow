@@ -1,7 +1,6 @@
+import "dotenv/config";
 import express from "express";
 import cors from "cors";
-
-require("dotenv").config();
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
