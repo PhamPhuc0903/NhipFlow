@@ -1,30 +1,37 @@
 import { Avatar, Button, Input } from "antd";
 import "./Header.css";
-import { MenuOutlined, UserOutlined } from "@ant-design/icons";
+import { MenuOutlined, SearchOutlined, UserOutlined } from "@ant-design/icons";
 
 type HeaderProps = {
     avatarUrl?: string | null;
     onMenuClick?: () => void;
+    search?: { query: string; onChange: (query: string) => void };
 };
 
-const { Search } = Input;
-
-export function Header({ avatarUrl, onMenuClick }: HeaderProps) {
+export function Header({ avatarUrl, onMenuClick, search }: HeaderProps) {
     return (
         <header className="header">
             {onMenuClick && (
                 <Button
                     className="header__menu"
-                    icon={<MenuOutlined />} // từ "@ant-design/icons"
+                    icon={<MenuOutlined />}
                     onClick={onMenuClick}
                     aria-label="Open menu"
                 />
             )}
-            <div className="header__item">
-                <div className="header__search">
-                    <Search size="medium" placeholder="Search..." />
+            {search && (
+                <div className="header__item">
+                    <Input
+                        className="header__search"
+                        aria-label="Search schedule"
+                        prefix={<SearchOutlined />}
+                        placeholder="Search schedule..."
+                        value={search.query}
+                        allowClear
+                        onChange={(event) => search.onChange(event.target.value)}
+                    />
                 </div>
-            </div>
+            )}
 
             <div className="header__avatar">
                 <Avatar size={32} src={avatarUrl || undefined} icon={<UserOutlined />} />

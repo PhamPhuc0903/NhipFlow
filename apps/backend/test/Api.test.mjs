@@ -1,0 +1,67 @@
+import assert from "node:assert/strict";
+import { once } from "node:events";
+import { after, before, test } from "node:test";
+import { app } from "../dist/App.js";
+import { parseCreate } from "../dist/modules/tickets/TicketValidation.js";
+
+let server;
+let baseUrl;
+before(async () => {
+    server = app.listen(0, "127.0.0.1");
+    await once(server, "listening");
+    baseUrl = `http://127.0.0.1:${server.address().port}/api`;
+});
+after(() => server?.close());
+
+test("health is public", async () => {
+    const response = await fetch(baseUrl + "/health");
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).status, "ok");
+});
+
+// These requests must be rejected before a database connection is needed.
+for (const [method, path] of [
+    ["GET", "/tickets"],
+    ["GET", "/tickets/123"],
+    ["POST", "/tickets"],
+    ["DELETE", "/tickets/123"],
+    ["GET", "/schedule?from=2026-12-01&to=2026-12-31"],
+]) {
+    test(`${method} ${path} requires a session`, async () => {
+        const response = await fetch(baseUrl + path, { method });
+        assert.equal(response.status, 401);
+        assert.deepEqual(await response.json(), { message: "Session required" });
+    });
+}
+
+test("malformed JSON gets a client error", async () => {
+    const response = await fetch(baseUrl + "/tickets", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{",
+    });
+    assert.equal(response.status, 400);
+    assert.deepEqual(await response.json(), { message: "Invalid request body" });
+});
+
+test("unknown API path returns a JSON 404", async () => {
+    const response = await fetch(baseUrl + "/missing");
+    assert.equal(response.status, 404);
+    assert.deepEqual(await response.json(), { message: "API endpoint not found" });
+});
+
+const input = { workspaceId: "c5830cae-8224-4134-b933-e43aa3117ee7", title: "  Fix layout  " };
+test("ticket defaults and date conversion follow the MySQL schema", () => {
+    const ticket = parseCreate({ ...input, endDate: "2028-02-29", estimate: 1.5 });
+    assert.equal(ticket.title, "Fix layout");
+    assert.equal(ticket.status, "open");
+    assert.equal(ticket.priority, "normal");
+    assert.equal(ticket.minutes, 90);
+    assert.equal(ticket.deadline, "2028-02-29 23:59:59.999");
+});
+
+test("invalid dates and negative estimates are rejected before creating a ticket", () => {
+    for (const invalid of [{ endDate: "2026-02-29" }, { estimate: -1 }, { title: "  " }]) {
+        assert.throws(() => parseCreate({ ...input, ...invalid }), { status: 400 });
+    }
+});

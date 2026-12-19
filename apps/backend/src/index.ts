@@ -1,21 +1,7 @@
-import express from "express";
-import cors from "cors";
+import "dotenv/config";
+import { app } from "./App";
 
-require("dotenv").config();
-
-const app = express();
-const PORT = Number(process.env.PORT) || 3000;
-
-app.use(cors());
-app.use(express.json());
-
-app.get("/api/health", (_req, res) => {
-    res.json({
-        status: "ok",
-        message: "Ticket Management API is running",
-    });
-});
-
-app.listen(PORT, () => {
-    console.log(`API server running at http://localhost:${PORT}`);
+const port = Number(process.env.PORT) || 3000;
+app.listen(port, () => {
+    console.log(`API server running at http://localhost:${port}`);
 });

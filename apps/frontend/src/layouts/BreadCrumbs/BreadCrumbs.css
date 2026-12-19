@@ -1,0 +1,38 @@
+.breadcrumb {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    height: 40px;
+    padding: 4px 16px;
+    gap: 8px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.breadcrumb .ant-breadcrumb {
+    min-width: 0;
+    overflow-x: auto;
+}
+
+.breadcrumb .ant-breadcrumb ol {
+    flex-wrap: nowrap;
+    gap: 4px;
+}
+
+.breadcrumb .ant-breadcrumb-link a {
+    display: block;
+    height: auto;
+    margin: 0;
+    padding: 4px 12px;
+    color: #4b5563;
+}
+
+.breadcrumb .ant-breadcrumb-link a[aria-current="page"] {
+    background: var(--active-background);
+}
+
+button.breadcrumb-back {
+    width: 40px;
+    flex-shrink: 0;
+    border-radius: 0;
+    border-right: 2px solid var(--border-color);
+}

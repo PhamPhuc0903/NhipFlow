@@ -7,14 +7,14 @@ import { useMediaQuery } from "../../hooks/useMediaQuery";
 
 interface SideBarProps {
     collapsed: boolean; // trạng thái thu gọn: true / false
-    onToggle: () => void; // hàm không nhận tham số, không trả về gì
+    onToggle: () => void;
 }
 
 export const SideBar = ({ collapsed, onToggle }: SideBarProps) => {
     const isTablet = useMediaQuery("(min-width: 744px) and (max-width: 1199px)");
 
-    const collapsedWidth = 72; // px
-    const expandWidth = isTablet ? 220 : 260; // px
+    const collapsedWidth = 72;
+    const expandWidth = isTablet ? 220 : 260;
 
     return (
         <aside
@@ -28,7 +28,7 @@ export const SideBar = ({ collapsed, onToggle }: SideBarProps) => {
                 {!collapsed && (
                     <div className="sidebar-workspace">
                         <div className="workspace-image">
-                            <img src={WorkspaceIcon} /> {/* workspace logo */}
+                            <img src={WorkspaceIcon} alt="" /> {/* workspace logo */}
                         </div>
                         <div className="workspace-info">
                             <p className="workspace-name">Workspace</p> {/* workspace name */}
@@ -38,6 +38,7 @@ export const SideBar = ({ collapsed, onToggle }: SideBarProps) => {
                 )}
 
                 <Button
+                    aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
                     onClick={onToggle}
                     icon={
                         collapsed ? (
