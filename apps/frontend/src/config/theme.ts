@@ -6,6 +6,14 @@ export const getThemeConfig = (mode: "light" | "dark"): ThemeConfig => ({
     token: {
         // Brand
         colorPrimary: "#91C9D7",
+
+        fontSize: 14,
+
+        // Border
+        borderRadius: 8,
+
+        // Layout
+        controlHeight: 40,
     },
 
     components: {
