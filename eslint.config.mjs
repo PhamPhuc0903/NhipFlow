@@ -29,7 +29,7 @@ export default defineConfig([
     },
 
     {
-        files: ["apps/backend/**/*.ts"],
+        files: ["apps/backend/**/*.ts", "apps/shared/types/**/*.ts"],
         extends: [js.configs.recommended, tseslint.configs.recommended],
         languageOptions: {
             globals: globals.node,

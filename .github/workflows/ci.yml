@@ -6,11 +6,13 @@ on:
             - dev
             - development
             - production
+            - product
     push:
         branches:
             - dev
             - development
             - production
+            - product
 
 permissions:
     contents: read
@@ -31,8 +33,11 @@ jobs:
                   cache: npm
                   cache-dependency-path: package-lock.json
 
+            - name: Reject tracked environment files
+              run: npm run check:env
+
             - name: Install dependencies
-              run: npm ci
+              run: npm ci --include=optional
 
             - name: Check formatting
               run: npm run format:check
@@ -49,5 +54,5 @@ jobs:
             - name: Build frontend
               run: npm run build --workspace=apps/frontend
 
-            - name: Build backend
-              run: npm run build --workspace=apps/backend
+            - name: Build backend and test API
+              run: npm test

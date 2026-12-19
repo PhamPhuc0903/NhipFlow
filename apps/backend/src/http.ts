@@ -1,0 +1,57 @@
+import type { RequestHandler } from "express";
+import { createHash } from "node:crypto";
+import type { RowDataPacket } from "mysql2/promise";
+import pool from "../../../lib/database.js";
+
+export class HttpError extends Error {
+    constructor(
+        public readonly status: number,
+        message: string,
+    ) {
+        super(message);
+    }
+}
+
+export function uuid(value: unknown, field: string) {
+    if (
+        typeof value !== "string" ||
+        !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(value)
+    ) {
+        throw new HttpError(400, "Invalid " + field);
+    }
+    return value.toLowerCase();
+}
+
+export function day(value: unknown, field: string) {
+    if (typeof value === "string" && /^[1-9]\d{3}-\d{2}-\d{2}$/.test(value)) {
+        const parsed = new Date(value + "T00:00:00Z");
+        if (Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value) {
+            return value;
+        }
+    }
+    throw new HttpError(400, "Invalid " + field + ". Expected YYYY-MM-DD.");
+}
+
+// Bind every query to an active session. Never accept an actor ID in the request body.
+export const requireSession: RequestHandler = async (req, res, next) => {
+    const auth = req.get("authorization");
+    const cookie = req.get("cookie")?.match(/(?:^|;\s*)tm_session=([^;]+)/)?.[1];
+    const token = auth
+        ? /^Bearer (\S+)$/i.exec(auth)?.[1]
+        : req.method === "GET"
+          ? cookie
+          : undefined;
+    if (!token) throw new HttpError(401, "Session required");
+    const hash = createHash("sha256").update(token).digest("hex");
+    const [rows] = await pool.execute<RowDataPacket[]>(
+        `SELECT s.user_id FROM user_sessions s
+         JOIN users u ON u.id = s.user_id AND u.is_active = 1 AND u.deleted_at IS NULL
+         WHERE s.token_hash = ? AND s.revoked_at IS NULL AND s.deleted_at IS NULL
+           AND s.expires_at > CURRENT_TIMESTAMP(3) LIMIT 1`,
+        [hash],
+    );
+    if (!rows.length) throw new HttpError(401, "Invalid or expired session");
+    res.locals.userId = rows[0].user_id;
+    res.set("Cache-Control", "private, no-store");
+    next();
+};

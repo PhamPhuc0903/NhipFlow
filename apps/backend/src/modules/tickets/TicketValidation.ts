@@ -1,0 +1,57 @@
+import { PRIORITIES, STATUSES } from "@ticket-management/shared";
+import { day, HttpError, uuid } from "../../http";
+
+export function parseCreate(body: unknown) {
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+        throw new HttpError(400, "Expected a ticket");
+    }
+    const data = body as Record<string, unknown>;
+    const workspaceId = uuid(data.workspaceId, "workspaceId");
+    if (
+        typeof data.title !== "string" ||
+        !data.title.trim() ||
+        [...data.title.trim()].length > 500
+    ) {
+        throw new HttpError(400, "Title must contain 1 to 500 characters");
+    }
+    const description = data.description ?? null;
+    if (
+        description !== null &&
+        (typeof description !== "string" || Buffer.byteLength(description) > 65535)
+    ) {
+        throw new HttpError(400, "Invalid description");
+    }
+    const status = STATUSES.find((s) => s === (data.status ?? "open"));
+    const priority = PRIORITIES.find((p) => p === (data.priority ?? "normal"));
+    if (!status || !priority) throw new HttpError(400, "Invalid status or priority");
+
+    const ids = data.assignees ?? [];
+    if (!Array.isArray(ids)) throw new HttpError(400, "Assignees must be an array");
+    const assignees = [...new Set(ids.map((id) => uuid(id, "assignee")))];
+    let minutes: number | null = null;
+    if (data.estimate != null) {
+        if (
+            typeof data.estimate !== "number" ||
+            data.estimate < 0 ||
+            !Number.isFinite(data.estimate) ||
+            data.estimate * 60 > 4294967295
+        ) {
+            throw new HttpError(400, "Invalid estimate in hours");
+        }
+        minutes = Math.round(data.estimate * 60);
+    }
+    const endDate = data.endDate == null ? null : day(data.endDate, "endDate");
+    if (data.startDate != null && day(data.startDate, "startDate") !== endDate) {
+        throw new HttpError(400, "Only a single deadline is supported. Use endDate.");
+    }
+    return {
+        title: data.title.trim(),
+        workspaceId,
+        description,
+        status,
+        priority,
+        assignees,
+        minutes,
+        deadline: endDate ? endDate + " 23:59:59.999" : null,
+    };
+}
