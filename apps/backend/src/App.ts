@@ -1,6 +1,7 @@
 import cors from "cors";
 import express, { type ErrorRequestHandler } from "express";
-import { HttpError, requireSession } from "./http";
+import { HttpError, requireNotificationSession, requireSession } from "./http";
+import { notificationRoutes } from "./modules/notifications/NotificationRoutes";
 import { scheduleRoutes } from "./modules/schedule/ScheduleRoutes";
 import { ticketRoutes } from "./modules/tickets/TicketRoutes";
 
@@ -17,6 +18,7 @@ app.get("/api/health", (_req, res) => {
 
 app.use("/api/tickets", requireSession, ticketRoutes);
 app.use("/api/schedule", requireSession, scheduleRoutes);
+app.use("/api/notifications", requireNotificationSession, notificationRoutes);
 app.use("/api", (_req, res) => {
     res.status(404).json({ message: "API endpoint not found" });
 });

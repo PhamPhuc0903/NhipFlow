@@ -4,6 +4,7 @@ import { Link, Navigate, Route, Routes } from "react-router-dom";
 import "./App.css";
 import { MainLayout } from "./layouts/MainLayout/MainLayout";
 
+const NotificationsPage = lazy(() => import("./features/notifications/NotificationsPage"));
 const SchedulePage = lazy(() => import("./features/schedule/SchedulePage"));
 
 function ComingSoon({ name }: { name: string }) {
@@ -29,7 +30,14 @@ function App() {
                         </Suspense>
                     }
                 />
-                <Route path="/notifications" element={<ComingSoon name="Notifications" />} />
+                <Route
+                    path="/notifications"
+                    element={
+                        <Suspense fallback={<Spin className="page-empty" />}>
+                            <NotificationsPage />
+                        </Suspense>
+                    }
+                />
                 <Route path="/tasks" element={<ComingSoon name="Tasks" />} />
                 <Route path="/spaces" element={<ComingSoon name="Spaces" />} />
                 <Route

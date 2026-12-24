@@ -20,7 +20,10 @@
         "build:shared": "npm run build --workspace=apps/shared",
         "test": "npm test --workspace=apps/backend",
         "check": "npm run check:env && npm run format:check && npm run lint && npm run typecheck && npm run build --workspace=apps/frontend && npm test",
-        "check:env": "node scripts/CheckEnv.mjs"
+        "check:env": "node scripts/CheckEnv.mjs",
+        "db:notifications": "node --env-file-if-exists=apps/backend/.env scripts/SetupNotifications.mjs",
+        "demo:notifications": "node --env-file-if-exists=apps/backend/.env scripts/DemoNotifications.mjs",
+        "test:notifications": "npm run build --workspace=apps/backend && node --env-file-if-exists=apps/backend/.env --test scripts/TestNotifications.mjs"
     },
     "devDependencies": {
         "@eslint/js": "^10.0.1",

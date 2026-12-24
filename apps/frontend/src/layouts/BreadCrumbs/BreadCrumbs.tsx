@@ -1,10 +1,11 @@
 import { LeftOutlined } from "@ant-design/icons";
 import { Breadcrumb, Button } from "antd";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { navigation } from "../../config/Navigation";
 import "./BreadCrumbs.css";
 
+const NotificationMenu = lazy(() => import("../../features/notifications/NotificationMenu"));
 const pageNames = new Map(navigation.map(({ href, label }) => [href, label]));
 const storageKey = "visited-pages";
 
@@ -55,6 +56,11 @@ export const BreadCrumbs = () => {
                 disabled={!previous}
             />
             <Breadcrumb separator="" items={items} />
+            {pathname === "/notifications" && (
+                <Suspense fallback={null}>
+                    <NotificationMenu />
+                </Suspense>
+            )}
         </div>
     );
 };
