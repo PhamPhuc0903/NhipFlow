@@ -26,6 +26,10 @@ for (const [method, path] of [
     ["POST", "/tickets"],
     ["DELETE", "/tickets/123"],
     ["GET", "/schedule?from=2026-12-01&to=2026-12-31"],
+    ["GET", "/notifications"],
+    ["PATCH", "/notifications/123"],
+    ["PATCH", "/notifications/clear-all"],
+    ["PATCH", "/notifications/undo-clear-all"],
 ]) {
     test(`${method} ${path} requires a session`, async () => {
         const response = await fetch(baseUrl + path, { method });
@@ -33,6 +37,40 @@ for (const [method, path] of [
         assert.deepEqual(await response.json(), { message: "Session required" });
     });
 }
+
+for (const [reason, headers] of [
+    ["missing application header", {}],
+    ["untrusted origin", { Origin: "https://example.invalid", "X-TM-Request": "notifications" }],
+    ["non-JSON body", { "Content-Type": "text/plain", "X-TM-Request": "notifications" }],
+]) {
+    test(`refuses notification cookie writes with ${reason}`, async () => {
+        const response = await fetch(baseUrl + "/notifications/clear-all", {
+            method: "PATCH",
+            headers: {
+                Cookie: "tm_session=unused",
+                Origin: new URL(baseUrl).origin,
+                "Content-Type": "application/json",
+                ...headers,
+            },
+            body: "{}",
+        });
+        assert.equal(response.status, 403);
+    });
+}
+
+test("notification cookie support does not authorize ticket writes", async () => {
+    const response = await fetch(baseUrl + "/tickets", {
+        method: "POST",
+        headers: {
+            Cookie: "tm_session=unused",
+            Origin: new URL(baseUrl).origin,
+            "Content-Type": "application/json",
+            "X-TM-Request": "notifications",
+        },
+        body: "{}",
+    });
+    assert.equal(response.status, 401);
+});
 
 test("malformed JSON gets a client error", async () => {
     const response = await fetch(baseUrl + "/tickets", {

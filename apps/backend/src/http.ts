@@ -33,25 +33,45 @@ export function day(value: unknown, field: string) {
 }
 
 // Bind every query to an active session. Never accept an actor ID in the request body.
-export const requireSession: RequestHandler = async (req, res, next) => {
-    const auth = req.get("authorization");
-    const cookie = req.get("cookie")?.match(/(?:^|;\s*)tm_session=([^;]+)/)?.[1];
-    const token = auth
-        ? /^Bearer (\S+)$/i.exec(auth)?.[1]
-        : req.method === "GET"
-          ? cookie
-          : undefined;
-    if (!token) throw new HttpError(401, "Session required");
-    const hash = createHash("sha256").update(token).digest("hex");
-    const [rows] = await pool.execute<RowDataPacket[]>(
-        `SELECT s.user_id FROM user_sessions s
-         JOIN users u ON u.id = s.user_id AND u.is_active = 1 AND u.deleted_at IS NULL
-         WHERE s.token_hash = ? AND s.revoked_at IS NULL AND s.deleted_at IS NULL
-           AND s.expires_at > CURRENT_TIMESTAMP(3) LIMIT 1`,
-        [hash],
-    );
-    if (!rows.length) throw new HttpError(401, "Invalid or expired session");
-    res.locals.userId = rows[0].user_id;
-    res.set("Cache-Control", "private, no-store");
-    next();
-};
+function sessionGuard(allowNotificationPatch = false): RequestHandler {
+    return async (req, res, next) => {
+        const auth = req.get("authorization");
+        const cookie = req.get("cookie")?.match(/(?:^|;\s*)tm_session=([^;]+)/)?.[1];
+        const cookiePatch = allowNotificationPatch && req.method === "PATCH";
+        if (cookiePatch && cookie && !auth) {
+            const origin = req.get("origin");
+            const sameOrigin =
+                req.get("sec-fetch-site") === "same-origin" ||
+                origin === req.protocol + "://" + req.get("host");
+            const allowed = sameOrigin || (origin && origin === process.env.FRONTEND_ORIGIN);
+            if (
+                !allowed ||
+                !req.is("application/json") ||
+                req.get("x-tm-request") !== "notifications"
+            ) {
+                throw new HttpError(403, "Invalid notification request");
+            }
+        }
+        const token = auth
+            ? /^Bearer (\S+)$/i.exec(auth)?.[1]
+            : req.method === "GET" || cookiePatch
+              ? cookie
+              : undefined;
+        if (!token) throw new HttpError(401, "Session required");
+        const hash = createHash("sha256").update(token).digest("hex");
+        const [rows] = await pool.execute<RowDataPacket[]>(
+            `SELECT s.user_id FROM user_sessions s
+             JOIN users u ON u.id = s.user_id AND u.is_active = 1 AND u.deleted_at IS NULL
+             WHERE s.token_hash = ? AND s.revoked_at IS NULL AND s.deleted_at IS NULL
+               AND s.expires_at > CURRENT_TIMESTAMP(3) LIMIT 1`,
+            [hash],
+        );
+        if (!rows.length) throw new HttpError(401, "Invalid or expired session");
+        res.locals.userId = rows[0].user_id;
+        res.set("Cache-Control", "private, no-store");
+        next();
+    };
+}
+
+export const requireSession = sessionGuard();
+export const requireNotificationSession = sessionGuard(true);
