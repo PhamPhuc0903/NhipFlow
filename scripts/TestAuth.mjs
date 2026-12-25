@@ -50,9 +50,12 @@ async function request(path, method = "GET", body, cookie, expected = 200) {
     return response;
 }
 
+function sessionCookieHeader(response) {
+    return response.headers.getSetCookie().find((value) => /Path=\/api(?:;|$)/.test(value)) ?? "";
+}
+
 function cookie(response) {
-    const header =
-        response.headers.getSetCookie().find((value) => /Path=\/api(?:;|$)/.test(value)) ?? "";
+    const header = sessionCookieHeader(response);
     assert.match(header, /HttpOnly/i);
     assert.match(header, /SameSite=Lax/i);
     assert.match(header, /Path=\/api(?:;|$)/);
@@ -86,6 +89,7 @@ test("registration, cross-session profile, password reset and logout against MyS
     const changedPassword = newPassword + "-changed";
     const registration = { email, username, fullName: "Test User", password };
     const created = await request("/register", "POST", registration, undefined, 201);
+    assert.match(sessionCookieHeader(created), /Max-Age=604800(?:;|$)/i);
     const initialCookie = cookie(created);
     const profile = await created.json();
     ids.push(profile.id);
@@ -183,4 +187,53 @@ test("registration, cross-session profile, password reset and logout against MyS
     await request("/me", "GET", undefined, changed);
     await request("/logout", "POST", {}, changed, 204);
     await request("/me", "GET", undefined, changed, 401);
+});
+
+test("register remember-me controls browser persistence and server expiration", async () => {
+    const suffix = randomBytes(8).toString("hex");
+    const email = "remember-" + suffix + "@example.invalid";
+    const username = "remember-" + suffix;
+    const password = "Test-password-" + suffix;
+    const data = { email, username, fullName: "Remember Test", password };
+    await request("/register", "POST", { ...data, rememberMe: "false" }, undefined, 400);
+    const created = await request(
+        "/register",
+        "POST",
+        { ...data, rememberMe: false },
+        undefined,
+        201,
+    );
+    assert.doesNotMatch(sessionCookieHeader(created), /(?:Max-Age|Expires)=/i);
+    const initial = cookie(created);
+    const profile = await created.json();
+    ids.push(profile.id);
+    const expectedLifetime = 12 * 60 * 60;
+    async function lifetime(session) {
+        const hash = createHash("sha256").update(session.split("=")[1]).digest("hex");
+        const [[row]] = await pool.execute(
+            "SELECT TIMESTAMPDIFF(SECOND, created_at, expires_at) AS lifetime FROM user_sessions WHERE token_hash = ?",
+            [hash],
+        );
+        return { hash, seconds: Number(row.lifetime) };
+    }
+    assert.equal((await lifetime(initial)).seconds, expectedLifetime);
+    await request("/me", "GET", undefined, initial);
+    const rotated = await request(
+        "/change-password",
+        "POST",
+        { currentPassword: password, password: password + "-new" },
+        initial,
+        204,
+    );
+    assert.doesNotMatch(sessionCookieHeader(rotated), /(?:Max-Age|Expires)=/i);
+    const active = cookie(rotated);
+    const session = await lifetime(active);
+    assert.equal(session.seconds, expectedLifetime);
+    await request("/me", "GET", undefined, initial, 401);
+    await request("/me", "GET", undefined, active);
+    await pool.execute(
+        "UPDATE user_sessions SET expires_at = CURRENT_TIMESTAMP(3) - INTERVAL 1 SECOND WHERE token_hash = ?",
+        [session.hash],
+    );
+    await request("/me", "GET", undefined, active, 401);
 });
