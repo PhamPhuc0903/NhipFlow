@@ -45,7 +45,7 @@ const server = createServer((req, res) => {
     }
     used = true;
     res.writeHead(303, {
-        "Set-Cookie": `tm_session=${account.token}; Path=/api/notifications; Max-Age=1800; HttpOnly; SameSite=Lax`,
+        "Set-Cookie": `tm_session=${account.token}; Path=/api; Max-Age=1800; HttpOnly; SameSite=Lax`,
         Location: `http://localhost:${port}/notifications`,
     }).end();
     server.close();

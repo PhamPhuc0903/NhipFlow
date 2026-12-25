@@ -58,6 +58,16 @@ services:
                 condition: service_healthy
         restart: "no"
 
+    mail:
+        image: axllent/mailpit:v1.27
+        networks: [database]
+        ports:
+            - "127.0.0.1:${MAIL_UI_PORT:-8025}:8025"
+        environment:
+            MP_MAX_MESSAGES: "500"
+            MP_DISABLE_VERSION_CHECK: "true"
+        restart: unless-stopped
+
     backend:
         networks: [web, database]
         build: *backend-build
@@ -66,11 +76,23 @@ services:
             <<: *database-env
             NODE_ENV: production
             PORT: "3000"
+            APP_PUBLIC_URL: ${APP_PUBLIC_URL:-http://localhost:${APP_PORT:-5173}}
+            FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-}
+            TRUST_PROXY: "1"
+            SMTP_HOST: ${SMTP_HOST:-mail}
+            SMTP_PORT: ${SMTP_PORT:-1025}
+            SMTP_FROM: "${SMTP_FROM:-Ticket Management <no-reply@ticket-management.local>}"
+            SMTP_SECURE: "${SMTP_SECURE:-false}"
+            SMTP_REQUIRE_TLS: "${SMTP_REQUIRE_TLS:-false}"
+            SMTP_USER: ${SMTP_USER:-}
+            SMTP_PASSWORD: ${SMTP_PASSWORD:-}
         depends_on:
             db:
                 condition: service_healthy
             migrate:
                 condition: service_completed_successfully
+            mail:
+                condition: service_started
         init: true
         healthcheck:
             test:
@@ -113,6 +135,9 @@ services:
             <<: *database-env
             NODE_ENV: development
             TM_LOCAL_COMPOSE: "1"
+            TM_AUTH_TEST_API: http://backend:3000
+            TM_AUTH_TEST_MAIL: http://mail:8025
+            APP_PUBLIC_URL: ${APP_PUBLIC_URL:-http://localhost:${APP_PORT:-5173}}
             TM_DEMO_PORT: "5174"
             TM_DEMO_PUBLIC_PORT: "${DEMO_HOST_PORT:-5174}"
             TM_DEMO_WEB_PORT: "${APP_PORT:-5173}"

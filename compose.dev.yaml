@@ -42,13 +42,13 @@ services:
             - npm
             - run
             - dev
-            - "--workspace=apps/frontend"
-            - "--"
-            - "--host"
+            - --workspace=apps/frontend
+            - --
+            - --host
             - "0.0.0.0"
-            - "--port"
+            - --port
             - "8080"
-            - "--strictPort"
+            - --strictPort
         healthcheck:
             test: >-
                 node -e "fetch('http://127.0.0.1:8080/api/ready').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"

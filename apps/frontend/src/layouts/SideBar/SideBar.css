@@ -16,6 +16,11 @@
     align-items: center;
     gap: 10px;
     flex: 1;
+    min-width: 0;
+}
+
+.workspace-info {
+    min-width: 0;
 }
 
 .workspace-name {
@@ -25,6 +30,9 @@
 
 .workspace-member {
     font-size: var(--font-size-small);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .sidebar-navigation {

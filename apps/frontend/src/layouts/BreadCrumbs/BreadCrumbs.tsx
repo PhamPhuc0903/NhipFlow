@@ -7,6 +7,7 @@ import "./BreadCrumbs.css";
 
 const NotificationMenu = lazy(() => import("../../features/notifications/NotificationMenu"));
 const pageNames = new Map(navigation.map(({ href, label }) => [href, label]));
+pageNames.set("/profile", "Profile");
 const storageKey = "visited-pages";
 
 function loadHistory(): string[] {

@@ -120,3 +120,42 @@ Nếu sử dụng project tm-import, tiếp tục chạy các lệnh Docker vớ
 - Nếu cổng 5173, 5174 hoặc 3307 đã được dùng, đổi port tương ứng trong .env.
 - `/api/health` kiểm tra tiến trình Express. `/api/ready` kiểm tra khả năng truy vấn DB và bảng Notifications. API nghiệp vụ vẫn yêu cầu session hợp lệ.
 - Stack này phục vụ phát triển và kiểm thử local. Khi triển khai thật cần cấu hình tên miền, TLS, quản lý bí mật và backup theo môi trường triển khai.
+
+## Authentication
+
+The existing MySQL tables `users`, `auth_identities`, `user_sessions` and
+`auth_tokens` are reused. No database reset or new migration is required.
+
+After updating the source, run `docker compose up -d --build --wait`.
+For local development, use the existing Compose Watch command.
+Open **http://localhost:5173/register** to create an account and the
+avatar menu (Setting) to update your profile or password.
+
+Mailpit is included for local password-reset testing. Open
+**http://localhost:8025** after submitting Forgot password. The email
+contains a one-time link valid for 30 minutes. Mailpit captures mail locally
+and does not deliver it to external inboxes. It must not be exposed on the
+public Internet. For real delivery, deploy with an external authenticated
+SMTP provider, set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`,
+`SMTP_FROM` and use TLS (`SMTP_REQUIRE_TLS=true` for STARTTLS or
+`SMTP_SECURE=true` for implicit TLS). Keep the local Mailpit service out of
+a public deployment.
+
+`APP_PUBLIC_URL` must match the exact frontend origin (scheme, hostname,
+port). The default uses localhost and APP_PORT. Configure the public HTTPS
+origin in real deployment to enable Secure cookies. The browser sends a
+same-origin HttpOnly session cookie; API mutations require a trusted origin
+and the application request header. Never publish the backend directly when
+`TRUST_PROXY=1`.
+
+To run integration tests on the local disposable stack:
+
+```sh
+docker compose run --rm --build demo node --test scripts/TestAuth.mjs
+```
+
+The integration test creates and removes its own random user and reset emails.
+Do not run it against production. Login, registration and reset throttling
+are process-local; use centralized limits and durable mail delivery before
+multi-instance production. Email address editing and verification, OAuth,
+and global Admin Console authorization are not implemented in this feature.
