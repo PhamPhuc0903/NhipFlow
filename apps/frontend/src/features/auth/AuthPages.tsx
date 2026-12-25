@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Alert, Button, Form, Input, Result, Typography } from "antd";
-import { LockOutlined, MailOutlined, UserOutlined } from "@ant-design/icons";
+import { MailOutlined } from "@ant-design/icons";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import type { Registration } from "@ticket/shared";
 import { useAuth } from "./AuthContext";
@@ -48,72 +48,6 @@ function useSubmission() {
         }
     }
     return { busy, error, submit };
-}
-
-export function LoginPage() {
-    const { login } = useAuth();
-    const location = useLocation();
-    const navigate = useNavigate();
-    const { busy, error, submit } = useSubmission();
-    return (
-        <>
-            <Heading title="Welcome back" description="Sign in to your workspace." />
-            {error && <Alert className="auth-alert" type="error" title={error} showIcon />}
-            <Form
-                layout="vertical"
-                requiredMark={false}
-                onFinish={(values: { identifier: string; password: string }) =>
-                    void submit(async () => {
-                        await login(values.identifier, values.password);
-                        const from = location.state?.from;
-                        navigate(
-                            typeof from === "string" && /^\/(?![/\\])/.test(from)
-                                ? from
-                                : "/schedule",
-                            { replace: true },
-                        );
-                    })
-                }
-            >
-                <Form.Item
-                    label="Email or username"
-                    name="identifier"
-                    rules={[{ required: true, message: "Enter your email or username" }]}
-                >
-                    <Input
-                        size="large"
-                        prefix={<UserOutlined />}
-                        autoComplete="username"
-                        placeholder="Email or username"
-                        maxLength={255}
-                    />
-                </Form.Item>
-                <Form.Item
-                    label="Password"
-                    name="password"
-                    rules={[{ required: true, message: "Enter your password" }]}
-                >
-                    <Input.Password
-                        size="large"
-                        prefix={<LockOutlined />}
-                        autoComplete="current-password"
-                        placeholder="Password"
-                        maxLength={128}
-                    />
-                </Form.Item>
-                <div className="auth-forgot">
-                    <Link to="/forgot-password">Forgot password?</Link>
-                </div>
-                <Button type="primary" size="large" htmlType="submit" block loading={busy}>
-                    Log in
-                </Button>
-            </Form>
-            <div className="auth-footer">
-                <Text type="secondary">Don't have an account?</Text>{" "}
-                <Link to="/register">Register</Link>
-            </div>
-        </>
-    );
 }
 
 function ConfirmPassword() {

@@ -4,12 +4,8 @@ import { Link, Navigate, Route, Routes } from "react-router-dom";
 import "./App.css";
 import { AuthProvider } from "./features/auth/AuthProvider";
 import { AuthLayout, GuestOnly, RequireAuth } from "./features/auth/AuthLayout";
-import {
-    LoginPage,
-    RegisterPage,
-    ForgotPasswordPage,
-    ResetPasswordPage,
-} from "./features/auth/AuthPages";
+import { RegisterPage, ForgotPasswordPage, ResetPasswordPage } from "./features/auth/AuthPages";
+import { LoginPage } from "./features/auth/LoginPage";
 import ProfilePage from "./features/auth/ProfilePage";
 import { MainLayout } from "./layouts/MainLayout/MainLayout";
 
@@ -30,9 +26,11 @@ function App() {
     return (
         <AuthProvider>
             <Routes>
+                <Route element={<GuestOnly />}>
+                    <Route path="/login" element={<LoginPage />} />
+                </Route>
                 <Route element={<AuthLayout />}>
                     <Route element={<GuestOnly />}>
-                        <Route path="/login" element={<LoginPage />} />
                         <Route path="/register" element={<RegisterPage />} />
                     </Route>
                     <Route path="/forgot-password" element={<ForgotPasswordPage />} />
