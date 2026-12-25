@@ -1,0 +1,159 @@
+name: ticket-management
+
+x-database-env: &database-env
+    DB_HOST: db
+    DB_PORT: "3306"
+    DB_NAME: noteapp
+    DB_ALLOW_PUBLIC_KEY_RETRIEVAL: "true"
+    DB_USER: tm_app
+    DB_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in the root .env}
+    TZ: Asia/Ho_Chi_Minh
+
+x-backend-build: &backend-build
+    context: .
+    target: backend
+
+services:
+    db:
+        networks: [database]
+        image: mysql:8.4
+        command: ["--default-time-zone=+07:00", "--event-scheduler=ON"]
+        environment:
+            MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in the root .env}
+            MYSQL_ROOT_HOST: localhost
+            MYSQL_DATABASE: noteapp
+            MYSQL_USER: tm_app
+            MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in the root .env}
+            TZ: Asia/Ho_Chi_Minh
+        ports:
+            - "127.0.0.1:${MYSQL_HOST_PORT:-3307}:3306"
+        volumes:
+            - mysql_data:/var/lib/mysql
+            - ./database/init_query.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+        healthcheck:
+            test:
+                - CMD-SHELL
+                - >-
+                    MYSQL_PWD="$$MYSQL_PASSWORD" mysql --protocol=TCP -h 127.0.0.1
+                    -u "$$MYSQL_USER" "$$MYSQL_DATABASE" -e
+                    'SELECT 1 FROM notifications LIMIT 0; SELECT can_view_ticket(NULL,NULL), can_view_page(NULL,NULL);'
+                    >/dev/null &&
+                    test "$$(MYSQL_PWD="$$MYSQL_PASSWORD" mysql --protocol=TCP -h 127.0.0.1
+                    -u "$$MYSQL_USER" "$$MYSQL_DATABASE" -N -B -e
+                    "SELECT COUNT(*) FROM information_schema.EVENTS WHERE EVENT_SCHEMA='noteapp' AND EVENT_NAME='ev_due_soon_notifications'")" = 1
+            interval: 5s
+            timeout: 5s
+            retries: 30
+            start_period: 45s
+        restart: unless-stopped
+
+    migrate:
+        networks: [database]
+        build: *backend-build
+        image: ticket-management-migrate:local
+        environment: *database-env
+        command: ["node", "scripts/SetupNotifications.mjs"]
+        depends_on:
+            db:
+                condition: service_healthy
+        restart: "no"
+
+    mail:
+        image: axllent/mailpit:v1.27
+        networks: [database]
+        ports:
+            - "127.0.0.1:${MAIL_UI_PORT:-8025}:8025"
+        environment:
+            MP_MAX_MESSAGES: "500"
+            MP_DISABLE_VERSION_CHECK: "true"
+        restart: unless-stopped
+
+    backend:
+        networks: [web, database]
+        build: *backend-build
+        image: ticket-management-backend:local
+        environment:
+            <<: *database-env
+            NODE_ENV: production
+            PORT: "3000"
+            APP_PUBLIC_URL: ${APP_PUBLIC_URL:-http://localhost:${APP_PORT:-5173}}
+            FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-}
+            TRUST_PROXY: "1"
+            SMTP_HOST: ${SMTP_HOST:-mail}
+            SMTP_PORT: ${SMTP_PORT:-1025}
+            SMTP_FROM: "${SMTP_FROM:-Ticket Management <no-reply@ticket-management.local>}"
+            SMTP_SECURE: "${SMTP_SECURE:-false}"
+            SMTP_REQUIRE_TLS: "${SMTP_REQUIRE_TLS:-false}"
+            SMTP_USER: ${SMTP_USER:-}
+            SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+        depends_on:
+            db:
+                condition: service_healthy
+            migrate:
+                condition: service_completed_successfully
+            mail:
+                condition: service_started
+        init: true
+        healthcheck:
+            test:
+                - CMD
+                - node
+                - -e
+                - "fetch('http://127.0.0.1:3000/api/ready').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"
+            interval: 10s
+            timeout: 5s
+            retries: 6
+            start_period: 10s
+        restart: unless-stopped
+
+    frontend:
+        networks: [web]
+        build:
+            context: .
+            target: frontend
+        image: ticket-management-frontend:local
+        ports:
+            - "127.0.0.1:${APP_PORT:-5173}:8080"
+        depends_on:
+            backend:
+                condition: service_healthy
+        healthcheck:
+            test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/ready"]
+            interval: 10s
+            timeout: 5s
+            retries: 6
+        restart: unless-stopped
+
+    demo:
+        networks: [database]
+        profiles: ["demo"]
+        build:
+            context: .
+            target: tools
+        image: ticket-management-tools:local
+        environment:
+            <<: *database-env
+            NODE_ENV: development
+            TM_LOCAL_COMPOSE: "1"
+            TM_AUTH_TEST_API: http://backend:3000
+            TM_AUTH_TEST_MAIL: http://mail:8025
+            APP_PUBLIC_URL: ${APP_PUBLIC_URL:-http://localhost:${APP_PORT:-5173}}
+            TM_DEMO_PORT: "5174"
+            TM_DEMO_PUBLIC_PORT: "${DEMO_HOST_PORT:-5174}"
+            TM_DEMO_WEB_PORT: "${APP_PORT:-5173}"
+        command: ["node", "scripts/DemoNotifications.mjs"]
+        ports:
+            - "127.0.0.1:${DEMO_HOST_PORT:-5174}:5174"
+        depends_on:
+            migrate:
+                condition: service_completed_successfully
+        init: true
+        stop_grace_period: 15s
+        restart: "no"
+
+volumes:
+    mysql_data:
+
+networks:
+    web:
+    database:

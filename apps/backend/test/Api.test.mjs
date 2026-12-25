@@ -103,3 +103,52 @@ test("invalid dates and negative estimates are rejected before creating a ticket
         assert.throws(() => parseCreate({ ...input, ...invalid }), { status: 400 });
     }
 });
+
+test("auth rejects unauthenticated profile access", async () => {
+    const response = await fetch(baseUrl + "/auth/me");
+    assert.equal(response.status, 401);
+});
+
+test("auth rejects cross-origin and unmarked cookie mutations before DB", async () => {
+    const origin = process.env.APP_PUBLIC_URL ?? "http://localhost:5173";
+    for (const headers of [
+        { Origin: origin, "Content-Type": "application/json" },
+        {
+            Origin: "https://evil.invalid",
+            "Content-Type": "application/json",
+            "X-TM-Request": "auth",
+        },
+    ]) {
+        const response = await fetch(baseUrl + "/auth/login", {
+            method: "POST",
+            headers,
+            body: "{}",
+        });
+        assert.equal(response.status, 403);
+    }
+});
+
+test("auth validates registration and profile mutations before DB", async () => {
+    const headers = {
+        Origin: process.env.APP_PUBLIC_URL ?? "http://localhost:5173",
+        "Content-Type": "application/json",
+        "X-TM-Request": "auth",
+    };
+    const registration = await fetch(baseUrl + "/auth/register", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+            email: "tester@example.invalid",
+            username: "tester",
+            fullName: "Tester",
+            password: "short",
+        }),
+    });
+    assert.equal(registration.status, 400);
+    const profile = await fetch(baseUrl + "/auth/profile", {
+        method: "PATCH",
+        headers,
+        body: "{}",
+    });
+    assert.equal(profile.status, 401);
+});

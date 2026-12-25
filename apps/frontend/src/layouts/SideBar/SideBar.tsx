@@ -3,6 +3,7 @@ import "./SideBar.css";
 import { LeftOutlined, RightOutlined } from "@ant-design/icons";
 import { WorkspaceIcon } from "../../assets";
 import { NavigationMenu } from "./NavigationMenu";
+import { useAuth } from "../../features/auth/AuthContext";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 
 interface SideBarProps {
@@ -11,6 +12,7 @@ interface SideBarProps {
 }
 
 export const SideBar = ({ collapsed, onToggle }: SideBarProps) => {
+    const { account } = useAuth();
     const isTablet = useMediaQuery("(min-width: 744px) and (max-width: 1199px)");
 
     const collapsedWidth = 72;
@@ -32,7 +34,9 @@ export const SideBar = ({ collapsed, onToggle }: SideBarProps) => {
                         </div>
                         <div className="workspace-info">
                             <p className="workspace-name">Workspace</p> {/* workspace name */}
-                            <p className="workspace-member">Admin Console</p> {/* user name */}
+                            <p className="workspace-member" title={account?.fullName}>
+                                {account?.fullName}
+                            </p>
                         </div>
                     </div>
                 )}

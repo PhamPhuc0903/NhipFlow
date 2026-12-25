@@ -4,11 +4,23 @@ import { randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { createServer } from "node:http";
 import pool from "../lib/database.js";
-import { createTestInbox } from "./NotificationFixture.mjs";
+import { createTestInbox, isLocalCompose } from "./NotificationFixture.mjs";
 
-const port = Number(process.argv[2] ?? 5173);
-if (!Number.isInteger(port) || port < 1 || port > 65535) {
-    throw new Error("Use a valid Vite port.");
+const compose = isLocalCompose();
+
+function validPort(value) {
+    const port = Number(value);
+    if (!Number.isInteger(port) || port < 1 || port > 65535) {
+        throw new Error("Use a valid port.");
+    }
+    return port;
+}
+
+const port = validPort(process.argv[2] ?? (compose ? process.env.TM_DEMO_WEB_PORT : 5173));
+const listenPort = compose ? validPort(process.env.TM_DEMO_PORT) : 0;
+const publicPort = compose ? validPort(process.env.TM_DEMO_PUBLIC_PORT) : 0;
+function visiblePort() {
+    return compose ? publicPort : server.address().port;
 }
 
 const path = "/" + randomUUID();
@@ -26,14 +38,14 @@ const server = createServer((req, res) => {
         used ||
         req.method !== "GET" ||
         req.url !== path ||
-        req.headers.host !== "localhost:" + server.address()?.port
+        req.headers.host !== "localhost:" + visiblePort()
     ) {
         res.writeHead(404).end();
         return;
     }
     used = true;
     res.writeHead(303, {
-        "Set-Cookie": `tm_session=${account.token}; Path=/api/notifications; Max-Age=1800; HttpOnly; SameSite=Lax`,
+        "Set-Cookie": `tm_session=${account.token}; Path=/api; Max-Age=1800; HttpOnly; SameSite=Lax`,
         Location: `http://localhost:${port}/notifications`,
     }).end();
     server.close();
@@ -43,12 +55,13 @@ const server = createServer((req, res) => {
 
 try {
     account = await createTestInbox();
-    server.listen(0, "127.0.0.1");
+    // The demo Compose service publishes this port on host loopback only.
+    server.listen(listenPort, compose ? "0.0.0.0" : "127.0.0.1");
     await once(server, "listening");
     console.log(
         "Open once in a private window within 2 minutes. Press Ctrl+C to remove demo data.",
     );
-    console.log(`http://localhost:${server.address().port}${path}`);
+    console.log(`http://localhost:${visiblePort()}${path}`);
     timer = setTimeout(() => done.resolve(), 2 * 60_000);
     await done.promise;
 } finally {
