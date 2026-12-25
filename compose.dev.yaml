@@ -39,24 +39,19 @@ services:
         environment:
             API_PROXY_TARGET: http://backend:3000
         command:
-          [
-              "npm",
-              "run",
-              "dev",
-              "--workspace=apps/frontend",
-              "--",
-              "--host",
-              "0.0.0.0",
-              "--port",
-              "8080",
-              "--strictPort",
-          ]
+            - npm
+            - run
+            - dev
+            - "--workspace=apps/frontend"
+            - "--"
+            - "--host"
+            - "0.0.0.0"
+            - "--port"
+            - "8080"
+            - "--strictPort"
         healthcheck:
-            test:
-                - CMD
-                - node
-                - -e
-                - "fetch('http://127.0.0.1:8080/api/ready').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"
+            test: >-
+                node -e "fetch('http://127.0.0.1:8080/api/ready').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"
         develop:
             watch:
                 - action: sync
