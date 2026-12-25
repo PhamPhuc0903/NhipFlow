@@ -1,5 +1,6 @@
 import cors from "cors";
 import express, { type ErrorRequestHandler } from "express";
+import pool from "../../../lib/database.js";
 import { HttpError, requireNotificationSession, requireSession } from "./http";
 import { notificationRoutes } from "./modules/notifications/NotificationRoutes";
 import { scheduleRoutes } from "./modules/schedule/ScheduleRoutes";
@@ -14,6 +15,20 @@ app.use(express.json());
 
 app.get("/api/health", (_req, res) => {
     res.json({ status: "ok", message: "Ticket Management API is running" });
+});
+
+// Liveness stays independent of MySQL. Readiness gates Docker startup.
+app.get("/api/ready", async (_req, res) => {
+    res.set("Cache-Control", "no-store");
+    try {
+        await pool.query({
+            sql: "SELECT notification_id FROM notification_inbox LIMIT 0",
+            timeout: 3000,
+        });
+        res.json({ status: "ready" });
+    } catch {
+        res.status(503).json({ status: "unavailable" });
+    }
 });
 
 app.use("/api/tickets", requireSession, ticketRoutes);

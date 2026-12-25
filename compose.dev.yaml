@@ -1,0 +1,80 @@
+services:
+    backend:
+        build:
+            target: development
+        image: ticket-management-backend:dev
+        environment:
+            NODE_ENV: development
+        command: ["npm", "run", "dev:backend"]
+        develop:
+            watch:
+                - action: sync
+                  path: ./apps/backend/src
+                  target: /app/apps/backend/src
+                - action: sync+restart
+                  path: ./apps/shared/types
+                  target: /app/apps/shared/types
+                - action: sync+restart
+                  path: ./lib
+                  target: /app/lib
+                - action: rebuild
+                  path: ./apps/backend/package.json
+                - action: rebuild
+                  path: ./apps/backend/tsconfig.json
+                - action: rebuild
+                  path: ./apps/shared/package.json
+                - action: rebuild
+                  path: ./apps/shared/tsconfig.json
+                - action: rebuild
+                  path: ./package.json
+                - action: rebuild
+                  path: ./package-lock.json
+                - action: rebuild
+                  path: ./Dockerfile
+
+    frontend:
+        build:
+            target: development
+        image: ticket-management-frontend:dev
+        environment:
+            API_PROXY_TARGET: http://backend:3000
+        command:
+            - npm
+            - run
+            - dev
+            - "--workspace=apps/frontend"
+            - "--"
+            - "--host"
+            - "0.0.0.0"
+            - "--port"
+            - "8080"
+            - "--strictPort"
+        healthcheck:
+            test: >-
+                node -e "fetch('http://127.0.0.1:8080/api/ready').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"
+        develop:
+            watch:
+                - action: sync
+                  path: ./apps/frontend/src
+                  target: /app/apps/frontend/src
+                - action: sync
+                  path: ./apps/frontend/public
+                  target: /app/apps/frontend/public
+                - action: sync
+                  path: ./apps/frontend/index.html
+                  target: /app/apps/frontend/index.html
+                - action: sync
+                  path: ./apps/shared/types
+                  target: /app/apps/shared/types
+                - action: rebuild
+                  path: ./apps/frontend/package.json
+                - action: rebuild
+                  path: ./apps/frontend/vite.config.ts
+                - action: rebuild
+                  path: ./apps/shared/package.json
+                - action: rebuild
+                  path: ./package.json
+                - action: rebuild
+                  path: ./package-lock.json
+                - action: rebuild
+                  path: ./Dockerfile
