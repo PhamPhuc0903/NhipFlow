@@ -36,3 +36,15 @@
         padding: 12px !important;
     }
 }
+
+.header__avatar-button {
+    display: block;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    border-radius: 50%;
+}
+.header__avatar-button:focus-visible {
+    outline: 2px solid #1677ff;
+    outline-offset: 3px;
+}

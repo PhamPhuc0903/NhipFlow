@@ -23,7 +23,8 @@
         "check:env": "node scripts/CheckEnv.mjs",
         "db:notifications": "node --env-file-if-exists=apps/backend/.env scripts/SetupNotifications.mjs",
         "demo:notifications": "node --env-file-if-exists=apps/backend/.env scripts/DemoNotifications.mjs",
-        "test:notifications": "npm run build --workspace=apps/backend && node --env-file-if-exists=apps/backend/.env --test scripts/TestNotifications.mjs"
+        "test:notifications": "npm run build --workspace=apps/backend && node --env-file-if-exists=apps/backend/.env --test scripts/TestNotifications.mjs",
+        "test:auth": "node --env-file-if-exists=apps/backend/.env --test scripts/TestAuth.mjs"
     },
     "devDependencies": {
         "@eslint/js": "^10.0.1",

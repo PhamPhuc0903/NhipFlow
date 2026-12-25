@@ -20,12 +20,14 @@
         "@types/cors": "^2.8.19",
         "@types/express": "^5.0.6",
         "@types/node": "^24.19.2",
+        "@types/nodemailer": "^8.0.2",
         "tsx": "^4.23.15",
         "typescript": "^6.0.3"
     },
     "dependencies": {
+        "@ticket-management/shared": "*",
         "cors": "^2.8.6",
         "express": "^5.3.0",
-        "@ticket-management/shared": "*"
+        "nodemailer": "^11.2.0"
     }
 }

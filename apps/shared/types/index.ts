@@ -1,2 +1,3 @@
 export * from "./ticket";
 export * from "./notification";
+export * from "./auth";

@@ -1,6 +1,16 @@
-import { Avatar, Button, Input } from "antd";
+import { Avatar, Button, Dropdown, Input, Modal } from "antd";
 import "./Header.css";
-import { MenuOutlined, SearchOutlined, UserOutlined } from "@ant-design/icons";
+import {
+    LogoutOutlined,
+    MenuOutlined,
+    SearchOutlined,
+    SettingOutlined,
+    UserOutlined,
+} from "@ant-design/icons";
+
+import { useAuth } from "../../features/auth/AuthContext";
+import { errorMessage } from "../../features/auth/AuthApi";
+import { useNavigate } from "react-router-dom";
 
 type HeaderProps = {
     avatarUrl?: string | null;
@@ -9,6 +19,9 @@ type HeaderProps = {
 };
 
 export function Header({ avatarUrl, onMenuClick, search }: HeaderProps) {
+    const { account, logout } = useAuth();
+    const navigate = useNavigate();
+    const [modal, contextHolder] = Modal.useModal();
     return (
         <header className="header">
             {onMenuClick && (
@@ -33,8 +46,50 @@ export function Header({ avatarUrl, onMenuClick, search }: HeaderProps) {
                 </div>
             )}
 
+            {contextHolder}
             <div className="header__avatar">
-                <Avatar size={32} src={avatarUrl || undefined} icon={<UserOutlined />} />
+                <Dropdown
+                    trigger={["click"]}
+                    placement="bottomRight"
+                    menu={{
+                        items: [
+                            { key: "admin", label: "Admin Console", disabled: true },
+                            { type: "divider" },
+                            { key: "settings", label: "Setting", icon: <SettingOutlined /> },
+                            { key: "logout", label: "Log out", icon: <LogoutOutlined /> },
+                        ],
+                        onClick: ({ key }) => {
+                            if (key === "settings") navigate("/profile");
+                            if (key === "logout")
+                                modal.confirm({
+                                    title: "Log out?",
+                                    content: "You can sign in again at any time.",
+                                    okText: "Log out",
+                                    onOk: async () => {
+                                        try {
+                                            await logout();
+                                            navigate("/login", { replace: true });
+                                        } catch (error) {
+                                            modal.error({ title: errorMessage(error) });
+                                        }
+                                    },
+                                });
+                        },
+                    }}
+                >
+                    <button
+                        className="header__avatar-button"
+                        type="button"
+                        aria-label="Account menu"
+                        title={account?.fullName}
+                    >
+                        <Avatar
+                            size={32}
+                            src={account?.avatarUrl || avatarUrl || undefined}
+                            icon={<UserOutlined />}
+                        />
+                    </button>
+                </Dropdown>
             </div>
         </header>
     );
