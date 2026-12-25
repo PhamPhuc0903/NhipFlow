@@ -15,6 +15,7 @@ export interface Registration {
     username: string;
     fullName: string;
     password: string;
+    rememberMe?: boolean;
 }
 
 export interface ProfileUpdate {

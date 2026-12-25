@@ -108,6 +108,15 @@
     white-space: nowrap;
 }
 
+/* Register shares the same Figma form layout. */
+.register-form .register-remember .ant-form-item-control-input {
+    min-height: 0;
+}
+
+.register-form .ant-checkbox-wrapper {
+    line-height: 1.4;
+}
+
 @media (max-width: 600px) {
     .login-section {
         padding-inline: 0;

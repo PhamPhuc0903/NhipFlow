@@ -2,11 +2,10 @@ import { useState } from "react";
 import { Alert, Button, Form, Input, Result, Typography } from "antd";
 import { MailOutlined } from "@ant-design/icons";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import type { Registration } from "@ticket/shared";
 import { useAuth } from "./AuthContext";
 import { authApi, errorMessage } from "./AuthApi";
 
-const { Title, Paragraph, Text } = Typography;
+const { Title, Paragraph } = Typography;
 const passwordRules = [
     { required: true, message: "Enter a password" },
     { min: 12, max: 128, message: "Use 12–128 characters" },
@@ -16,14 +15,6 @@ const emailRules = [
     { type: "email" as const, message: "Enter a valid email" },
     { max: 255 },
 ];
-const usernameRules = [
-    { required: true, message: "Enter your username" },
-    {
-        pattern: /^[A-Za-z0-9_.-]{3,32}$/,
-        message: "Use 3–32 letters, numbers, dots, hyphens or underscores",
-    },
-];
-
 function Heading({ title, description }: { title: string; description: string }) {
     return (
         <div className="auth-heading">
@@ -74,84 +65,6 @@ function ConfirmPassword() {
                 placeholder="Repeat password"
             />
         </Form.Item>
-    );
-}
-
-export function RegisterPage() {
-    const { register } = useAuth();
-    const navigate = useNavigate();
-    const { busy, error, submit } = useSubmission();
-    return (
-        <>
-            <Heading
-                title="Create an account"
-                description="Start organizing your tickets and tasks."
-            />
-            {error && <Alert className="auth-alert" type="error" title={error} showIcon />}
-            <Form
-                layout="vertical"
-                requiredMark={false}
-                onFinish={(values: Registration) =>
-                    void submit(async () => {
-                        const { email, username, fullName, password } = values;
-                        await register({ email, username, fullName, password });
-                        navigate("/schedule", { replace: true });
-                    })
-                }
-            >
-                <Form.Item
-                    label="Full name"
-                    name="fullName"
-                    rules={[{ required: true, whitespace: true }, { max: 255 }]}
-                >
-                    <Input
-                        size="large"
-                        autoComplete="name"
-                        placeholder="Full name"
-                        maxLength={255}
-                    />
-                </Form.Item>
-                <Form.Item label="Username" name="username" rules={usernameRules}>
-                    <Input
-                        size="large"
-                        autoComplete="username"
-                        placeholder="Username"
-                        maxLength={32}
-                    />
-                </Form.Item>
-                <Form.Item label="Email" name="email" rules={emailRules}>
-                    <Input
-                        size="large"
-                        type="email"
-                        autoComplete="email"
-                        prefix={<MailOutlined />}
-                        placeholder="you@example.com"
-                        maxLength={255}
-                    />
-                </Form.Item>
-                <Form.Item
-                    label="Password"
-                    name="password"
-                    rules={passwordRules}
-                    extra="Use at least 12 characters."
-                >
-                    <Input.Password
-                        size="large"
-                        autoComplete="new-password"
-                        maxLength={128}
-                        placeholder="Create password"
-                    />
-                </Form.Item>
-                <ConfirmPassword />
-                <Button type="primary" size="large" htmlType="submit" block loading={busy}>
-                    Register
-                </Button>
-            </Form>
-            <div className="auth-footer">
-                <Text type="secondary">Already have an account?</Text>{" "}
-                <Link to="/login">Log in</Link>
-            </div>
-        </>
     );
 }
 
