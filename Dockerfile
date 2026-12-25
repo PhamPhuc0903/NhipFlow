@@ -1,0 +1,48 @@
+# syntax=docker/dockerfile:1
+FROM node:22.24.0-bookworm-slim AS node-base
+WORKDIR /app
+RUN chown node:node /app
+USER node
+
+FROM node-base AS manifests
+COPY --chown=node:node package.json package-lock.json ./
+COPY --chown=node:node apps/frontend/package.json apps/frontend/package.json
+COPY --chown=node:node apps/backend/package.json apps/backend/package.json
+COPY --chown=node:node apps/shared/package.json apps/shared/package.json
+
+FROM manifests AS development
+RUN npm ci --include=optional --no-audit --no-fund
+COPY --chown=node:node . .
+
+FROM development AS build
+RUN npm run build
+
+FROM manifests AS production-dependencies
+ENV NODE_ENV=production
+RUN npm ci --omit=dev --workspace=apps/backend --workspace=apps/shared --include-workspace-root --no-audit --no-fund
+
+FROM node-base AS backend
+ENV NODE_ENV=production
+ENV PORT=3000
+COPY --from=production-dependencies /app/node_modules ./node_modules
+COPY --from=manifests /app/package.json ./package.json
+COPY --from=manifests /app/apps/backend/package.json ./apps/backend/package.json
+COPY --from=manifests /app/apps/shared/package.json ./apps/shared/package.json
+COPY --from=build /app/apps/backend/dist ./apps/backend/dist
+COPY --from=build /app/apps/shared/dist ./apps/shared/dist
+COPY --from=development /app/lib ./lib
+COPY --from=development /app/database/migrations ./database/migrations
+COPY --from=development /app/scripts/SetupNotifications.mjs ./scripts/SetupNotifications.mjs
+EXPOSE 3000
+CMD ["node", "apps/backend/dist/index.js"]
+
+FROM backend AS tools
+COPY --from=development /app/scripts/DemoNotifications.mjs /app/scripts/NotificationFixture.mjs /app/scripts/TestNotifications.mjs ./scripts/
+
+FROM nginx:1.28-alpine AS frontend
+COPY docker/nginx/nginx.conf /etc/nginx/nginx.conf
+COPY --from=build /app/apps/frontend/dist /usr/share/nginx/html
+USER nginx
+EXPOSE 8080
+ENTRYPOINT ["nginx", "-g", "daemon off;"]
+CMD []

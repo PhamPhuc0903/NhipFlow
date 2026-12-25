@@ -1,10 +1,18 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import pool from "../lib/database.js";
 
+export function isLocalCompose() {
+    return (
+        process.env.NODE_ENV === "development" &&
+        process.env.TM_LOCAL_COMPOSE === "1" &&
+        process.env.DB_HOST === "db"
+    );
+}
+
 export async function createTestInbox() {
     if (
         process.env.NODE_ENV === "production" ||
-        !["localhost", "127.0.0.1", "::1"].includes(process.env.DB_HOST)
+        (!isLocalCompose() && !["localhost", "127.0.0.1", "::1"].includes(process.env.DB_HOST))
     ) {
         throw new Error("Use a local development database for the inbox demo or tests.");
     }
