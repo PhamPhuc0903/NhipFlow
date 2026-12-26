@@ -36,3 +36,21 @@ button.breadcrumb-back {
     border-radius: 0;
     border-right: 2px solid var(--border-color);
 }
+
+.breadcrumb .ant-breadcrumb-link a.ticket-tab {
+    max-width: min(66vw, 900px);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.breadcrumb .ant-breadcrumb-link a[aria-current="page"] {
+    font-weight: 500;
+    border-radius: 4px;
+}
+
+.breadcrumb .ant-breadcrumb ol > li {
+    flex-shrink: 0;
+}
+.breadcrumb .ant-breadcrumb-link a {
+    white-space: nowrap;
+}

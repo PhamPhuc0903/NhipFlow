@@ -12,6 +12,7 @@ export interface CreateTicketInput {
     assignees?: string[];
     estimate?: number | null; // hours
     priority?: Priority;
+    startDate?: string | null; // YYYY-MM-DD, planned start
     endDate?: string | null; // YYYY-MM-DD, day of deadline
 }
 
@@ -24,6 +25,9 @@ export interface Ticket extends CreateTicketInput {
     createdAt: string; // MySQL local datetime
     canEdit: boolean;
     canMove: boolean;
+    canComment: boolean;
+    workspaceName: string;
+    assigneeMembers: WorkspaceMember[];
     deadline: string | null; // MySQL DATETIME in the database's local time
 }
 
@@ -56,5 +60,28 @@ export interface UpdateTicketInput {
     priority?: Priority;
     assignees?: string[];
     estimate?: number | null;
+    startDate?: string | null;
     endDate?: string | null;
+}
+
+export interface TicketComment {
+    id: string;
+    authorId: string;
+    authorName: string;
+    authorAvatarUrl: string | null;
+    parentId: string | null;
+    body: string;
+    createdAt: string;
+}
+
+export interface TicketStatusActivity {
+    id: string;
+    actorName: string;
+    status: Status;
+    createdAt: string;
+}
+
+export interface TicketThread {
+    comments: TicketComment[];
+    activities: TicketStatusActivity[];
 }
