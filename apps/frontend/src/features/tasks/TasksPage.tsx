@@ -1,4 +1,4 @@
-import { Alert, Button, Result, Spin, theme } from "antd";
+import { Alert, Button, Result, Spin } from "antd";
 import { Link, useParams } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { useWorkspaces } from "../spaces/WorkspaceContext";
@@ -10,16 +10,19 @@ export default function TasksPage() {
     const { account } = useAuth();
     const { spaceId } = useParams();
     const { workspaces, error, reload } = useWorkspaces();
-    const { token } = theme.useToken();
     const workspace = workspaces?.find((space) => space.id === spaceId);
     const unavailable = Boolean(spaceId && workspaces && !workspace);
 
     return (
-        <section
-            className="tasks-page"
-            style={{ background: token.colorBgContainer, color: token.colorText }}
-        >
-            <h1 className="tasks-page-label">{workspace?.name ?? (spaceId ? "Space" : "Tasks")}</h1>
+        <section className="tasks-page">
+            <div className="tm-page-heading">
+                <div>
+                    <h1>{workspace?.name ?? (spaceId ? "Space" : "Tasks")}</h1>
+                    <p className="tm-page-subtitle">
+                        {workspace ? "Tickets in this space" : "Manage tickets across your spaces"}
+                    </p>
+                </div>
+            </div>
             {workspace && <SpaceNavigation space={workspace} active="tasks" />}
             {error && (
                 <Alert

@@ -1,6 +1,8 @@
 import { Avatar, Button, Dropdown, Input, Modal } from "antd";
 import "./Header.css";
 import {
+    BellOutlined,
+    DownOutlined,
     LogoutOutlined,
     MenuOutlined,
     SearchOutlined,
@@ -10,7 +12,7 @@ import {
 
 import { useAuth } from "../../features/auth/AuthContext";
 import { errorMessage } from "../../features/auth/AuthApi";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 type HeaderProps = {
     avatarUrl?: string | null;
@@ -21,6 +23,7 @@ type HeaderProps = {
 export function Header({ avatarUrl, onMenuClick, search }: HeaderProps) {
     const { account, logout } = useAuth();
     const navigate = useNavigate();
+    const { pathname } = useLocation();
     const [modal, contextHolder] = Modal.useModal();
     return (
         <header className="header">
@@ -32,7 +35,10 @@ export function Header({ avatarUrl, onMenuClick, search }: HeaderProps) {
                     aria-label="Open menu"
                 />
             )}
-            {search && (
+            <div className="header__context">
+                {pathname.startsWith("/spaces/") ? "Spaces" : "Workspace"}
+            </div>
+            {search ? (
                 <div className="header__item">
                     <Input
                         className="header__search"
@@ -44,10 +50,32 @@ export function Header({ avatarUrl, onMenuClick, search }: HeaderProps) {
                         onChange={(event) => search.onChange(event.target.value)}
                     />
                 </div>
+            ) : (
+                <div className="header__item">
+                    <Input.Search
+                        className="header__search"
+                        aria-label="Find tickets across spaces"
+                        placeholder="Find tickets..."
+                        allowClear
+                        onSearch={(value) =>
+                            navigate(
+                                "/tasks" +
+                                    (value.trim() ? "?q=" + encodeURIComponent(value.trim()) : ""),
+                            )
+                        }
+                    />
+                </div>
             )}
 
             {contextHolder}
             <div className="header__avatar">
+                <Button
+                    type="text"
+                    icon={<BellOutlined />}
+                    aria-label="Open notifications"
+                    title="Notifications"
+                    onClick={() => navigate("/notifications")}
+                />
                 <Dropdown
                     trigger={["click"]}
                     placement="bottomRight"
@@ -55,7 +83,11 @@ export function Header({ avatarUrl, onMenuClick, search }: HeaderProps) {
                         items: [
                             { key: "admin", label: "Manage Spaces" },
                             { type: "divider" },
-                            { key: "settings", label: "Setting", icon: <SettingOutlined /> },
+                            {
+                                key: "settings",
+                                label: "Account settings",
+                                icon: <SettingOutlined />,
+                            },
                             { key: "logout", label: "Log out", icon: <LogoutOutlined /> },
                         ],
                         onClick: ({ key }) => {
@@ -87,8 +119,18 @@ export function Header({ avatarUrl, onMenuClick, search }: HeaderProps) {
                         <Avatar
                             size={32}
                             src={account?.avatarUrl || avatarUrl || undefined}
-                            icon={<UserOutlined />}
-                        />
+                            icon={account?.fullName ? undefined : <UserOutlined />}
+                            className="account-avatar"
+                        >
+                            {account?.fullName
+                                ?.split(" ")
+                                .filter(Boolean)
+                                .slice(0, 2)
+                                .map((word) => word[0].toUpperCase())
+                                .join("")}
+                        </Avatar>
+                        <span className="header__account-name">{account?.fullName}</span>
+                        <DownOutlined className="header__account-arrow" />
                     </button>
                 </Dropdown>
             </div>

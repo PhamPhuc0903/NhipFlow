@@ -1,7 +1,15 @@
 import { Badge } from "antd";
 import { useEffect, useState } from "react";
 import { unreadCount } from "../../features/notifications/NotificationApi";
-import { FolderOpenOutlined, FileTextOutlined, ClockCircleOutlined } from "@ant-design/icons";
+import {
+    FolderOpenOutlined,
+    FileTextOutlined,
+    ClockCircleOutlined,
+    BellOutlined,
+    AppstoreOutlined,
+    FolderOutlined,
+    CalendarOutlined,
+} from "@ant-design/icons";
 import { Link, useLocation } from "react-router-dom";
 import { navigation } from "../../config/Navigation";
 import { useWorkspaces } from "../../features/spaces/WorkspaceContext";
@@ -47,13 +55,20 @@ export function NavigationMenu({ collapsed = false, onNavigate }: Props) {
                                     to={item.href}
                                     onClick={onNavigate}
                                     aria-label={item.label}
+                                    title={item.label}
                                 >
                                     {item.href === "/pages" ? (
                                         <FileTextOutlined />
                                     ) : item.href === "/recents" ? (
                                         <ClockCircleOutlined />
+                                    ) : item.href === "/notifications" ? (
+                                        <BellOutlined />
+                                    ) : item.href === "/tasks" ? (
+                                        <AppstoreOutlined />
+                                    ) : item.href === "/spaces" ? (
+                                        <FolderOutlined />
                                     ) : (
-                                        <img src={item.icon} alt="" className="navigation__icon" />
+                                        <CalendarOutlined />
                                     )}
                                     {!collapsed && (
                                         <span className="navigation__name">{item.label}</span>

@@ -1,50 +1,94 @@
-.header__search.ant-input-affix-wrapper {
-    border-radius: 50px;
-}
-
 .header {
-    height: 52px;
+    height: 60px;
     flex-shrink: 0;
-    display: grid;
-    grid-template-columns: 1fr minmax(0, 280px) 1fr;
+    display: flex;
     align-items: center;
     gap: 16px;
     padding: 0 24px;
     border-bottom: 1px solid var(--border-color);
+    background: var(--tm-surface);
 }
-
+.header__context {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--tm-muted);
+}
 .header__item {
-    grid-column: 2;
+    margin-left: auto;
+    width: min(320px, 36%);
+    min-width: 0;
 }
-
+.header__search .ant-input-affix-wrapper,
+.header__search.ant-input-affix-wrapper {
+    background: #f7f9fc;
+}
 .header__avatar {
-    grid-column: 3;
-    justify-self: end;
-    width: 32px;
-    height: 32px;
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    flex-shrink: 0;
 }
-
-@media (max-width: 767px) {
-    .header {
-        grid-template-columns: auto minmax(0, 0.8fr) auto;
-        gap: 8px;
-        padding: 0 12px;
-    }
-
-    .ant-drawer-header,
-    .ant-drawer-body {
-        padding: 12px !important;
-    }
+.header__avatar > .ant-btn {
+    color: #58677d;
+    font-size: 18px;
 }
-
 .header__avatar-button {
-    display: block;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px;
     border: 0;
     background: transparent;
     cursor: pointer;
-    border-radius: 50%;
+    border-radius: 7px;
+    color: var(--tm-ink);
+    max-width: 195px;
 }
-.header__avatar-button:focus-visible {
-    outline: 2px solid #1677ff;
-    outline-offset: 3px;
+.header__avatar-button:hover {
+    background: var(--tm-canvas);
+}
+.header__avatar-button .account-avatar {
+    background: #e5ecfc;
+    color: #3152a8;
+    font-weight: 650;
+    flex-shrink: 0;
+}
+.header__account-name {
+    min-width: 0;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+    font-size: 12px;
+    font-weight: 600;
+}
+.header__account-arrow {
+    color: var(--tm-muted);
+    font-size: 10px;
+}
+@media (max-width: 850px) {
+    .header__account-name,
+    .header__account-arrow {
+        display: none;
+    }
+    .header__avatar {
+        gap: 4px;
+    }
+}
+@media (max-width: 767px) {
+    .header {
+        gap: 8px;
+        padding: 0 12px;
+        height: 56px;
+    }
+    .header__context {
+        display: none;
+    }
+    .header__item {
+        flex: 1;
+        width: auto;
+    }
+    .header__avatar {
+        margin-left: 0;
+    }
 }

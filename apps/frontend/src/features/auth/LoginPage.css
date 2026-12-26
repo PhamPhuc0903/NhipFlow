@@ -2,101 +2,99 @@
     min-height: 100dvh;
     display: grid;
     place-items: center;
-    padding: 32px 16px;
-    background: #fff;
-    color: #1e1e1e;
+    background: #f5f7fb;
+    color: var(--tm-ink);
+    padding: 30px 16px;
 }
-
 .login-section {
     display: flex;
     flex-direction: column;
-    gap: 32px;
+    gap: 20px;
     width: 100%;
-    max-width: 678px;
-    padding-inline: 10px;
+    max-width: 460px;
+    padding: 32px;
+    background: white;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    box-shadow: 0 5px 25px #2234540b;
 }
-
+.login-brand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    color: var(--tm-ink);
+    font-weight: 650;
+    font-size: 15px;
+}
+.login-brand .workspace-image {
+    width: 32px;
+    height: 32px;
+    flex: 0 0 32px;
+    border-radius: 8px;
+    background: var(--tm-brand);
+    color: white;
+    display: grid;
+    place-items: center;
+    font-size: 17px;
+}
 .login-heading {
     text-align: center;
-    color: #000;
 }
-
 .login-heading h1.ant-typography {
-    margin: 0 0 4px;
-    font-size: clamp(32px, 7vw, 48px);
-    font-weight: 600;
-    line-height: 1.25;
-    color: #000;
+    margin: 0 0 7px;
+    font-size: clamp(26px, 6vw, 32px);
+    font-weight: 650;
+    line-height: 1.2;
+    letter-spacing: -0.7px;
+    color: var(--tm-ink);
 }
-
 .login-heading p {
-    font-size: 16px;
-    line-height: 1.4;
+    font-size: 13px;
+    color: var(--tm-muted);
+    line-height: 1.5;
 }
-
 .login-heading a,
 .login-forgot {
-    text-decoration: underline;
-    text-underline-offset: 2px;
+    color: var(--tm-brand);
+    font-weight: 550;
 }
-
-.login-heading a {
-    color: #0b68cb;
-}
-
 .login-form {
     display: flex;
     flex-direction: column;
-    gap: 24px;
+    gap: 16px;
     width: 100%;
-    border: 1px solid #d9d9d9;
-    border-radius: 8px;
-    padding: 23px 23px 20px;
-    background: #fff;
-    box-shadow: none;
 }
-
 .login-form .ant-form-item {
     margin-bottom: 0;
 }
-
 .login-form .ant-form-item-label {
-    padding-bottom: 8px;
+    padding-bottom: 6px;
 }
-
 .login-form .ant-input,
 .login-form .ant-input-affix-wrapper {
-    min-height: 40px;
-    padding-inline: 16px;
+    min-height: 42px;
+    padding-inline: 12px;
 }
-
 .login-form .ant-input-affix-wrapper .ant-input {
     min-height: 0;
     padding-inline: 0;
 }
-
 .login-form .ant-btn {
-    height: 40px;
+    height: 42px;
 }
-
 .login-google {
     display: block;
     width: 100%;
 }
-
-.login-google .ant-btn:disabled {
-    background: #fff;
-    border-color: #c1c1c1;
-    color: #707070;
-}
-
 .login-forgot {
-    align-self: flex-start;
-    color: #1e1e1e;
-    font-size: 16px;
-    line-height: 1.4;
+    align-self: center;
+    font-size: 13px;
+    text-decoration: none;
 }
-
+.login-forgot:hover {
+    text-decoration: underline;
+}
 .login-sr-only {
     position: absolute;
     width: 1px;
@@ -107,23 +105,15 @@
     clip-path: inset(50%);
     white-space: nowrap;
 }
-
-/* Register shares the same Figma form layout. */
 .register-form .register-remember .ant-form-item-control-input {
     min-height: 0;
 }
-
 .register-form .ant-checkbox-wrapper {
     line-height: 1.4;
 }
-
 @media (max-width: 600px) {
     .login-section {
-        padding-inline: 0;
-        gap: 24px;
-    }
-
-    .login-form {
-        padding: 20px 16px;
+        padding: 23px 18px;
+        gap: 17px;
     }
 }

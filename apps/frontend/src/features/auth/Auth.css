@@ -119,3 +119,37 @@
         grid-template-columns: 1fr;
     }
 }
+
+.auth-shell {
+    background: #f5f7fb;
+}
+.auth-brand {
+    color: var(--tm-ink);
+}
+.auth-card {
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    box-shadow: 0 5px 25px #2234540b;
+}
+.profile-page {
+    max-width: 980px;
+    padding: 26px 24px;
+    gap: 18px;
+}
+.profile-page h2.ant-typography {
+    font-size: 25px;
+    font-weight: 650;
+    letter-spacing: -0.5px;
+}
+.profile-page .ant-card {
+    box-shadow: var(--tm-shadow);
+}
+.profile-identity .ant-avatar {
+    color: var(--tm-brand);
+    background: var(--tm-accent);
+}
+@media (max-width: 600px) {
+    .profile-page {
+        padding: 18px 12px;
+    }
+}

@@ -63,6 +63,14 @@ export default function NotificationsPage() {
 
     return (
         <div className="notifications-page">
+            <div className="tm-page-heading">
+                <div>
+                    <h1>Notifications</h1>
+                    <p className="tm-page-subtitle">
+                        Stay up to date with changes to your tickets and pages.
+                    </p>
+                </div>
+            </div>
             <div role="tablist" aria-label="Notification status" className="notice-tabs">
                 {NOTIFICATION_FOLDERS.map((tab, i) => (
                     <button

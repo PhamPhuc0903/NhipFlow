@@ -1,126 +1,147 @@
 .sidebar {
     flex: 0 0 auto;
-    overflow: hidden; /* che phần nội dung bị tràn */
-    transition: width 0.4s ease;
-    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    padding: 15px 11px;
     border-right: 1px solid var(--border-color);
+    background: var(--tm-rail);
+    overflow: hidden auto;
+    transition: width 160ms ease;
 }
-
 .sidebar-toggle {
     display: flex;
+    align-items: center;
     justify-content: center;
+    gap: 5px;
+    min-height: 42px;
+    padding: 0 2px;
 }
-
 .sidebar-workspace {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 9px;
     flex: 1;
     min-width: 0;
 }
-
+.workspace-image {
+    width: 31px;
+    height: 31px;
+    flex: 0 0 31px;
+    border-radius: 8px;
+    background: var(--tm-brand);
+    color: white;
+    display: grid;
+    place-items: center;
+    font-size: 17px;
+}
 .workspace-info {
     min-width: 0;
 }
-
 .workspace-name {
-    font-size: var(--font-size-base);
-    font-weight: 600;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--tm-ink);
+    letter-spacing: -0.15px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
-
 .workspace-member {
-    font-size: var(--font-size-small);
+    font-size: 11px;
+    color: var(--tm-muted);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
-
+.sidebar-collapse.ant-btn {
+    flex-shrink: 0;
+    color: var(--tm-muted);
+    width: 26px;
+}
 .sidebar-navigation {
-    margin: 28px 0 16px 0;
+    margin: 27px 0 15px;
 }
-
-.sidebar-toggle button:hover {
-    background-color: var(--active-background) !important;
-}
-
 .navigation_block-name {
     text-transform: uppercase;
-    font-size: var(--font-size-base);
-    letter-spacing: 1px;
-    color: #9ca3af;
-    font-weight: 500;
-    margin-bottom: 12px;
+    font-size: 10px;
+    letter-spacing: 0.8px;
+    color: var(--tm-muted);
+    font-weight: 650;
+    margin: 0 9px 9px;
 }
-
-.navigation-list {
-    list-style-type: none;
-}
-
-.navigation__icon {
-    width: 16px;
-}
-
-.navigation-list {
-    display: block;
-}
-
-.navigation-item.active {
-    background-color: var(--active-background);
-}
-
-.navigation-item.active a span {
-    pointer-events: all;
-    font-weight: 600;
-}
-
-.navigation-item a {
-    display: flex;
-    justify-content: center;
-    color: #000;
-    text-decoration: none;
-}
-
-.navigation-item:hover {
-    background-color: var(--active-background);
-}
-
-.navigation-item:hover a {
-    font-weight: 600;
-}
-
-.navigation-item {
-    cursor: pointer;
-    padding: 12px;
-    margin: 8px 0;
-    border-radius: 10px;
-}
-
-.navigation__name {
-    flex: 1;
-    padding-left: 8px;
-}
-
-@media (min-width: 744px) and (max-width: 1376px) and (pointer: coarse) {
-}
-
-.sidebar {
-    overflow-y: auto;
-}
+.navigation-list,
 .navigation-spaces {
     list-style: none;
-    padding-left: 14px;
 }
-.navigation-space {
-    padding: 9px 10px;
-    margin: 4px 0;
+.navigation-item {
+    position: relative;
+    border-radius: 6px;
+    margin: 3px 0;
 }
-.navigation-space a {
+.navigation-item a {
+    display: flex;
     align-items: center;
+    gap: 10px;
+    min-height: 39px;
+    padding: 8px 10px;
+    color: #42526a;
+    text-decoration: none;
     min-width: 0;
+    border-radius: 6px;
+    font-size: 13px;
 }
-.navigation-space .navigation__name {
+.navigation-item:hover {
+    background: #eaf0f6;
+}
+.navigation-item.active {
+    background: var(--active-background);
+}
+.navigation-item.active a {
+    color: #25469e;
+    font-weight: 650;
+}
+.navigation-item.active::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 7px;
+    bottom: 7px;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--tm-brand);
+}
+.navigation-item .anticon,
+.navigation__icon {
+    flex: 0 0 17px;
+    font-size: 16px;
+}
+.navigation__name {
+    flex: 1;
     min-width: 0;
+    white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
+}
+.navigation-spaces {
+    margin: 4px 0 8px 17px;
+    padding-left: 7px;
+    border-left: 1px solid #d9e1ec;
+}
+.navigation-space a {
+    min-height: 33px;
+    font-size: 12px;
+    gap: 8px;
+}
+.navigation-space .anticon {
+    font-size: 13px;
+    color: #71819a;
+}
+.sidebar-collapsed .navigation-item a {
+    justify-content: center;
+    padding: 10px 0;
+}
+.sidebar-collapsed .navigation-item .ant-badge {
+    position: absolute;
+    right: 1px;
+    top: 2px;
 }

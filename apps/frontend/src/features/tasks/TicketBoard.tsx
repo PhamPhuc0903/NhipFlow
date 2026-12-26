@@ -1,14 +1,23 @@
-import { AppstoreOutlined, BarsOutlined, PlusOutlined, SearchOutlined } from "@ant-design/icons";
+import {
+    AppstoreOutlined,
+    BarsOutlined,
+    PlusOutlined,
+    SearchOutlined,
+    FilterOutlined,
+    ReloadOutlined,
+} from "@ant-design/icons";
 import { Alert, Button, Empty, Input, Segmented, Select, Spin } from "antd";
 import type {
     CreateTicketInput,
     Status,
+    Priority,
     TaskWorkspace,
     Ticket,
     UpdateTicketInput,
     WorkspaceMember,
 } from "@ticket/shared";
 import { useEffect, useState, useRef } from "react";
+import { useSearchParams } from "react-router-dom";
 import { NewSpaceButton } from "../spaces/NewSpaceButton";
 import { ticketApi, ticketError } from "../tickets/TicketApi";
 import { TicketCard } from "../tickets/TicketCard";
@@ -39,9 +48,37 @@ export function TicketBoard({
         snapshot?.workspaces === workspaces && snapshot.revision === reload ? snapshot : null;
     const [busy, setBusy] = useState(false);
     const pending = useRef(false);
-    const [scope, setScope] = useState<Scope>("all");
     const [view, setView] = useState<"board" | "list">("board");
-    const [query, setQuery] = useState("");
+    const [params, setParams] = useSearchParams();
+    const query = params.get("q") ?? "";
+    const rawScope = params.get("scope");
+    const scope: Scope = rawScope === "assigned" || rawScope === "created" ? rawScope : "all";
+    const rawPriority = params.get("priority");
+    const priority: Priority | "all" =
+        rawPriority === "low" ||
+        rawPriority === "normal" ||
+        rawPriority === "high" ||
+        rawPriority === "urgent"
+            ? rawPriority
+            : "all";
+    const rawSpace = params.get("space");
+    const spaceFilter =
+        !workspaceId && workspaces.some((space) => space.id === rawSpace) ? rawSpace! : "all";
+    const setFilter = (key: string, value: string, fallback: string) =>
+        setParams(
+            (old) => {
+                const next = new URLSearchParams(old);
+                if (value && value !== fallback) next.set(key, value);
+                else next.delete(key);
+                return next;
+            },
+            { replace: true },
+        );
+    const setQuery = (value: string) => setFilter("q", value, "");
+    const setScope = (value: Scope) => setFilter("scope", value, "all");
+    const setPriority = (value: Priority | "all") => setFilter("priority", value, "all");
+    const setSpaceFilter = (value: string) => setFilter("space", value, "all");
+    const clearFilters = () => setParams(new URLSearchParams(), { replace: true });
     const [creating, setCreating] = useState<Status | null>(null);
     const [dragging, setDragging] = useState<string | null>(null);
     const [over, setOver] = useState<Status | null>(null);
@@ -116,13 +153,14 @@ export function TicketBoard({
             const saved = await ticketApi.create(input);
             setData((current) => current && { ...current, tickets: [saved, ...current.tickets] });
             setCreating(null);
-            setScope("all");
-            setQuery("");
+            clearFilters();
         });
     }
 
     const tickets = (data?.tickets ?? []).filter(
         (ticket) =>
+            (priority === "all" || ticket.priority === priority) &&
+            (spaceFilter === "all" || ticket.workspaceId === spaceFilter) &&
             (scope === "assigned"
                 ? ticket.assignees.includes(accountId)
                 : scope === "created"
@@ -140,6 +178,8 @@ export function TicketBoard({
                 .toLowerCase()
                 .includes(query.toLowerCase().trim()),
     );
+    const filtered =
+        scope !== "all" || priority !== "all" || spaceFilter !== "all" || !!query.trim();
     const renderCard = (t: Ticket) => (
         <TicketCard
             key={t.id}
@@ -171,26 +211,8 @@ export function TicketBoard({
         );
     return (
         <>
-            <div className="tasks-toolbar">
-                <Select<Scope>
-                    aria-label="Task scope"
-                    value={scope}
-                    onChange={setScope}
-                    options={[
-                        { value: "all", label: "All tickets" },
-                        { value: "assigned", label: "Assigned to me" },
-                        { value: "created", label: "Created by me" },
-                    ]}
-                />
-                <Input
-                    allowClear
-                    prefix={<SearchOutlined />}
-                    value={query}
-                    onChange={(event) => setQuery(event.target.value)}
-                    placeholder="Search tickets"
-                    aria-label="Search tickets"
-                />
-                <div className="tasks-toolbar-end">
+            <div className="tasks-controls">
+                <div className="tasks-viewbar">
                     <Segmented<"board" | "list">
                         aria-label="View mode"
                         value={view}
@@ -200,20 +222,88 @@ export function TicketBoard({
                             { value: "list", label: "List", icon: <BarsOutlined /> },
                         ]}
                     />
+                    <span className="tasks-result-count" role="status">
+                        {data
+                            ? `${tickets.length} ${tickets.length === 1 ? "ticket" : "tickets"}${filtered ? ` of ${data.tickets.length}` : ""}`
+                            : ""}
+                    </span>
+                    <div className="tasks-toolbar-end">
+                        {!workspaceId && (
+                            <NewSpaceButton
+                                disabled={busy || Boolean(creating)}
+                                label={workspaces.length ? "New space" : "Create space"}
+                            />
+                        )}
+                        <Button
+                            type="primary"
+                            icon={<PlusOutlined />}
+                            disabled={!writable || !data || busy}
+                            onClick={() => setCreating("open")}
+                        >
+                            New ticket
+                        </Button>
+                    </div>
+                </div>
+                <div className="tasks-toolbar">
+                    <Input
+                        allowClear
+                        prefix={<SearchOutlined />}
+                        value={query}
+                        onChange={(event) => setQuery(event.target.value)}
+                        placeholder="Search tickets"
+                        aria-label="Search tickets"
+                    />
+                    <Select<Scope>
+                        aria-label="Task scope"
+                        value={scope}
+                        onChange={setScope}
+                        options={[
+                            { value: "all", label: "All tickets" },
+                            { value: "assigned", label: "Assigned to me" },
+                            { value: "created", label: "Created by me" },
+                        ]}
+                    />
+                    <Select<Priority | "all">
+                        virtual={false}
+                        aria-label="Filter priority"
+                        value={priority}
+                        onChange={setPriority}
+                        options={[
+                            { value: "all", label: "All priorities" },
+                            { value: "urgent", label: "Urgent" },
+                            { value: "high", label: "High" },
+                            { value: "normal", label: "Normal" },
+                            { value: "low", label: "Low" },
+                        ]}
+                    />
                     {!workspaceId && (
-                        <NewSpaceButton
-                            disabled={busy || Boolean(creating)}
-                            label={workspaces.length ? "New space" : "Create space"}
+                        <Select
+                            virtual={false}
+                            aria-label="Filter space"
+                            value={spaceFilter}
+                            onChange={setSpaceFilter}
+                            options={[
+                                { value: "all", label: "All spaces" },
+                                ...workspaces.map((space) => ({
+                                    value: space.id,
+                                    label: space.name,
+                                })),
+                            ]}
                         />
                     )}
+                    {filtered && (
+                        <Button type="text" icon={<FilterOutlined />} onClick={clearFilters}>
+                            Clear filters
+                        </Button>
+                    )}
                     <Button
-                        type="primary"
-                        icon={<PlusOutlined />}
-                        disabled={!writable || !data || busy}
-                        onClick={() => setCreating("open")}
-                    >
-                        New ticket
-                    </Button>
+                        type="text"
+                        title="Refresh tickets"
+                        aria-label="Refresh tickets"
+                        icon={<ReloadOutlined />}
+                        disabled={busy}
+                        onClick={() => setReload((n) => n + 1)}
+                    />
                 </div>
             </div>
             {error && (
@@ -284,7 +374,7 @@ export function TicketBoard({
                                         style={{ background: color }}
                                     />
                                     <strong>{label}</strong>
-                                    <span className="ticket-muted">{list.length}</span>
+                                    <span className="kanban-count">{list.length}</span>
                                     <Button
                                         type="text"
                                         size="small"
@@ -297,7 +387,9 @@ export function TicketBoard({
                                 {renderCreate(value)}
                                 {list.map(renderCard)}
                                 {!list.length && creating !== value && (
-                                    <div className="kanban-empty">No tickets</div>
+                                    <div className="kanban-empty">
+                                        {filtered ? "No matching tickets" : "No tickets"}
+                                    </div>
                                 )}
                             </section>
                         );
@@ -305,6 +397,15 @@ export function TicketBoard({
                 </div>
             ) : (
                 <div className="tasks-list">
+                    {!!tickets.length && (
+                        <div className="tasks-list-heading" aria-hidden="true">
+                            <span>Ticket</span>
+                            <span>Description</span>
+                            <span>Tags</span>
+                            <span>Assignees &amp; details</span>
+                            <span>Status</span>
+                        </div>
+                    )}
                     {creating && renderCreate(creating)}
                     {!tickets.length && !creating ? (
                         <Empty description="No tickets match this view" />
