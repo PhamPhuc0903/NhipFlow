@@ -46,9 +46,9 @@ export const ticketApi = {
             undefined,
             signal,
         ).then((r) => r.data),
-    list: (workspaceId: string, signal?: AbortSignal) =>
+    list: (workspaceId?: string, signal?: AbortSignal) =>
         request<{ data: Ticket[] }>(
-            `/tickets?workspaceId=${encodeURIComponent(workspaceId)}`,
+            workspaceId ? `/tickets?workspaceId=${encodeURIComponent(workspaceId)}` : "/tickets",
             "GET",
             undefined,
             signal,

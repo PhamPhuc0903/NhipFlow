@@ -102,3 +102,25 @@
 
 @media (min-width: 744px) and (max-width: 1376px) and (pointer: coarse) {
 }
+
+.sidebar {
+    overflow-y: auto;
+}
+.navigation-spaces {
+    list-style: none;
+    padding-left: 14px;
+}
+.navigation-space {
+    padding: 9px 10px;
+    margin: 4px 0;
+}
+.navigation-space a {
+    align-items: center;
+    min-width: 0;
+}
+.navigation-space .navigation__name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}

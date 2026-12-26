@@ -1,6 +1,6 @@
 import { lazy, Suspense } from "react";
-import { Button, Empty, Result, Spin } from "antd";
-import { Link, Navigate, Route, Routes } from "react-router-dom";
+import { Button, Result, Spin } from "antd";
+import { Navigate, Route, Routes } from "react-router-dom";
 import "./App.css";
 import { AuthProvider } from "./features/auth/AuthProvider";
 import { AuthLayout, GuestOnly, RequireAuth } from "./features/auth/AuthLayout";
@@ -15,15 +15,7 @@ const TasksPage = lazy(() => import("./features/tasks/TasksPage"));
 const TicketDetailPage = lazy(() => import("./features/tickets/TicketDetailPage"));
 const SchedulePage = lazy(() => import("./features/schedule/SchedulePage"));
 
-function ComingSoon({ name }: { name: string }) {
-    return (
-        <div className="page-empty">
-            <h1>{name}</h1>
-            <Empty description="Tính năng này đang được phát triển." />
-            <Link to="/schedule">Quay lại lịch</Link>
-        </div>
-    );
-}
+const SpacesPage = lazy(() => import("./features/spaces/SpacesPage"));
 
 function App() {
     return (
@@ -73,7 +65,30 @@ function App() {
                                 </Suspense>
                             }
                         />
-                        <Route path="/spaces" element={<ComingSoon name="Spaces" />} />
+                        <Route
+                            path="/spaces"
+                            element={
+                                <Suspense fallback={<Spin className="page-empty" />}>
+                                    <SpacesPage />
+                                </Suspense>
+                            }
+                        />
+                        <Route
+                            path="/spaces/:spaceId"
+                            element={
+                                <Suspense fallback={<Spin className="page-empty" />}>
+                                    <TasksPage />
+                                </Suspense>
+                            }
+                        />
+                        <Route
+                            path="/spaces/:spaceId/tickets/:id"
+                            element={
+                                <Suspense fallback={<Spin className="page-empty" />}>
+                                    <TicketDetailPage />
+                                </Suspense>
+                            }
+                        />
                         <Route
                             path="*"
                             element={

@@ -1,0 +1,80 @@
+import { PlusOutlined } from "@ant-design/icons";
+import { Alert, Button, Input, Modal } from "antd";
+import type { TaskWorkspace } from "@ticket/shared";
+import { useRef, useState } from "react";
+import { ticketError } from "../tickets/TicketApi";
+import { useWorkspaces } from "./WorkspaceContext";
+
+export function NewSpaceButton({
+    label = "New space",
+    onCreated,
+    disabled,
+}: {
+    label?: string;
+    disabled?: boolean;
+    onCreated?: (space: TaskWorkspace) => void;
+}) {
+    const { createSpace } = useWorkspaces();
+    const [open, setOpen] = useState(false);
+    const [name, setName] = useState("");
+    const [error, setError] = useState("");
+    const [saving, setSaving] = useState(false);
+    const pending = useRef(false);
+
+    async function submit() {
+        if (!name.trim() || pending.current) return;
+        pending.current = true;
+        setSaving(true);
+        setError("");
+        try {
+            const space = await createSpace(name.trim());
+            setOpen(false);
+            setName("");
+            onCreated?.(space);
+        } catch (err) {
+            setError(ticketError(err));
+        } finally {
+            pending.current = false;
+            setSaving(false);
+        }
+    }
+
+    return (
+        <>
+            <Button
+                icon={<PlusOutlined />}
+                aria-label={label}
+                disabled={disabled}
+                onClick={() => {
+                    setError("");
+                    setOpen(true);
+                }}
+            >
+                {label}
+            </Button>
+            <Modal
+                title="Create a space"
+                open={open}
+                onCancel={() => {
+                    if (!saving) setOpen(false);
+                }}
+                onOk={() => void submit()}
+                okText="Create"
+                confirmLoading={saving}
+                okButtonProps={{ disabled: !name.trim() }}
+                cancelButtonProps={{ disabled: saving }}
+            >
+                {error && <Alert type="error" title={error} />}
+                <Input
+                    aria-label="Space name"
+                    placeholder="Space name"
+                    maxLength={255}
+                    value={name}
+                    disabled={saving}
+                    onChange={(event) => setName(event.target.value)}
+                    onPressEnter={() => void submit()}
+                />
+            </Modal>
+        </>
+    );
+}

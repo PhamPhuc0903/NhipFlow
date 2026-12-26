@@ -137,4 +137,58 @@ test("task board workspace, ticket mutations, permissions and notifications", as
         "2028-01-01",
     );
     assert.equal((await api(member, path)).data.description, "New details");
+
+    const { data: second } = await api(owner, "/workspaces", "POST", { name: "Space B" }, 201);
+    spaces.push(second.id);
+    await pool.execute("INSERT INTO workspace_members (workspace_id,user_id,role) VALUES (?,?,?)", [
+        second.id,
+        member.id,
+        "member",
+    ]);
+    const other = await api(
+        owner,
+        "/tickets",
+        "POST",
+        { title: "Second space ticket", workspaceId: second.id },
+        201,
+    );
+    const hidden = await api(
+        member,
+        "/tickets",
+        "POST",
+        { title: "Private ticket", workspaceId: second.id },
+        201,
+    );
+    const shared = await api(
+        member,
+        "/tickets",
+        "POST",
+        { title: "Shared ticket", workspaceId: second.id },
+        201,
+    );
+    await pool.execute("UPDATE tickets SET visibility = 'shared' WHERE id = ?", [shared.id]);
+    await pool.execute(
+        "INSERT INTO ticket_shares (ticket_id,shared_with_user_id,permission,shared_by) VALUES (?,?,?,?)",
+        [shared.id, owner.id, "view", member.id],
+    );
+    const all = (await api(owner, "/tickets")).data;
+    assert.deepEqual(
+        new Set(all.map((item) => item.id)),
+        new Set([ticket.id, other.id, shared.id]),
+    );
+    assert.equal(all.find((item) => item.id === other.id).workspaceName, "Space B");
+    assert.equal(all.find((item) => item.id === shared.id).canEdit, false);
+    assert.deepEqual(
+        (await api(owner, "/tickets?workspaceId=" + space.id)).data.map((item) => item.id),
+        [ticket.id],
+    );
+    assert.deepEqual(
+        new Set(
+            (await api(owner, "/tickets?workspaceId=" + second.id)).data.map((item) => item.id),
+        ),
+        new Set([other.id, shared.id]),
+    );
+    assert.ok(!all.some((item) => item.id === hidden.id));
+    assert.deepEqual((await api(outsider, "/tickets")).data, []);
+    assert.deepEqual((await api(outsider, "/tickets?workspaceId=" + second.id)).data, []);
 });
