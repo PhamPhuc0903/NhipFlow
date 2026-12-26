@@ -10,7 +10,7 @@ import type {
 
 const base = (import.meta.env.VITE_API_URL ?? "").replace(/\/$/, "") + "/api";
 
-async function request<T>(
+export async function request<T>(
     path: string,
     method = "GET",
     body?: unknown,
@@ -65,6 +65,7 @@ export const ticketApi = {
             parentId,
         }).then((r) => r.data),
     create: (data: CreateTicketInput) => request<Ticket>("/tickets", "POST", data),
+    remove: (id: string) => request<{ message: string }>(`/tickets/${id}`, "DELETE"),
     update: (id: string, data: UpdateTicketInput) =>
         request<{ data: Ticket }>(`/tickets/${id}`, "PATCH", data).then((r) => r.data),
 };

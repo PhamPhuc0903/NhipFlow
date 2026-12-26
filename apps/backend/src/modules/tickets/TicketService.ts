@@ -8,8 +8,9 @@ import { parseCreate, parseUpdate } from "./TicketValidation";
 
 const selectTickets = `
     SELECT t.id, t.workspace_id, t.created_by, t.title, t.description, t.status, t.priority,
-           t.estimate_minutes, w.name AS workspace_name, DATE_FORMAT(t.start_date, '%Y-%m-%d') AS start_date,
+           t.visibility, t.estimate_minutes, w.name AS workspace_name, DATE_FORMAT(t.start_date, '%Y-%m-%d') AS start_date,
            DATE_FORMAT(t.created_at, '%Y-%m-%d %H:%i:%s.%f') AS created_at,
+           (m.role IN ('owner','admin','member') AND t.created_by=m.user_id) AS can_delete,
            (m.role IN ('owner','admin','member') AND (
                t.created_by = m.user_id OR EXISTS (
                    SELECT 1 FROM ticket_shares s WHERE s.ticket_id = t.id
@@ -36,6 +37,8 @@ const selectTickets = `
             WHERE a.ticket_id = t.id AND a.deleted_at IS NULL AND u.deleted_at IS NULL AND u.is_active = 1
            ) AS assignee_members,
            DATE_FORMAT(t.deadline, '%Y-%m-%d %H:%i:%s.%f') AS deadline,
+           (SELECT JSON_ARRAYAGG(tag.name) FROM ticket_tags tt JOIN tags tag ON tag.id=tt.tag_id
+            WHERE tt.ticket_id=t.id AND tt.deleted_at IS NULL AND tag.deleted_at IS NULL) AS tags,
            (SELECT JSON_ARRAYAGG(a.user_id) FROM ticket_assignees a
             WHERE a.ticket_id = t.id AND a.deleted_at IS NULL) AS assignees
     FROM tickets t JOIN workspaces w ON w.id = t.workspace_id AND w.deleted_at IS NULL
@@ -47,6 +50,9 @@ function toTicket(row: RowDataPacket): Ticket {
         id: row.id,
         createdAt: row.created_at.slice(0, 23),
         canEdit: Boolean(row.can_edit),
+        canDelete: Boolean(row.can_delete),
+        visibility: row.visibility,
+        tags: row.tags ?? [],
         canComment: Boolean(row.can_comment),
         workspaceName: row.workspace_name,
         assigneeMembers: row.assignee_members ?? [],
@@ -103,14 +109,35 @@ export async function inTransaction<T>(action: (db: PoolConnection) => Promise<T
     }
 }
 
+async function replaceTags(db: PoolConnection, id: string, space: string, names: string[]) {
+    await db.execute(
+        "UPDATE ticket_tags SET deleted_at=NOW(3) WHERE ticket_id=? AND deleted_at IS NULL",
+        [id],
+    );
+    for (const name of names) {
+        await db.execute(
+            "INSERT INTO tags (id,workspace_id,name) VALUES (?,?,?) ON DUPLICATE KEY UPDATE name=name",
+            [randomUUID(), space, name],
+        );
+        const [rows] = await db.execute<RowDataPacket[]>(
+            "SELECT id FROM tags WHERE workspace_id=? AND name=? AND deleted_at IS NULL",
+            [space, name],
+        );
+        await db.execute(
+            "INSERT INTO ticket_tags (ticket_id,tag_id) VALUES (?,?) ON DUPLICATE KEY UPDATE deleted_at=NULL",
+            [id, rows[0].id],
+        );
+    }
+}
+
 export async function createTicket(userId: string, body: unknown) {
     const ticket = parseCreate(body);
     const { workspaceId, assignees } = ticket;
     return inTransaction(async (db) => {
         const [members] = await db.query<RowDataPacket[]>(
             `SELECT m.user_id, m.role FROM workspace_members m
-                                               JOIN workspaces w ON w.id = m.workspace_id AND w.deleted_at IS NULL
-                                               JOIN users u ON u.id = m.user_id AND u.is_active = 1 AND u.deleted_at IS NULL
+             JOIN workspaces w ON w.id = m.workspace_id AND w.deleted_at IS NULL
+             JOIN users u ON u.id = m.user_id AND u.is_active = 1 AND u.deleted_at IS NULL
              WHERE m.workspace_id = ? AND m.deleted_at IS NULL AND m.user_id IN (?) FOR SHARE`,
             [workspaceId, [userId, ...assignees]],
         );
@@ -124,8 +151,8 @@ export async function createTicket(userId: string, body: unknown) {
         const id = randomUUID();
         await db.execute(
             `INSERT INTO tickets
-             (id, workspace_id, title, description, status, priority, estimate_minutes, start_date, deadline,
-              created_by, updated_by)
+                (id, workspace_id, title, description, status, priority, estimate_minutes, start_date, deadline,
+                 created_by, updated_by)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
                 id,
@@ -151,6 +178,7 @@ export async function createTicket(userId: string, body: unknown) {
                 [assignees.map((user) => [id, user, userId])],
             );
         }
+        if (ticket.tags.length) await replaceTags(db, id, workspaceId, ticket.tags);
         return getTicket(userId, id, db);
     });
 }
@@ -158,8 +186,7 @@ export async function createTicket(userId: string, body: unknown) {
 export async function deleteTicket(userId: string, id: string) {
     return inTransaction(async (db) => {
         const ticket = await getTicket(userId, id, db);
-        if (ticket.createdBy !== userId)
-            throw new HttpError(403, "Only the creator can delete this ticket");
+        if (!ticket.canDelete) throw new HttpError(403, "Only the creator can delete this ticket");
         // The schema's trigger also soft-deletes assignments, comments, tags and shares.
         const [result] = await db.execute<ResultSetHeader>(
             `UPDATE tickets SET deleted_at = CURRENT_TIMESTAMP(3), updated_by = ?
@@ -191,8 +218,8 @@ export async function updateTicket(userId: string, id: string, body: unknown) {
             if (updated.assignees.length) {
                 const [members] = await db.query<RowDataPacket[]>(
                     `SELECT m.user_id FROM workspace_members m
-                                               JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL AND u.is_active = 1
-                     WHERE m.workspace_id = ? AND m.deleted_at IS NULL AND m.user_id IN (?) FOR SHARE`,
+                    JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL AND u.is_active = 1
+                    WHERE m.workspace_id = ? AND m.deleted_at IS NULL AND m.user_id IN (?) FOR SHARE`,
                     [ticket.workspaceId, updated.assignees],
                 );
                 if (members.length !== updated.assignees.length)
@@ -234,6 +261,13 @@ export async function updateTicket(userId: string, id: string, body: unknown) {
                         );
                 }
             }
+        }
+        if ("tags" in patch) {
+            await replaceTags(db, id, ticket.workspaceId, updated.tags);
+            await db.execute(
+                "INSERT INTO ticket_activity (ticket_id,actor_id,action,changes) VALUES (?,?,'updated',JSON_OBJECT('tags',JSON_ARRAY()))",
+                [id, userId],
+            );
         }
         // Only update supplied fields. Existing triggers record activity & notify watchers.
         const columns = {

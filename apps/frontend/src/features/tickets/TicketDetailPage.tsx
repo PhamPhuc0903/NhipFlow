@@ -4,6 +4,8 @@ import {
     CheckOutlined,
     ClockCircleOutlined,
     FlagFilled,
+    DeleteOutlined,
+    TagsOutlined,
     FlagOutlined,
     FolderOutlined,
     HourglassOutlined,
@@ -11,11 +13,23 @@ import {
     RightOutlined,
     UserOutlined,
 } from "@ant-design/icons";
-import { Alert, Button, Dropdown, Input, Popover, Spin, Tag, Tooltip } from "antd";
+import {
+    Alert,
+    Button,
+    Dropdown,
+    Input,
+    Modal,
+    Popover,
+    Select,
+    Space,
+    Spin,
+    Tag,
+    Tooltip,
+} from "antd";
 import type { Priority, Status, Ticket, UpdateTicketInput, WorkspaceMember } from "@ticket/shared";
 import dayjs from "dayjs";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { useLocation, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { AssigneeSelect } from "./AssigneeSelect";
 import { InlineTicketField } from "./InlineTicketField";
@@ -23,6 +37,7 @@ import { estimateText, parseEstimate } from "./TicketEstimate";
 import { ticketApi, ticketError } from "./TicketApi";
 import { TicketComments } from "./TicketComments";
 import { boardStatuses } from "./TicketStatuses";
+import { ShareButton } from "../resources/ShareButton";
 import { useTicketTabs } from "./TicketTabContext";
 import "../tasks/Tasks.css";
 import "./TicketDetail.css";
@@ -148,7 +163,9 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
     const queue = useRef<Promise<unknown>>(Promise.resolve());
     const { remember } = useTicketTabs();
     const { account } = useAuth();
-    const { pathname: path } = useLocation();
+    const { pathname: path, search } = useLocation();
+    const navigate = useNavigate();
+    const [modal, holder] = Modal.useModal();
     useEffect(() => remember(path, current.title), [remember, path, current.title]);
 
     function save(patch: UpdateTicketInput): Promise<boolean> {
@@ -186,6 +203,7 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
     return (
         <section className={`detail-layout ${commentsOpen ? "with-comments" : ""}`}>
             <div className="detail-main">
+                {holder}
                 <div className="detail-title-row">
                     <InlineTicketField
                         key={current.title}
@@ -215,6 +233,40 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
                         </Button>
                     )}
                 </div>
+                <Space wrap className="tm-detail-actions">
+                    {current.canDelete && (
+                        <ShareButton kind="tickets" id={current.id} spaceId={current.workspaceId} />
+                    )}
+                    {current.canDelete && (
+                        <Button
+                            danger
+                            icon={<DeleteOutlined />}
+                            disabled={pending > 0}
+                            onClick={() =>
+                                modal.confirm({
+                                    title: "Delete ticket?",
+                                    content: current.title,
+                                    okButtonProps: { danger: true },
+                                    okText: "Delete",
+                                    onOk: async () => {
+                                        try {
+                                            await ticketApi.remove(current.id);
+                                            navigate(
+                                                path.split("/tickets/")[0] +
+                                                    (path.startsWith("/schedule/") ? search : ""),
+                                                { replace: true },
+                                            );
+                                        } catch (e) {
+                                            setError(ticketError(e));
+                                        }
+                                    },
+                                })
+                            }
+                        >
+                            Delete ticket
+                        </Button>
+                    )}
+                </Space>
                 <div className="detail-save-state" role="status">
                     {pending > 0 ? "Saving…" : !current.canMove ? <Tag>Read only</Tag> : null}
                 </div>
@@ -348,6 +400,27 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
                         <span className="detail-space-name">{current.workspaceName}</span>
                     </Field>
                 </div>
+                <Field label="Tags" icon={<TagsOutlined />}>
+                    {current.canEdit ? (
+                        <Select
+                            mode="tags"
+                            aria-label="Ticket tags"
+                            placeholder="Add tags"
+                            value={current.tags}
+                            tokenSeparators={[","]}
+                            maxCount={12}
+                            style={{ width: "100%" }}
+                            disabled={pending > 0}
+                            onChange={(tags) => void save({ tags })}
+                        />
+                    ) : (
+                        <div className="tm-tag-list">
+                            {current.tags.map((t) => (
+                                <Tag key={t}>{t}</Tag>
+                            ))}
+                        </div>
+                    )}
+                </Field>
                 <div className="detail-description">
                     <InlineTicketField
                         key={current.description ?? ""}

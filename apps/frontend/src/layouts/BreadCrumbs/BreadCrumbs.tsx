@@ -22,8 +22,14 @@ function loadHistory(): string[] {
     return [];
 }
 
+function isNote(path: string) {
+    return /^\/pages\/[^/]+$/.test(path);
+}
+function isSpacePages(path: string) {
+    return /^\/spaces\/[^/]+\/pages$/.test(path);
+}
 function isDetail(path: string) {
-    return /^\/(tasks|schedule|spaces\/[^/]+)\/tickets\/[^/]+$/.test(path);
+    return isNote(path) || /^\/(tasks|schedule|spaces\/[^/]+)\/tickets\/[^/]+$/.test(path);
 }
 
 function spacePath(path: string) {
@@ -31,6 +37,7 @@ function spacePath(path: string) {
 }
 
 function parentPath(path: string) {
+    if (isNote(path)) return "/pages";
     return spacePath(path) ?? (path.startsWith("/schedule/") ? "/schedule" : "/tasks");
 }
 
@@ -53,7 +60,10 @@ export const BreadCrumbs = () => {
     const navigate = useNavigate();
     const container = useRef<HTMLDivElement>(null);
     if (
-        (pageNames.has(pathname) || isSpace(pathname) || isDetail(pathname)) &&
+        (pageNames.has(pathname) ||
+            isSpace(pathname) ||
+            isSpacePages(pathname) ||
+            isDetail(pathname)) &&
         history.at(-1) !== pathname
     ) {
         const next = [...history.filter((path) => path !== pathname), pathname];
@@ -97,10 +107,12 @@ export const BreadCrumbs = () => {
         const active = pathname === path;
         const detail = isDetail(path);
         const title = detail
-            ? (titles[path] ?? "Ticket detail")
-            : isSpace(path)
-              ? spaceName(path)
-              : pageNames.get(path);
+            ? (titles[path] ?? (isNote(path) ? "Page detail" : "Ticket detail"))
+            : isSpacePages(path)
+              ? spaceName(path) + " / Pages"
+              : isSpace(path)
+                ? spaceName(path)
+                : pageNames.get(path);
         return {
             key: path,
             title: (
@@ -119,7 +131,9 @@ export const BreadCrumbs = () => {
                               ? truncate(spaceName(path), 32)
                               : path.startsWith("/schedule/")
                                 ? "Schedule"
-                                : "Tasks") +
+                                : isNote(path)
+                                  ? "Pages"
+                                  : "Tasks") +
                           " / " +
                           truncate(title ?? "Ticket detail", active ? 100 : 10)
                         : title}

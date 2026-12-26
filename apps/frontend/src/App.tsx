@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { Button, Result, Spin } from "antd";
 import { Navigate, Route, Routes } from "react-router-dom";
 import "./App.css";
+import "./features/resources/Seminar.css";
 import { AuthProvider } from "./features/auth/AuthProvider";
 import { AuthLayout, GuestOnly, RequireAuth } from "./features/auth/AuthLayout";
 import { ForgotPasswordPage, ResetPasswordPage } from "./features/auth/AuthPages";
@@ -14,6 +15,10 @@ const NotificationsPage = lazy(() => import("./features/notifications/Notificati
 const TasksPage = lazy(() => import("./features/tasks/TasksPage"));
 const TicketDetailPage = lazy(() => import("./features/tickets/TicketDetailPage"));
 const SchedulePage = lazy(() => import("./features/schedule/SchedulePage"));
+
+const PagesPage = lazy(() => import("./features/pages/PagesPage"));
+const PageDetail = lazy(() => import("./features/pages/PageDetail"));
+const RecentsPage = lazy(() => import("./features/recents/RecentsPage"));
 
 const SpacesPage = lazy(() => import("./features/spaces/SpacesPage"));
 
@@ -31,6 +36,38 @@ function App() {
                 </Route>
                 <Route element={<RequireAuth />}>
                     <Route element={<MainLayout />}>
+                        <Route
+                            path="/pages"
+                            element={
+                                <Suspense fallback={<Spin />}>
+                                    <PagesPage key="all" />
+                                </Suspense>
+                            }
+                        />
+                        <Route
+                            path="/pages/:id"
+                            element={
+                                <Suspense fallback={<Spin />}>
+                                    <PageDetail />
+                                </Suspense>
+                            }
+                        />
+                        <Route
+                            path="/spaces/:spaceId/pages"
+                            element={
+                                <Suspense fallback={<Spin />}>
+                                    <PagesPage />
+                                </Suspense>
+                            }
+                        />
+                        <Route
+                            path="/recents"
+                            element={
+                                <Suspense fallback={<Spin />}>
+                                    <RecentsPage />
+                                </Suspense>
+                            }
+                        />
                         <Route path="/profile" element={<ProfilePage />} />
                         <Route path="/" element={<Navigate to="/schedule" replace />} />
                         <Route

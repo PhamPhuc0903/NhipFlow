@@ -80,6 +80,7 @@ services:
             APP_PUBLIC_URL: ${APP_PUBLIC_URL:-http://localhost:${APP_PORT:-5173}}
             FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-}
             TRUST_PROXY: "1"
+            EMAIL_WORKER_ENABLED: ${EMAIL_WORKER_ENABLED:-true}
             SMTP_HOST: ${SMTP_HOST:-mail}
             SMTP_PORT: ${SMTP_PORT:-1025}
             SMTP_FROM: "${SMTP_FROM:-Ticket Management <no-reply@ticket-management.local>}"

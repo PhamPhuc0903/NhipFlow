@@ -5,7 +5,7 @@ import {
     PlusOutlined,
 } from "@ant-design/icons";
 import { Alert, Button, Drawer, Empty, Spin, Tag } from "antd";
-import type { ScheduleItem } from "@ticket/shared";
+import type { PersonalEvent, ScheduleItem } from "@ticket/shared";
 import dayjs, { type Dayjs } from "dayjs";
 import { Link } from "react-router-dom";
 import { boardStatuses } from "../tickets/TicketStatuses";
@@ -19,6 +19,8 @@ export function ScheduleDayDrawer({
     error,
     onClose,
     onAdd,
+    onAddEvent,
+    onEditEvent,
 }: {
     day: Dayjs;
     events: ScheduleItem[];
@@ -26,6 +28,8 @@ export function ScheduleDayDrawer({
     error?: string;
     onClose: () => void;
     onAdd: () => void;
+    onAddEvent: () => void;
+    onEditEvent: (event: PersonalEvent) => void;
 }) {
     const key = day.format("YYYY-MM-DD");
     return (
@@ -52,12 +56,39 @@ export function ScheduleDayDrawer({
                 <Alert type="error" title={error} />
             ) : (
                 <>
+                    <Button onClick={onAddEvent} style={{ marginBottom: 12 }}>
+                        Add event
+                    </Button>
                     <p className="schedule-day-count">
-                        {events.length} {events.length === 1 ? "ticket" : "tickets"}
+                        {events.some((e) => e.event)
+                            ? `${events.filter((e) => !e.event).length} tickets · ${events.filter((e) => e.event).length} events`
+                            : `${events.length} ${events.length === 1 ? "ticket" : "tickets"}`}
                     </p>
                     {!events.length && <Empty description="No tickets scheduled" />}
                     <div className="schedule-day-list">
                         {events.map((event) => {
+                            if (event.event)
+                                return (
+                                    <button
+                                        type="button"
+                                        className="schedule-day-ticket tm-event-list-button"
+                                        key={event.id}
+                                        onClick={() => onEditEvent(event.event!)}
+                                    >
+                                        <strong>{event.title}</strong>
+                                        <Tag color="purple">Personal event</Tag>
+                                        <span>
+                                            {event.event.allDay
+                                                ? "All day"
+                                                : event.event.startTime +
+                                                  " – " +
+                                                  event.event.endTime}
+                                        </span>
+                                        {event.event.location && (
+                                            <span>{event.event.location}</span>
+                                        )}
+                                    </button>
+                                );
                             const {
                                 status,
                                 priority,

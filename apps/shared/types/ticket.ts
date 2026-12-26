@@ -6,6 +6,7 @@ export type Status = (typeof STATUSES)[number];
 
 export interface CreateTicketInput {
     workspaceId: string;
+    tags?: string[];
     title: string;
     description?: string | null;
     status?: Status;
@@ -24,6 +25,9 @@ export interface Ticket extends CreateTicketInput {
     createdBy: string;
     createdAt: string; // MySQL local datetime
     canEdit: boolean;
+    canDelete: boolean;
+    visibility: "private" | "shared";
+    tags: string[];
     canMove: boolean;
     canComment: boolean;
     workspaceName: string;
@@ -32,6 +36,7 @@ export interface Ticket extends CreateTicketInput {
 }
 
 export interface ScheduleItem {
+    event?: PersonalEvent;
     id: string;
     title: string;
     start: string;
@@ -61,6 +66,7 @@ export interface WorkspaceMember {
 }
 
 export interface UpdateTicketInput {
+    tags?: string[];
     title?: string;
     description?: string | null;
     status?: Status;
@@ -91,4 +97,30 @@ export interface TicketStatusActivity {
 export interface TicketThread {
     comments: TicketComment[];
     activities: TicketStatusActivity[];
+}
+
+export interface ManagedMember extends WorkspaceMember {
+    username: string;
+    role: WorkspaceRole;
+}
+export type SharePermission = "view" | "comment" | "edit";
+export interface ResourceShare {
+    id: string;
+    userId: string;
+    name: string;
+    permission: SharePermission;
+}
+
+export interface PersonalEventInput {
+    title: string;
+    description: string;
+    location: string;
+    startDate: string;
+    endDate: string;
+    allDay: boolean;
+    startTime: string;
+    endTime: string;
+}
+export interface PersonalEvent extends PersonalEventInput {
+    id: string;
 }

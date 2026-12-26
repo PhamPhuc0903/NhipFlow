@@ -37,7 +37,7 @@ EXPOSE 3000
 CMD ["node", "apps/backend/dist/index.js"]
 
 FROM backend AS tools
-COPY --from=development /app/scripts/DemoNotifications.mjs /app/scripts/NotificationFixture.mjs /app/scripts/TestNotifications.mjs /app/scripts/TestAuth.mjs /app/scripts/TestTicketDetail.mjs ./scripts/
+COPY --from=development /app/scripts/DemoNotifications.mjs /app/scripts/NotificationFixture.mjs /app/scripts/TestNotifications.mjs /app/scripts/TestAuth.mjs /app/scripts/TestTicketDetail.mjs /app/scripts/TestTasks.mjs /app/scripts/TestSeminar.mjs /app/scripts/SeedSeminar.mjs ./scripts/
 
 FROM nginx:1.28-alpine AS frontend
 COPY docker/nginx/nginx.conf /etc/nginx/nginx.conf

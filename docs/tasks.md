@@ -41,9 +41,9 @@ by me, tìm kiếm theo title/description/Space, Board/List vẫn dùng chung.
   Assignee có quyền ghi trong Space được đổi status, không được tự sửa title hay phân công.
 - Dropdown chỉ liệt kê member đang hoạt động của Space. Khi assign cho người khác, trigger
   hiện có tạo notification; khi assign lại sau khi bỏ assign, API ghi activity và notification.
-- Tạo Space tối thiểu để dùng Tasks trên tài khoản mới. Màn hình quản lý Space/member và
-  mời thành viên chưa nằm trong bản này; chỉ dùng thành viên đã có trong workspace_members.
-  Pages (note) chưa triển khai, chờ thiết kế và xác nhận quy trình.
+- Tạo Space để dùng Tasks trên tài khoản mới. Nút Members hỗ trợ thêm tài khoản đã
+  đăng ký, thay vai trò, gỡ thành viên và đổi tên Space. Xem [Seminar demo](seminar-demo.md)
+  để thử Pages, chia sẻ, lịch và thống kê.
 - Drag-and-drop dùng HTML Drag and Drop; trên cảm ứng/keyboard dùng dropdown Status.
   Thứ tự trong cột vẫn theo created_at (không hỗ trợ kéo sắp xếp trong cùng cột).
 

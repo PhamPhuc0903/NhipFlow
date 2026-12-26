@@ -25,18 +25,20 @@ export async function listNotifications(
         ? "AND (n.created_at, n.id) < (SELECT created_at, id FROM notifications WHERE user_id = ? AND id = ?)"
         : "";
     const [rows] = await pool.execute<RowDataPacket[]>(
-        `SELECT n.id, n.is_read, n.title AS subject, n.body,
+        `SELECT n.id, n.ticket_id, n.page_id, n.is_read, n.title AS subject, n.body,
                 COALESCE(t.title, p.title) AS item_title, UNIX_TIMESTAMP(n.created_at) * 1000 AS created_ms
          FROM notifications n
-         ${inbox}
+             ${inbox}
          LEFT JOIN tickets t ON t.id = n.ticket_id
-         LEFT JOIN pages p ON p.id = n.page_id
+             LEFT JOIN pages p ON p.id = n.page_id
          WHERE ${visible} AND ${folders[folder]} ${cursor}
          ORDER BY n.created_at DESC, n.id DESC LIMIT ${pageSize + 1}`,
         before ? [userId, userId, before] : [userId],
     );
     const items = rows.slice(0, pageSize).map((row) => ({
         id: row.id,
+        ticketId: row.ticket_id ?? null,
+        pageId: row.page_id ?? null,
         title: row.item_title || row.subject,
         message: row.body || (row.item_title ? row.subject : ""),
         createdAt: new Date(Number(row.created_ms)).toISOString(),
@@ -67,7 +69,7 @@ export async function clearNotifications(userId: string, id?: string) {
 export async function undoClearAll(userId: string, batchId: string) {
     const [result] = await pool.execute<ResultSetHeader>(
         `UPDATE notification_inbox i JOIN notifications n ON n.id = i.notification_id
-         SET i.clear_batch_id = NULL
+            SET i.clear_batch_id = NULL
          WHERE ${visible} AND i.clear_batch_id = ? AND i.trashed_at IS NULL`,
         [userId, batchId],
     );
@@ -97,7 +99,7 @@ export async function changeNotification(userId: string, id: string, action: unk
         const restore = action === "restore";
         const [result] = await pool.execute<ResultSetHeader>(
             `UPDATE notification_inbox i JOIN notifications n ON n.id = i.notification_id
-             SET ${restore ? "i.trashed_at" : "i.clear_batch_id"} = NULL
+                SET ${restore ? "i.trashed_at" : "i.clear_batch_id"} = NULL
              WHERE ${visible} AND n.id = ? AND ${restore ? folders.Deleted : folders.Cleared}`,
             [userId, id],
         );
@@ -105,4 +107,12 @@ export async function changeNotification(userId: string, id: string, action: unk
     } else {
         throw new HttpError(400, "Invalid notification action");
     }
+}
+
+export async function unreadCount(userId: string) {
+    const [rows] = await pool.execute<RowDataPacket[]>(
+        `SELECT COUNT(*) AS total FROM notifications n ${inbox} WHERE ${visible} AND ${folders.News} AND n.is_read=0`,
+        [userId],
+    );
+    return Number(rows[0].total);
 }

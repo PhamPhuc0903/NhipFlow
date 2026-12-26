@@ -1,6 +1,6 @@
 import { LeftOutlined, PlusOutlined, RightOutlined } from "@ant-design/icons";
 import { Badge, Button, Calendar, Typography } from "antd";
-import type { ScheduleItem } from "@ticket/shared";
+import type { PersonalEvent, ScheduleItem } from "@ticket/shared";
 import dayjs, { type Dayjs } from "dayjs";
 import { Link } from "react-router-dom";
 import { boardStatuses } from "../tickets/TicketStatuses";
@@ -14,9 +14,18 @@ type CalendarProps = {
     onAdd: (day: Dayjs) => void;
     events: ScheduleItem[];
     loading: boolean;
+    onEditEvent: (event: PersonalEvent) => void;
 };
 
-export function ScheduleCalendar({ date, onChange, onDay, onAdd, events, loading }: CalendarProps) {
+export function ScheduleCalendar({
+    date,
+    onChange,
+    onDay,
+    onAdd,
+    events,
+    loading,
+    onEditEvent,
+}: CalendarProps) {
     return (
         <Calendar
             className="schedule-calendar"
@@ -38,7 +47,7 @@ export function ScheduleCalendar({ date, onChange, onDay, onAdd, events, loading
                             <button
                                 type="button"
                                 className="schedule-day-number"
-                                aria-label={`View ${current.format("MMMM D, YYYY")}, ${items.length} tickets`}
+                                aria-label={`View ${current.format("MMMM D, YYYY")}, ${items.length} ${items.some((item) => item.event) ? "items" : "tickets"}`}
                                 aria-current={isToday ? "date" : undefined}
                                 onClick={(event) => {
                                     event.stopPropagation();
@@ -61,6 +70,23 @@ export function ScheduleCalendar({ date, onChange, onDay, onAdd, events, loading
                         </div>
                         <div className="schedule-cell-events">
                             {items.slice(0, 2).map((event) => {
+                                if (event.event)
+                                    return (
+                                        <button
+                                            type="button"
+                                            key={event.id}
+                                            className="schedule-event tm-personal-event"
+                                            aria-label={"Edit event " + event.title}
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                onEditEvent(event.event!);
+                                            }}
+                                        >
+                                            <span className="schedule-event-name">
+                                                {event.title}
+                                            </span>
+                                        </button>
+                                    );
                                 const label = eventDayLabel(event, key);
                                 const status = boardStatuses.find(
                                     (stage) => stage.value === event.extendedProps.status,
@@ -93,7 +119,7 @@ export function ScheduleCalendar({ date, onChange, onDay, onAdd, events, loading
                                 <button
                                     type="button"
                                     className="schedule-more"
-                                    aria-label={`View all ${items.length} tickets for ${key}`}
+                                    aria-label={`View all ${items.length} ${items.some((item) => item.event) ? "items" : "tickets"} for ${key}`}
                                     onClick={(event) => {
                                         event.stopPropagation();
                                         onDay(current);

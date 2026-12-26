@@ -15,7 +15,7 @@ import {
     sessionLifetime,
     tokenHash,
 } from "./AuthSecurity";
-import { sendResetMail } from "./ResetMail";
+import { sendPasswordChangedMail, sendResetMail } from "./ResetMail";
 
 export const authRoutes = Router();
 authRoutes.use((_req, res, next) => {
@@ -88,7 +88,7 @@ function duplicate(error: unknown): never {
 
 async function lockUser(db: PoolConnection, id: string) {
     const [rows] = await db.execute<RowDataPacket[]>(
-        "SELECT password_hash FROM users WHERE id = ? AND is_active = 1 AND deleted_at IS NULL FOR UPDATE",
+        "SELECT password_hash, email FROM users WHERE id = ? AND is_active = 1 AND deleted_at IS NULL FOR UPDATE",
         [id],
     );
     return rows[0];
@@ -296,7 +296,7 @@ authRoutes.post("/change-password", protectAuthMutation, requireAuthSession, asy
         const [sessions] = await db.execute<RowDataPacket[]>(
             `SELECT TIMESTAMPDIFF(SECOND, created_at, expires_at) AS lifetime
              FROM user_sessions WHERE token_hash = ? AND user_id = ? AND revoked_at IS NULL
-             AND deleted_at IS NULL AND expires_at > CURRENT_TIMESTAMP(3) FOR UPDATE`,
+                                  AND deleted_at IS NULL AND expires_at > CURRENT_TIMESTAMP(3) FOR UPDATE`,
             [res.locals.sessionHash, id],
         );
         if (!sessions.length) throw new HttpError(401, "Invalid or expired session");
@@ -304,8 +304,16 @@ authRoutes.post("/change-password", protectAuthMutation, requireAuthSession, asy
         await db.execute("UPDATE users SET password_hash = ? WHERE id = ?", [digest, id]);
         await invalidateResets(db, id);
         await revokeSessions(db, id);
-        return { token: await issueSession(db, id, req, rememberMe), rememberMe };
+        return {
+            token: await issueSession(db, id, req, rememberMe),
+            rememberMe,
+            email: String(row.email),
+        };
     });
     setSession(res, session.token, session.rememberMe);
     res.status(204).end();
+    // A mail outage must never undo an already committed password change.
+    void sendPasswordChangedMail(session.email).catch(() =>
+        console.error("Password change email failed"),
+    );
 });

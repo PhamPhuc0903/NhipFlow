@@ -128,7 +128,15 @@ export function TicketBoard({
                 : scope === "created"
                   ? ticket.createdBy === accountId
                   : true) &&
-            (ticket.title + " " + (ticket.description ?? "") + " " + ticket.workspaceName)
+            (
+                ticket.title +
+                " " +
+                (ticket.description ?? "") +
+                " " +
+                ticket.workspaceName +
+                " " +
+                ticket.tags.join(" ")
+            )
                 .toLowerCase()
                 .includes(query.toLowerCase().trim()),
     );

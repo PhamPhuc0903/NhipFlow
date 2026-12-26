@@ -25,6 +25,18 @@ export function parseCreate(body: unknown) {
     const priority = PRIORITIES.find((p) => p === (data.priority ?? "normal"));
     if (!status || !priority) throw new HttpError(400, "Invalid status or priority");
 
+    const rawTags = data.tags ?? [];
+    if (
+        !Array.isArray(rawTags) ||
+        rawTags.length > 12 ||
+        rawTags.some((t) => typeof t !== "string" || !t.trim() || [...t.trim()].length > 100)
+    )
+        throw new HttpError(400, "Tags must contain 1 to 100 characters (maximum 12)");
+    const tags = [
+        ...new Map(
+            (rawTags as string[]).map((t) => [t.trim().toLocaleLowerCase(), t.trim()]),
+        ).values(),
+    ];
     const ids = data.assignees ?? [];
     if (!Array.isArray(ids)) throw new HttpError(400, "Assignees must be an array");
     const assignees = [...new Set(ids.map((id) => uuid(id, "assignee")))];
@@ -52,6 +64,7 @@ export function parseCreate(body: unknown) {
         status,
         priority,
         assignees,
+        tags,
         minutes,
         startDate,
         deadline: endDate ? endDate + " 23:59:59.999" : null,
@@ -64,6 +77,7 @@ export function parseUpdate(body: unknown) {
     const data = body as Record<string, unknown>;
     const allowed = [
         "title",
+        "tags",
         "description",
         "status",
         "priority",

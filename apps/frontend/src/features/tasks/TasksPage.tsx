@@ -2,6 +2,7 @@ import { Alert, Button, Result, Spin, theme } from "antd";
 import { Link, useParams } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { useWorkspaces } from "../spaces/WorkspaceContext";
+import { SpaceNavigation } from "../spaces/SpaceNavigation";
 import { TicketBoard } from "./TicketBoard";
 import "./Tasks.css";
 
@@ -19,6 +20,7 @@ export default function TasksPage() {
             style={{ background: token.colorBgContainer, color: token.colorText }}
         >
             <h1 className="tasks-page-label">{workspace?.name ?? (spaceId ? "Space" : "Tasks")}</h1>
+            {workspace && <SpaceNavigation space={workspace} active="tasks" />}
             {error && (
                 <Alert
                     type="error"

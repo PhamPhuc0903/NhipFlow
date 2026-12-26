@@ -53,12 +53,13 @@ export function Header({ avatarUrl, onMenuClick, search }: HeaderProps) {
                     placement="bottomRight"
                     menu={{
                         items: [
-                            { key: "admin", label: "Admin Console", disabled: true },
+                            { key: "admin", label: "Manage Spaces" },
                             { type: "divider" },
                             { key: "settings", label: "Setting", icon: <SettingOutlined /> },
                             { key: "logout", label: "Log out", icon: <LogoutOutlined /> },
                         ],
                         onClick: ({ key }) => {
+                            if (key === "admin") navigate("/spaces");
                             if (key === "settings") navigate("/profile");
                             if (key === "logout")
                                 modal.confirm({
