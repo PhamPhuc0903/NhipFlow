@@ -8,11 +8,13 @@ export function AssigneeSelect({
     value = [],
     onChange,
     disabled,
+    showSingleName = false,
 }: {
     members: WorkspaceMember[];
     value?: string[];
     onChange?: (ids: string[]) => void;
     disabled?: boolean;
+    showSingleName?: boolean;
 }) {
     const [open, setOpen] = useState(false);
     const [query, setQuery] = useState("");
@@ -98,7 +100,10 @@ export function AssigneeSelect({
                                 </Avatar>
                             </Tooltip>
                         ))}
-                        {selected.length > 3 && <span>+{selected.length - 3}</span>}
+                        {showSingleName && selected.length === 1 && (
+                            <span className="detail-assignee-name">{selected[0].fullName}</span>
+                        )}
+                        {selected.length > 3 && <Avatar size={24}>+{selected.length - 3}</Avatar>}
                     </Space>
                 ) : (
                     <UserAddOutlined />

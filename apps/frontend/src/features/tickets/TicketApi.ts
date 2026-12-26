@@ -2,6 +2,8 @@ import type {
     CreateTicketInput,
     TaskWorkspace,
     Ticket,
+    TicketThread,
+    TicketComment,
     UpdateTicketInput,
     WorkspaceMember,
 } from "@ticket/shared";
@@ -53,6 +55,15 @@ export const ticketApi = {
         ).then((r) => r.data),
     get: (id: string, signal?: AbortSignal) =>
         request<{ data: Ticket }>(`/tickets/${id}`, "GET", undefined, signal).then((r) => r.data),
+    thread: (id: string, signal?: AbortSignal) =>
+        request<{ data: TicketThread }>(`/tickets/${id}/thread`, "GET", undefined, signal).then(
+            (r) => r.data,
+        ),
+    comment: (id: string, body: string, parentId: string | null) =>
+        request<{ data: TicketComment }>(`/tickets/${id}/comments`, "POST", {
+            body,
+            parentId,
+        }).then((r) => r.data),
     create: (data: CreateTicketInput) => request<Ticket>("/tickets", "POST", data),
     update: (id: string, data: UpdateTicketInput) =>
         request<{ data: Ticket }>(`/tickets/${id}`, "PATCH", data).then((r) => r.data),

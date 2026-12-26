@@ -8,7 +8,8 @@ import { parseCreate, parseUpdate } from "./TicketValidation";
 
 const selectTickets = `
     SELECT t.id, t.workspace_id, t.created_by, t.title, t.description, t.status, t.priority,
-           t.estimate_minutes, DATE_FORMAT(t.created_at, '%Y-%m-%d %H:%i:%s.%f') AS created_at,
+           t.estimate_minutes, w.name AS workspace_name, DATE_FORMAT(t.start_date, '%Y-%m-%d') AS start_date,
+           DATE_FORMAT(t.created_at, '%Y-%m-%d %H:%i:%s.%f') AS created_at,
            (m.role IN ('owner','admin','member') AND (
                t.created_by = m.user_id OR EXISTS (
                    SELECT 1 FROM ticket_shares s WHERE s.ticket_id = t.id
@@ -20,6 +21,20 @@ const selectTickets = `
                SELECT 1 FROM ticket_assignees a WHERE a.ticket_id = t.id
                                                   AND a.user_id = m.user_id AND a.deleted_at IS NULL
            )) AS can_move,
+           (m.role IN ('owner','admin','member') AND (
+               t.created_by = m.user_id OR EXISTS (
+                   SELECT 1 FROM ticket_assignees a WHERE a.ticket_id = t.id
+                                                      AND a.user_id = m.user_id AND a.deleted_at IS NULL
+               ) OR EXISTS (
+                   SELECT 1 FROM ticket_shares s WHERE s.ticket_id = t.id
+                                                   AND s.shared_with_user_id = m.user_id AND s.permission IN ('comment','edit')
+                                                   AND s.deleted_at IS NULL AND t.visibility = 'shared'
+               )
+               )) AS can_comment,
+           (SELECT JSON_ARRAYAGG(JSON_OBJECT('id', u.id, 'fullName', u.full_name, 'avatarUrl', u.avatar_url))
+            FROM ticket_assignees a JOIN users u ON u.id = a.user_id
+            WHERE a.ticket_id = t.id AND a.deleted_at IS NULL AND u.deleted_at IS NULL AND u.is_active = 1
+           ) AS assignee_members,
            DATE_FORMAT(t.deadline, '%Y-%m-%d %H:%i:%s.%f') AS deadline,
            (SELECT JSON_ARRAYAGG(a.user_id) FROM ticket_assignees a
             WHERE a.ticket_id = t.id AND a.deleted_at IS NULL) AS assignees
@@ -32,6 +47,10 @@ function toTicket(row: RowDataPacket): Ticket {
         id: row.id,
         createdAt: row.created_at.slice(0, 23),
         canEdit: Boolean(row.can_edit),
+        canComment: Boolean(row.can_comment),
+        workspaceName: row.workspace_name,
+        assigneeMembers: row.assignee_members ?? [],
+        startDate: row.start_date ?? null,
         canMove: Boolean(row.can_edit || row.can_move),
         workspaceId: row.workspace_id,
         createdBy: row.created_by,
@@ -69,7 +88,7 @@ export async function getTicket(
     return toTicket(rows[0]);
 }
 
-async function inTransaction<T>(action: (db: PoolConnection) => Promise<T>): Promise<T> {
+export async function inTransaction<T>(action: (db: PoolConnection) => Promise<T>): Promise<T> {
     const db = await pool.getConnection();
     try {
         await db.beginTransaction();
@@ -105,9 +124,9 @@ export async function createTicket(userId: string, body: unknown) {
         const id = randomUUID();
         await db.execute(
             `INSERT INTO tickets
-             (id, workspace_id, title, description, status, priority, estimate_minutes, deadline,
+             (id, workspace_id, title, description, status, priority, estimate_minutes, start_date, deadline,
               created_by, updated_by)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
                 id,
                 workspaceId,
@@ -116,6 +135,7 @@ export async function createTicket(userId: string, body: unknown) {
                 statuses[ticket.status],
                 priorities[ticket.priority],
                 ticket.minutes,
+                ticket.startDate,
                 ticket.deadline,
                 userId,
                 userId,
@@ -171,8 +191,8 @@ export async function updateTicket(userId: string, id: string, body: unknown) {
             if (updated.assignees.length) {
                 const [members] = await db.query<RowDataPacket[]>(
                     `SELECT m.user_id FROM workspace_members m
-                    JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL AND u.is_active = 1
-                    WHERE m.workspace_id = ? AND m.deleted_at IS NULL AND m.user_id IN (?) FOR SHARE`,
+                                               JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL AND u.is_active = 1
+                     WHERE m.workspace_id = ? AND m.deleted_at IS NULL AND m.user_id IN (?) FOR SHARE`,
                     [ticket.workspaceId, updated.assignees],
                 );
                 if (members.length !== updated.assignees.length)
@@ -222,6 +242,7 @@ export async function updateTicket(userId: string, id: string, body: unknown) {
             status: ["status", statuses[updated.status]],
             priority: ["priority", priorities[updated.priority]],
             estimate: ["estimate_minutes", updated.minutes],
+            startDate: ["start_date", updated.startDate],
             endDate: ["deadline", updated.deadline],
         } as const;
         const changes = (Object.keys(columns) as (keyof typeof columns)[])
@@ -232,6 +253,26 @@ export async function updateTicket(userId: string, id: string, body: unknown) {
                 `UPDATE tickets SET ${changes.map(([column]) => column + " = ?").join(", ")}, updated_by = ? WHERE id = ?`,
                 [...changes.map(([, value]) => value), userId, id],
             );
+        }
+        if ("startDate" in patch && ticket.startDate !== updated.startDate) {
+            await db.execute(
+                "INSERT INTO ticket_activity (ticket_id, actor_id, action, changes) VALUES (?, ?, 'updated', JSON_OBJECT('start_date', JSON_OBJECT('from', ?, 'to', ?)))",
+                [id, userId, ticket.startDate ?? null, updated.startDate],
+            );
+            // The old trigger already notifies deadline edits. Notify start-only changes here.
+            if (
+                Object.keys(patch).every(
+                    (key) =>
+                        key === "startDate" ||
+                        (key === "endDate" &&
+                            ticket.endDate === (updated.deadline?.slice(0, 10) ?? null)),
+                )
+            ) {
+                await db.execute(
+                    "CALL notify_ticket_watchers(?, ?, ?, 'ticket_updated', LEFT(CONCAT('Ticket updated: ', ?), 500), 'Changed: start date')",
+                    [id, ticket.createdBy, userId, updated.title],
+                );
+            }
         }
         return getTicket(userId, id, db);
     });

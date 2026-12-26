@@ -33,6 +33,7 @@ app.get("/api/ready", async (_req, res) => {
             sql: "SELECT notification_id FROM notification_inbox LIMIT 0",
             timeout: 3000,
         });
+        await pool.query({ sql: "SELECT start_date FROM tickets LIMIT 0", timeout: 3000 });
         res.json({ status: "ready" });
     } catch {
         res.status(503).json({ status: "unavailable" });

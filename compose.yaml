@@ -52,7 +52,8 @@ services:
         build: *backend-build
         image: ticket-management-migrate:local
         environment: *database-env
-        command: ["node", "scripts/SetupNotifications.mjs"]
+        command:
+            ["sh", "-c", "node scripts/SetupNotifications.mjs && node scripts/SetupTicketDates.mjs"]
         depends_on:
             db:
                 condition: service_healthy

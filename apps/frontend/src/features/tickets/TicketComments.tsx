@@ -1,0 +1,245 @@
+import { CloseOutlined, SendOutlined, CheckOutlined } from "@ant-design/icons";
+import { Alert, Button, Dropdown, Input, Spin, Avatar } from "antd";
+import type { TicketThread, TicketComment, WorkspaceMember } from "@ticket/shared";
+import dayjs from "dayjs";
+import { useEffect, useRef, useState } from "react";
+import { ticketApi, ticketError } from "./TicketApi";
+import { boardStatuses } from "./TicketStatuses";
+
+export function TicketComments({
+    ticketId,
+    canComment,
+    participants,
+    revision,
+    onClose,
+}: {
+    ticketId: string;
+    canComment: boolean;
+    participants: WorkspaceMember[];
+    revision: number;
+    onClose: () => void;
+}) {
+    const [thread, setThread] = useState<TicketThread | null>(null);
+    const [draft, setDraft] = useState("");
+    const [reply, setReply] = useState<TicketComment | null>(null);
+    const [error, setError] = useState("");
+    const [sending, setSending] = useState(false);
+    const [reload, setReload] = useState(0);
+    const listRef = useRef<HTMLDivElement>(null);
+    const scrollNext = useRef(false);
+
+    useEffect(() => {
+        const controller = new AbortController();
+        ticketApi
+            .thread(ticketId, controller.signal)
+            .then((data) => {
+                if (!controller.signal.aborted) {
+                    setThread(data);
+                    setError("");
+                }
+            })
+            .catch((err) => {
+                if (!controller.signal.aborted) setError(ticketError(err));
+            });
+        return () => controller.abort();
+    }, [ticketId, revision, reload]);
+
+    useEffect(() => {
+        if (thread && scrollNext.current && listRef.current) {
+            scrollNext.current = false;
+            listRef.current.scrollTop = listRef.current.scrollHeight;
+        }
+    }, [thread]);
+
+    async function send() {
+        if (!draft.trim() || sending || !canComment) return;
+        setSending(true);
+        setError("");
+        try {
+            await ticketApi.comment(ticketId, draft.trim(), reply?.id ?? null);
+            setDraft("");
+            setReply(null);
+            scrollNext.current = true;
+            setReload((n) => n + 1);
+        } catch (err) {
+            setError(ticketError(err));
+        } finally {
+            setSending(false);
+        }
+    }
+    const entries = [
+        ...(thread?.comments ?? []).map((comment) => ({
+            type: "comment" as const,
+            time: comment.createdAt,
+            id: comment.id,
+            comment,
+        })),
+        ...(thread?.activities ?? []).map((activity) => ({
+            type: "activity" as const,
+            time: activity.createdAt,
+            id: activity.id,
+            activity,
+        })),
+    ].sort((a, b) => a.time.localeCompare(b.time) || a.id.localeCompare(b.id));
+    return (
+        <aside className="detail-comments" aria-label="Comments">
+            <header className="detail-comments-header">
+                <strong>Comments</strong>
+                <span className="detail-count">{thread?.comments.length ?? 0}</span>
+                <Button
+                    type="text"
+                    size="small"
+                    icon={<CloseOutlined />}
+                    aria-label="Close comments"
+                    onClick={onClose}
+                />
+            </header>
+            {error && (
+                <Alert
+                    type="error"
+                    title={error}
+                    action={
+                        <Button size="small" onClick={() => setReload((n) => n + 1)}>
+                            Retry
+                        </Button>
+                    }
+                />
+            )}
+            <div className="detail-thread" ref={listRef}>
+                {!thread && !error && <Spin />}
+                {thread && !entries.length && (
+                    <div className="detail-no-comments">No comments yet.</div>
+                )}
+                {entries.map((entry, index) => {
+                    const date = dayjs(entry.time);
+                    const first =
+                        index === 0 ||
+                        dayjs(entries[index - 1].time).format("YYYY-MM-DD") !==
+                            date.format("YYYY-MM-DD");
+                    return (
+                        <div key={entry.type + entry.id} className="detail-thread-entry">
+                            {first && (
+                                <div className="detail-day">
+                                    {date.isSame(dayjs(), "day") ? "Today, " : ""}
+                                    {date.format("MMM D, YYYY")}
+                                </div>
+                            )}
+                            {entry.type === "activity" ? (
+                                <div className="detail-activity">
+                                    <CheckOutlined /> {entry.activity.actorName} changed status to{" "}
+                                    {
+                                        boardStatuses.find((s) => s.value === entry.activity.status)
+                                            ?.label
+                                    }
+                                </div>
+                            ) : (
+                                <div className="detail-comment">
+                                    <div className="detail-comment-author">
+                                        <strong>{entry.comment.authorName}</strong>
+                                        <time>{date.format("HH:mm")}</time>
+                                    </div>
+                                    {entry.comment.parentId && (
+                                        <div className="detail-reply-context">
+                                            Reply to{" "}
+                                            {thread?.comments.find(
+                                                (c) => c.id === entry.comment.parentId,
+                                            )?.authorName ?? "comment"}
+                                        </div>
+                                    )}
+                                    <div className="detail-comment-body">{entry.comment.body}</div>
+                                    {canComment && (
+                                        <Button
+                                            type="link"
+                                            size="small"
+                                            onClick={() => setReply(entry.comment)}
+                                        >
+                                            Reply
+                                        </Button>
+                                    )}
+                                </div>
+                            )}
+                        </div>
+                    );
+                })}
+            </div>
+            {canComment ? (
+                <form
+                    className="detail-compose"
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        void send();
+                    }}
+                >
+                    {reply && (
+                        <div className="detail-reply-context">
+                            Replying to {reply.authorName}
+                            <Button
+                                size="small"
+                                type="text"
+                                icon={<CloseOutlined />}
+                                aria-label="Cancel reply"
+                                onClick={() => setReply(null)}
+                            />
+                        </div>
+                    )}
+                    <Input.TextArea
+                        aria-label="Write a comment"
+                        placeholder="Write a comment..."
+                        value={draft}
+                        onChange={(e) => setDraft(e.target.value)}
+                        autoSize={{ minRows: 2, maxRows: 5 }}
+                        maxLength={4000}
+                        disabled={sending}
+                    />
+                    <div className="detail-compose-actions">
+                        <Dropdown
+                            trigger={["click"]}
+                            menu={{
+                                items: participants.map((p) => ({
+                                    key: p.id,
+                                    label: (
+                                        <span>
+                                            <Avatar size={22} src={p.avatarUrl || undefined}>
+                                                {p.fullName.slice(0, 2)}
+                                            </Avatar>{" "}
+                                            {p.fullName}
+                                        </span>
+                                    ),
+                                })),
+                                onClick: ({ key }) => {
+                                    const person = participants.find((p) => p.id === key);
+                                    if (person)
+                                        setDraft((current) =>
+                                            (current + " @" + person.fullName + " ").slice(0, 4000),
+                                        );
+                                },
+                            }}
+                        >
+                            <Button
+                                type="text"
+                                size="small"
+                                disabled={!participants.length || sending}
+                                aria-label="Mention a participant"
+                            >
+                                @
+                            </Button>
+                        </Dropdown>
+                        <Button
+                            type="primary"
+                            size="small"
+                            htmlType="submit"
+                            aria-label="Send comment"
+                            loading={sending}
+                            disabled={!draft.trim()}
+                            icon={<SendOutlined />}
+                        >
+                            Send
+                        </Button>
+                    </div>
+                </form>
+            ) : (
+                <div className="detail-no-comment-permission">You can view comments.</div>
+            )}
+        </aside>
+    );
+}

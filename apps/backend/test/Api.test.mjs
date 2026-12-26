@@ -90,16 +90,27 @@ test("unknown API path returns a JSON 404", async () => {
 
 const input = { workspaceId: "c5830cae-8224-4134-b933-e43aa3117ee7", title: "  Fix layout  " };
 test("ticket defaults and date conversion follow the MySQL schema", () => {
-    const ticket = parseCreate({ ...input, endDate: "2028-02-29", estimate: 1.5 });
+    const ticket = parseCreate({
+        ...input,
+        startDate: "2028-02-01",
+        endDate: "2028-02-29",
+        estimate: 1.5,
+    });
     assert.equal(ticket.title, "Fix layout");
     assert.equal(ticket.status, "open");
     assert.equal(ticket.priority, "normal");
     assert.equal(ticket.minutes, 90);
+    assert.equal(ticket.startDate, "2028-02-01");
     assert.equal(ticket.deadline, "2028-02-29 23:59:59.999");
 });
 
 test("invalid dates and negative estimates are rejected before creating a ticket", () => {
-    for (const invalid of [{ endDate: "2026-02-29" }, { estimate: -1 }, { title: "  " }]) {
+    for (const invalid of [
+        { endDate: "2026-02-29" },
+        { startDate: "2028-03-01", endDate: "2028-02-29" },
+        { estimate: -1 },
+        { title: "  " },
+    ]) {
         assert.throws(() => parseCreate({ ...input, ...invalid }), { status: 400 });
     }
 });

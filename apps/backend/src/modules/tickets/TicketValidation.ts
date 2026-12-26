@@ -41,8 +41,9 @@ export function parseCreate(body: unknown) {
         minutes = Math.round(data.estimate * 60);
     }
     const endDate = data.endDate == null ? null : day(data.endDate, "endDate");
-    if (data.startDate != null && day(data.startDate, "startDate") !== endDate) {
-        throw new HttpError(400, "Only a single deadline is supported. Use endDate.");
+    const startDate = data.startDate == null ? null : day(data.startDate, "startDate");
+    if (startDate && endDate && startDate > endDate) {
+        throw new HttpError(400, "Start date cannot be after due date");
     }
     return {
         title: data.title.trim(),
@@ -52,6 +53,7 @@ export function parseCreate(body: unknown) {
         priority,
         assignees,
         minutes,
+        startDate,
         deadline: endDate ? endDate + " 23:59:59.999" : null,
     };
 }
@@ -67,6 +69,7 @@ export function parseUpdate(body: unknown) {
         "priority",
         "assignees",
         "estimate",
+        "startDate",
         "endDate",
     ];
     if (!Object.keys(data).length || Object.keys(data).some((key) => !allowed.includes(key)))
