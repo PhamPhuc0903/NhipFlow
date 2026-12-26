@@ -77,3 +77,20 @@ function sessionGuard(allowNotificationPatch = false, allowAuthMutation = false)
 export const requireSession = sessionGuard();
 export const requireNotificationSession = sessionGuard(true);
 export const requireAuthSession = sessionGuard(false, true);
+
+// Browser ticket mutations use the existing HttpOnly session, with a separate CSRF guard.
+// Bearer clients continue to work without browser-specific headers.
+export const requireTicketSession: RequestHandler = async (req, res, next) => {
+    if (req.method !== "GET" && !req.get("authorization")) {
+        if (req.get("x-tm-request") !== "tickets") throw new HttpError(401, "Session required");
+        const origin = req.get("origin");
+        const allowed =
+            origin &&
+            (origin === req.protocol + "://" + req.get("host") ||
+                origin === process.env.FRONTEND_ORIGIN ||
+                req.get("sec-fetch-site") === "same-origin");
+        if (!allowed || !req.is("application/json"))
+            throw new HttpError(403, "Invalid ticket request");
+    }
+    return requireAuthSession(req, res, next);
+};

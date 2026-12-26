@@ -1,0 +1,77 @@
+import { ExpandAltOutlined } from "@ant-design/icons";
+import { Button } from "antd";
+import type { Status, Ticket, UpdateTicketInput, WorkspaceMember } from "@ticket/shared";
+import { Link } from "react-router-dom";
+import { AssigneeSelect } from "./AssigneeSelect";
+import { StatusDot, TicketStatus } from "./TicketStatus";
+
+export function TicketCard({
+    ticket,
+    members,
+    busy,
+    onUpdate,
+    onDrag,
+}: {
+    ticket: Ticket;
+    members: WorkspaceMember[];
+    busy: boolean;
+    onUpdate: (ticket: Ticket, patch: UpdateTicketInput) => void;
+    onDrag: (id: string | null) => void;
+}) {
+    return (
+        <article
+            className="ticket-card"
+            draggable={ticket.canMove && !busy}
+            onDragStart={(event) => {
+                if (!ticket.canMove || busy) {
+                    event.preventDefault();
+                    return;
+                }
+                event.dataTransfer.setData("application/x-tm-ticket", ticket.id);
+                event.dataTransfer.effectAllowed = "move";
+                onDrag(ticket.id);
+            }}
+            onDragEnd={() => onDrag(null)}
+        >
+            <div className="ticket-card-top">
+                <StatusDot status={ticket.status} />
+                <Link
+                    to={`/tasks/tickets/${ticket.id}`}
+                    aria-label={`Expand ${ticket.title}`}
+                    title="Ticket detail"
+                >
+                    <ExpandAltOutlined />
+                </Link>
+            </div>
+            <Link className="ticket-title" to={`/tasks/tickets/${ticket.id}`}>
+                {ticket.title}
+            </Link>
+            {ticket.description && <p className="ticket-description">{ticket.description}</p>}
+            <div className="ticket-card-footer">
+                <AssigneeSelect
+                    members={members}
+                    value={ticket.assignees}
+                    disabled={busy || !ticket.canEdit}
+                    onChange={(assignees) => onUpdate(ticket, { assignees })}
+                />
+                {ticket.estimate != null && (
+                    <span className="ticket-muted">{ticket.estimate}h</span>
+                )}
+                {ticket.endDate && <span className="ticket-muted">{ticket.endDate}</span>}
+            </div>
+            <div className="ticket-move">
+                {ticket.canMove ? (
+                    <TicketStatus
+                        value={ticket.status}
+                        disabled={busy}
+                        onChange={(status: Status) => onUpdate(ticket, { status })}
+                    />
+                ) : (
+                    <Button type="text" size="small" disabled>
+                        Read only
+                    </Button>
+                )}
+            </div>
+        </article>
+    );
+}

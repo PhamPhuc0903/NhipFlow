@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { uuid } from "../../http";
-import { listTickets, getTicket, createTicket, deleteTicket } from "./TicketService";
+import { listTickets, getTicket, createTicket, deleteTicket, updateTicket } from "./TicketService";
 
 export const ticketRoutes = Router();
 
@@ -21,6 +21,11 @@ ticketRoutes.get("/:id", async (req, res) => {
 ticketRoutes.post("/", async (req, res) => {
     const ticket = await createTicket(res.locals.userId, req.body);
     res.status(201).json(ticket);
+});
+
+ticketRoutes.patch("/:id", async (req, res) => {
+    const data = await updateTicket(res.locals.userId, uuid(req.params.id, "ticket ID"), req.body);
+    res.json({ success: true, data });
 });
 
 ticketRoutes.delete("/:id", async (req, res) => {

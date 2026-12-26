@@ -1,10 +1,16 @@
 import cors from "cors";
 import express, { type ErrorRequestHandler } from "express";
 import pool from "../../../lib/database.js";
-import { HttpError, requireNotificationSession, requireSession } from "./http";
+import {
+    HttpError,
+    requireNotificationSession,
+    requireSession,
+    requireTicketSession,
+} from "./http";
 import { authRoutes } from "./modules/auth/AuthRoutes";
 import { notificationRoutes } from "./modules/notifications/NotificationRoutes";
 import { scheduleRoutes } from "./modules/schedule/ScheduleRoutes";
+import { workspaceRoutes } from "./modules/tickets/WorkspaceRoutes";
 import { ticketRoutes } from "./modules/tickets/TicketRoutes";
 
 export const app = express();
@@ -34,7 +40,8 @@ app.get("/api/ready", async (_req, res) => {
 });
 
 app.use("/api/auth", authRoutes);
-app.use("/api/tickets", requireSession, ticketRoutes);
+app.use("/api/tickets", requireTicketSession, ticketRoutes);
+app.use("/api/workspaces", requireTicketSession, workspaceRoutes);
 app.use("/api/schedule", requireSession, scheduleRoutes);
 app.use("/api/notifications", requireNotificationSession, notificationRoutes);
 app.use("/api", (_req, res) => {
