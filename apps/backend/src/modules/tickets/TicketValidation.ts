@@ -55,3 +55,27 @@ export function parseCreate(body: unknown) {
         deadline: endDate ? endDate + " 23:59:59.999" : null,
     };
 }
+
+export function parseUpdate(body: unknown) {
+    if (!body || typeof body !== "object" || Array.isArray(body))
+        throw new HttpError(400, "Expected ticket changes");
+    const data = body as Record<string, unknown>;
+    const allowed = [
+        "title",
+        "description",
+        "status",
+        "priority",
+        "assignees",
+        "estimate",
+        "endDate",
+    ];
+    if (!Object.keys(data).length || Object.keys(data).some((key) => !allowed.includes(key)))
+        throw new HttpError(400, "Unsupported ticket changes");
+    if ("status" in data && !STATUSES.some((status) => status === data.status))
+        throw new HttpError(400, "Invalid status");
+    if ("priority" in data && !PRIORITIES.some((priority) => priority === data.priority))
+        throw new HttpError(400, "Invalid priority");
+    if ("assignees" in data && !Array.isArray(data.assignees))
+        throw new HttpError(400, "Assignees must be an array");
+    return data;
+}

@@ -11,6 +11,8 @@ import ProfilePage from "./features/auth/ProfilePage";
 import { MainLayout } from "./layouts/MainLayout/MainLayout";
 
 const NotificationsPage = lazy(() => import("./features/notifications/NotificationsPage"));
+const TasksPage = lazy(() => import("./features/tasks/TasksPage"));
+const TicketDetailPage = lazy(() => import("./features/tickets/TicketDetailPage"));
 const SchedulePage = lazy(() => import("./features/schedule/SchedulePage"));
 
 function ComingSoon({ name }: { name: string }) {
@@ -55,7 +57,22 @@ function App() {
                                 </Suspense>
                             }
                         />
-                        <Route path="/tasks" element={<ComingSoon name="Tasks" />} />
+                        <Route
+                            path="/tasks"
+                            element={
+                                <Suspense fallback={<Spin className="page-empty" />}>
+                                    <TasksPage />
+                                </Suspense>
+                            }
+                        />
+                        <Route
+                            path="/tasks/tickets/:id"
+                            element={
+                                <Suspense fallback={<Spin className="page-empty" />}>
+                                    <TicketDetailPage />
+                                </Suspense>
+                            }
+                        />
                         <Route path="/spaces" element={<ComingSoon name="Spaces" />} />
                         <Route
                             path="*"

@@ -46,6 +46,23 @@ export const BreadCrumbs = () => {
         ),
     }));
 
+    const taskPage = pathname === "/tasks" || pathname.startsWith("/tasks/");
+    const taskDetail = pathname.startsWith("/tasks/tickets/");
+    const visibleItems = taskPage
+        ? [
+              {
+                  key: "/tasks",
+                  title: taskDetail ? <Link to="/tasks">Tasks</Link> : <span>Tasks</span>,
+              },
+              {
+                  key: pathname + "-current",
+                  title: (
+                      <span aria-current="page">{taskDetail ? "Ticket detail" : "My Tasks"}</span>
+                  ),
+              },
+          ]
+        : items;
+
     return (
         <div className="breadcrumb">
             <Button
@@ -53,10 +70,10 @@ export const BreadCrumbs = () => {
                 className="breadcrumb-back"
                 icon={<LeftOutlined style={{ fontSize: 12 }} />}
                 aria-label="Previous page"
-                onClick={() => previous && navigate(previous)}
-                disabled={!previous}
+                onClick={() => (taskDetail ? navigate("/tasks") : previous && navigate(previous))}
+                disabled={!previous && !taskDetail}
             />
-            <Breadcrumb separator="" items={items} />
+            <Breadcrumb separator={taskPage ? "/" : ""} items={visibleItems} />
             {pathname === "/notifications" && (
                 <Suspense fallback={null}>
                     <NotificationMenu />

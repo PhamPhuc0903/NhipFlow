@@ -12,10 +12,14 @@ export function NavigationMenu({ collapsed = false, onNavigate }: Props) {
                 {navigation.map((item) => (
                     <li
                         key={item.href}
-                        className={`navigation-item ${pathname === item.href ? "active" : ""}`}
+                        className={`navigation-item ${pathname === item.href || pathname.startsWith(item.href + "/") ? "active" : ""}`}
                     >
                         <Link
-                            aria-current={pathname === item.href ? "page" : undefined}
+                            aria-current={
+                                pathname === item.href || pathname.startsWith(item.href + "/")
+                                    ? "page"
+                                    : undefined
+                            }
                             to={item.href}
                             onClick={onNavigate}
                             aria-label={item.label}

@@ -21,6 +21,9 @@ export interface Ticket extends CreateTicketInput {
     priority: Priority;
     assignees: string[];
     createdBy: string;
+    createdAt: string; // MySQL local datetime
+    canEdit: boolean;
+    canMove: boolean;
     deadline: string | null; // MySQL DATETIME in the database's local time
 }
 
@@ -30,4 +33,28 @@ export interface ScheduleItem {
     start: string;
     end: string; // exclusive
     extendedProps: { status: Status; priority: Priority };
+}
+
+export type WorkspaceRole = "owner" | "admin" | "member" | "viewer";
+
+export interface TaskWorkspace {
+    id: string;
+    name: string;
+    role: WorkspaceRole;
+}
+
+export interface WorkspaceMember {
+    id: string;
+    fullName: string;
+    avatarUrl: string | null;
+}
+
+export interface UpdateTicketInput {
+    title?: string;
+    description?: string | null;
+    status?: Status;
+    priority?: Priority;
+    assignees?: string[];
+    estimate?: number | null;
+    endDate?: string | null;
 }
