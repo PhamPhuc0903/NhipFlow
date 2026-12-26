@@ -37,7 +37,7 @@ export const MainLayout = () => {
                         />
                         <BreadCrumbs />
                         <main className="main-content">
-                            <Outlet context={{ query }} />
+                            <Outlet context={{ query, setQuery }} />
                         </main>
                     </div>
 

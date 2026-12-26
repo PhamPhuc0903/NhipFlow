@@ -23,7 +23,7 @@ function loadHistory(): string[] {
 }
 
 function isDetail(path: string) {
-    return /^\/(tasks|spaces\/[^/]+)\/tickets\/[^/]+$/.test(path);
+    return /^\/(tasks|schedule|spaces\/[^/]+)\/tickets\/[^/]+$/.test(path);
 }
 
 function spacePath(path: string) {
@@ -31,7 +31,7 @@ function spacePath(path: string) {
 }
 
 function parentPath(path: string) {
-    return spacePath(path) ?? "/tasks";
+    return spacePath(path) ?? (path.startsWith("/schedule/") ? "/schedule" : "/tasks");
 }
 
 function isSpace(path: string) {
@@ -44,7 +44,7 @@ function truncate(value: string, max: number) {
 }
 
 export const BreadCrumbs = () => {
-    const { pathname } = useLocation();
+    const { pathname, search } = useLocation();
     const [history, setHistory] = useState(loadHistory);
     const { titles } = useTicketTabs();
     const { workspaces } = useWorkspaces();
@@ -105,13 +105,21 @@ export const BreadCrumbs = () => {
             key: path,
             title: (
                 <Link
-                    to={path}
+                    to={
+                        path === "/schedule" && pathname.startsWith("/schedule/tickets/")
+                            ? path + search
+                            : path
+                    }
                     aria-current={active ? "page" : undefined}
                     title={detail || isSpace(path) ? title : undefined}
                     className={detail ? "ticket-tab" : isSpace(path) ? "space-tab" : undefined}
                 >
                     {detail
-                        ? (spacePath(path) ? truncate(spaceName(path), 32) : "Tasks") +
+                        ? (spacePath(path)
+                              ? truncate(spaceName(path), 32)
+                              : path.startsWith("/schedule/")
+                                ? "Schedule"
+                                : "Tasks") +
                           " / " +
                           truncate(title ?? "Ticket detail", active ? 100 : 10)
                         : title}
@@ -129,7 +137,10 @@ export const BreadCrumbs = () => {
                 aria-label="Previous page"
                 onClick={() =>
                     isDetail(pathname)
-                        ? navigate(parentPath(pathname))
+                        ? navigate(
+                              parentPath(pathname) +
+                                  (pathname.startsWith("/schedule/tickets/") ? search : ""),
+                          )
                         : previous && navigate(previous)
                 }
                 disabled={!previous && !isDetail(pathname)}

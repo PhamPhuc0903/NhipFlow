@@ -36,7 +36,14 @@ export interface ScheduleItem {
     title: string;
     start: string;
     end: string; // exclusive
-    extendedProps: { status: Status; priority: Priority };
+    extendedProps: {
+        status: Status;
+        priority: Priority;
+        workspaceName: string;
+        startDate: string | null;
+        dueDate: string | null;
+        estimate: number | null;
+    };
 }
 
 export type WorkspaceRole = "owner" | "admin" | "member" | "viewer";

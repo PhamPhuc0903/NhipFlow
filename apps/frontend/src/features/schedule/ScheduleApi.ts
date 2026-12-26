@@ -1,4 +1,4 @@
-import type { ScheduleItem } from "@ticket/shared";
+import { PRIORITIES, STATUSES, type ScheduleItem } from "@ticket/shared";
 import dayjs from "dayjs";
 
 const apiBase = (import.meta.env.VITE_API_URL ?? "").replace(/\/$/, "");
@@ -11,8 +11,14 @@ function isScheduleItem(item: unknown): item is ScheduleItem {
         typeof event.title === "string" &&
         typeof event.start === "string" &&
         typeof event.end === "string" &&
-        typeof event.extendedProps?.priority === "string" &&
-        typeof event.extendedProps.status === "string"
+        !!event.extendedProps &&
+        PRIORITIES.some((value) => value === event.extendedProps?.priority) &&
+        STATUSES.some((value) => value === event.extendedProps?.status) &&
+        typeof event.extendedProps.workspaceName === "string" &&
+        (event.extendedProps.startDate === null ||
+            typeof event.extendedProps.startDate === "string") &&
+        (event.extendedProps.dueDate === null || typeof event.extendedProps.dueDate === "string") &&
+        (event.extendedProps.estimate === null || typeof event.extendedProps.estimate === "number")
     );
 }
 

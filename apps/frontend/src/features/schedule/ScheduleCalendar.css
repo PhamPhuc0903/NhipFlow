@@ -1,83 +1,381 @@
+.schedule-page {
+    padding: 20px 24px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
 .schedule-toolbar {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 8px 16px;
+    gap: 8px 20px;
+    background: #f7f8fa;
+    border-radius: 8px;
     padding: 12px 16px;
+    margin-bottom: 20px;
+}
+.schedule-month-controls {
+    display: flex;
+    align-items: center;
+}
+.schedule-toolbar-add {
+    margin-left: auto;
 }
 
-.schedule-calendar .ant-picker-content th {
-    font-weight: 700;
-}
-
-.deadline {
-    display: block;
-    max-width: 100%;
-    width: 100%;
-    margin: 3px 0;
-    padding: 3px 7px;
-    font: inherit;
-    font-size: 12px;
-    text-align: start;
-    white-space: nowrap;
+/* AntD provides the calendar's date navigation and table; custom cells match the design. */
+.schedule-calendar .ant-picker-panel {
+    border: 1px solid #d5d8dd !important;
+    border-radius: 14px;
     overflow: hidden;
-    text-overflow: ellipsis;
-    cursor: pointer;
-    border: 0;
-    border-inline-start: 3px solid;
-    border-radius: 5px;
-    color: #1749a4;
-    background: #e8f1ff;
 }
-
-.deadline[data-priority="low"] {
+.schedule-calendar .ant-picker-body {
+    padding: 0 !important;
+}
+.schedule-calendar .ant-picker-content {
+    table-layout: fixed;
+    border-collapse: collapse;
+    width: 100%;
+}
+.schedule-calendar .ant-picker-content th {
+    border-bottom: 1px solid #d5d8dd;
+    border-right: 1px solid #d5d8dd;
+    text-align: center;
+    font-size: 12px;
+    text-transform: uppercase;
+    font-weight: 600;
+    height: 48px;
+    padding: 6px !important;
+    color: #28303a;
+}
+.schedule-calendar .ant-picker-content th:last-child {
+    border-right: 0;
+}
+.schedule-calendar .ant-picker-content td {
+    border-right: 1px solid #d5d8dd;
+    border-bottom: 1px solid #d5d8dd;
+    vertical-align: top;
+    padding: 0 !important;
+}
+.schedule-calendar .ant-picker-content td:last-child {
+    border-right: 0;
+}
+.schedule-calendar .ant-picker-content tr:last-child td {
+    border-bottom: 0;
+}
+.schedule-cell {
+    height: clamp(104px, calc((100dvh - 240px) / 6), 148px);
+    padding: 7px 6px;
+    background: white;
+    color: #1f2937;
+    cursor: pointer;
+}
+.schedule-cell:hover {
+    background: #f8fafc;
+}
+.schedule-cell-outside {
+    background: #fafafa;
+}
+.schedule-cell-outside .schedule-day-number {
+    color: #9ca3af;
+}
+.schedule-cell-header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    min-height: 26px;
+    margin-bottom: 4px;
+}
+.schedule-day-number,
+.schedule-day-add,
+.schedule-more {
+    font: inherit;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    border-radius: 4px;
+}
+.schedule-day-number {
+    font-size: 13px;
+    font-weight: 600;
+    padding: 3px 7px;
+    white-space: nowrap;
+}
+.schedule-day-number[aria-current="date"] {
+    background: #e0edf4;
+    color: #145581;
+}
+.schedule-day-add {
+    position: absolute;
+    right: 0;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    opacity: 0;
+    color: #475569;
+}
+.schedule-cell:hover .schedule-day-add,
+.schedule-cell:focus-within .schedule-day-add {
+    opacity: 1;
+}
+.schedule-day-add:hover,
+.schedule-day-number:hover,
+.schedule-more:hover {
+    background: #eaf0f5;
+}
+.schedule-cell-events {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+.schedule-event {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+    width: 100%;
+    min-width: 0;
+    padding: 4px 5px;
+    border-radius: 4px;
+    color: #234b82;
+    background: #e8f1ff;
+    border-left: 2px solid #75a5e9;
+    font-size: 11px;
+    line-height: 1.3;
+    text-decoration: none;
+}
+.schedule-event:hover {
+    filter: brightness(0.96);
+    color: inherit;
+}
+.schedule-event[data-priority="low"] {
     color: #475569;
     background: #f1f5f9;
+    border-left-color: #aab4c1;
 }
-
-.deadline[data-priority="high"] {
+.schedule-event[data-priority="high"] {
     color: #92400e;
     background: #fef3c7;
+    border-left-color: #e0ae42;
 }
-
-.deadline[data-priority="urgent"] {
+.schedule-event[data-priority="urgent"] {
     color: #a61b31;
     background: #ffe4e6;
+    border-left-color: #db6375;
 }
-
-.deadline-title {
-    display: block;
-    max-width: min(280px, 70vw);
+.schedule-event[data-completed="true"] {
+    color: #236247;
+    background: #e3f1e9;
+    border-left-color: #43a878;
+}
+.schedule-event-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
+    min-width: 0;
+}
+.schedule-event-dot {
+    display: inline-block;
+    height: 7px;
+    width: 7px;
+    border-radius: 50%;
+    flex: 0 0 7px;
+}
+.schedule-event-marker {
+    font-size: 10px;
+    flex-shrink: 0;
+}
+.schedule-more {
+    font-size: 11px;
+    color: #475569;
+    text-align: left;
+    padding: 1px 6px;
+}
+.schedule-day-drawer .ant-drawer-header-title {
+    min-width: 0;
+}
+.schedule-day-drawer .ant-drawer-title {
+    font-size: 14px;
+    line-height: 1.35;
+}
+.schedule-day-count {
+    margin-bottom: 12px;
+    color: #657180;
+}
+.schedule-day-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.schedule-day-ticket {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 12px 14px;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    color: #1f2937;
+    text-decoration: none;
+}
+.schedule-day-ticket:hover {
+    border-color: #91c9d7;
+    color: inherit;
+}
+.schedule-day-ticket-heading {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    align-items: flex-start;
+}
+.schedule-day-ticket-heading strong {
+    overflow-wrap: anywhere;
+    min-width: 0;
+    font-weight: 600;
+}
+.schedule-day-tag {
+    font-size: 11px;
+    color: #526475;
+    padding: 1px 6px;
+    flex-shrink: 0;
+    border-radius: 4px;
+    background: #f3f4f6;
+}
+.schedule-day-meta {
+    display: flex;
+    gap: 7px;
+    align-items: baseline;
+    color: #687381;
+    font-size: 12px;
     overflow-wrap: anywhere;
 }
-
-.deadline-details {
-    display: grid;
-    grid-template-columns: auto auto;
-    gap: 4px 16px;
-}
-
-.deadline-details dt {
-    color: #64748b;
-}
-
-.deadline-details dd {
+.schedule-day-tags {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
     text-transform: capitalize;
 }
+.schedule-ticket-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.schedule-title-input {
+    font-size: 18px;
+    font-weight: 600;
+}
+.schedule-editor-row {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 10px;
+    align-items: center;
+}
+.schedule-editor-row > span:first-child,
+.schedule-editor-row > label:first-child {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: #687381;
+    font-size: 13px;
+}
+.schedule-editor-row > .ant-select {
+    width: 100%;
+}
+.schedule-status-controls,
+.schedule-assignee-field {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.schedule-status-controls .ant-select {
+    flex: 1;
+}
+.schedule-status-label-dot {
+    height: 11px;
+    width: 11px;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+}
+.schedule-date-fields {
+    display: grid;
+    gap: 6px;
+}
+.schedule-date-fields label {
+    display: grid;
+    grid-template-columns: 57px minmax(0, 1fr);
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    color: #687381;
+}
+.schedule-editor-dates {
+    align-items: start;
+}
+.schedule-editor-dates > span:first-child {
+    padding-top: 7px;
+}
 
+@media (max-width: 1000px) {
+    .schedule-day-add {
+        opacity: 1;
+    }
+    .schedule-event-marker {
+        display: none;
+    }
+}
 @media (max-width: 600px) {
+    .schedule-page {
+        padding: 12px;
+    }
     .schedule-toolbar {
-        gap: 4px;
+        gap: 4px 6px;
         padding: 8px;
+        margin-bottom: 12px;
     }
-
-    .schedule-calendar.ant-picker-calendar-full .ant-picker-cell .ant-picker-calendar-date {
-        margin-inline: 1px;
-        padding-inline: 2px;
+    .schedule-toolbar-add {
+        margin-left: 0;
     }
-
-    .deadline {
-        padding-inline: 2px;
+    .schedule-calendar .ant-picker-content th {
+        font-size: 10px;
+        padding: 3px !important;
+        height: 36px;
+    }
+    .schedule-cell {
+        height: 94px;
+        padding: 3px 2px;
+    }
+    .schedule-cell-header {
+        min-height: 22px;
+    }
+    .schedule-day-number {
+        padding: 2px;
         font-size: 11px;
+    }
+    .schedule-day-add {
+        width: 16px;
+        height: 18px;
+        position: static;
+        font-size: 10px;
+    }
+    .schedule-event {
+        padding: 3px 2px;
+        font-size: 10px;
+        gap: 2px;
+    }
+    .schedule-event-dot {
+        width: 5px;
+        height: 5px;
+        flex-basis: 5px;
+    }
+    .schedule-more {
+        padding: 2px;
+        font-size: 10px;
+    }
+    .schedule-editor-row {
+        grid-template-columns: 86px minmax(0, 1fr);
+        gap: 6px;
     }
 }
