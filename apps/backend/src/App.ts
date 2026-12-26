@@ -7,10 +7,14 @@ import {
     requireSession,
     requireTicketSession,
 } from "./http";
+import { accountStatsRoutes } from "./modules/auth/AccountStatsRoutes";
 import { authRoutes } from "./modules/auth/AuthRoutes";
 import { notificationRoutes } from "./modules/notifications/NotificationRoutes";
+import { eventRoutes } from "./modules/schedule/EventRoutes";
 import { scheduleRoutes } from "./modules/schedule/ScheduleRoutes";
 import { workspaceRoutes } from "./modules/tickets/WorkspaceRoutes";
+import { pageRoutes } from "./modules/pages/PageRoutes";
+import { shareRoutes } from "./modules/resources/ShareRoutes";
 import { ticketRoutes } from "./modules/tickets/TicketRoutes";
 
 export const app = express();
@@ -41,8 +45,12 @@ app.get("/api/ready", async (_req, res) => {
 });
 
 app.use("/api/auth", authRoutes);
+app.use("/api/account-stats", requireTicketSession, accountStatsRoutes);
 app.use("/api/tickets", requireTicketSession, ticketRoutes);
 app.use("/api/workspaces", requireTicketSession, workspaceRoutes);
+app.use("/api/pages", requireTicketSession, pageRoutes);
+app.use("/api/resources", requireTicketSession, shareRoutes);
+app.use("/api/events", requireTicketSession, eventRoutes);
 app.use("/api/schedule", requireSession, scheduleRoutes);
 app.use("/api/notifications", requireNotificationSession, notificationRoutes);
 app.use("/api", (_req, res) => {

@@ -1,5 +1,5 @@
 import { ExpandAltOutlined } from "@ant-design/icons";
-import { Button } from "antd";
+import { Button, Tag } from "antd";
 import type { Status, Ticket, UpdateTicketInput, WorkspaceMember } from "@ticket/shared";
 import { Link } from "react-router-dom";
 import { AssigneeSelect } from "./AssigneeSelect";
@@ -47,6 +47,13 @@ export function TicketCard({
                 {ticket.title}
             </Link>
             {ticket.description && <p className="ticket-description">{ticket.description}</p>}
+            {!!ticket.tags.length && (
+                <div className="tm-tag-list">
+                    {ticket.tags.map((t) => (
+                        <Tag key={t}>{t}</Tag>
+                    ))}
+                </div>
+            )}
             <div className="ticket-card-footer">
                 {showSpace && (
                     <span className="ticket-space-label" title={ticket.workspaceName}>

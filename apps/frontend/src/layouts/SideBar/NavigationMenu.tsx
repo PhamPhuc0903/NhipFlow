@@ -1,4 +1,7 @@
-import { FolderOpenOutlined } from "@ant-design/icons";
+import { Badge } from "antd";
+import { useEffect, useState } from "react";
+import { unreadCount } from "../../features/notifications/NotificationApi";
+import { FolderOpenOutlined, FileTextOutlined, ClockCircleOutlined } from "@ant-design/icons";
 import { Link, useLocation } from "react-router-dom";
 import { navigation } from "../../config/Navigation";
 import { useWorkspaces } from "../../features/spaces/WorkspaceContext";
@@ -8,6 +11,25 @@ type Props = { collapsed?: boolean; onNavigate?: () => void };
 export function NavigationMenu({ collapsed = false, onNavigate }: Props) {
     const { pathname } = useLocation();
     const { workspaces } = useWorkspaces();
+    const [count, setCount] = useState(0);
+    useEffect(() => {
+        let controller: AbortController;
+        function load() {
+            controller?.abort();
+            controller = new AbortController();
+            unreadCount(controller.signal)
+                .then(setCount)
+                .catch(() => {});
+        }
+        load();
+        const timer = window.setInterval(load, 10000);
+        window.addEventListener("tm-notifications-changed", load);
+        return () => {
+            controller?.abort();
+            window.clearInterval(timer);
+            window.removeEventListener("tm-notifications-changed", load);
+        };
+    }, []);
 
     return (
         <nav className="navigation">
@@ -26,9 +48,18 @@ export function NavigationMenu({ collapsed = false, onNavigate }: Props) {
                                     onClick={onNavigate}
                                     aria-label={item.label}
                                 >
-                                    <img src={item.icon} alt="" className="navigation__icon" />
+                                    {item.href === "/pages" ? (
+                                        <FileTextOutlined />
+                                    ) : item.href === "/recents" ? (
+                                        <ClockCircleOutlined />
+                                    ) : (
+                                        <img src={item.icon} alt="" className="navigation__icon" />
+                                    )}
                                     {!collapsed && (
                                         <span className="navigation__name">{item.label}</span>
+                                    )}
+                                    {item.href === "/notifications" && count > 0 && (
+                                        <Badge count={count} size="small" />
                                     )}
                                 </Link>
                             </div>

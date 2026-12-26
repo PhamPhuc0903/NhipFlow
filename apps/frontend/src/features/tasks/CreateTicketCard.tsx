@@ -27,6 +27,7 @@ export function CreateTicketCard({
     const selectedSpace = workspaces.find((space) => space.id === chosenSpace);
     const [title, setTitle] = useState("");
     const [description, setDescription] = useState("");
+    const [tags, setTags] = useState<string[]>([]);
     const [assignees, setAssignees] = useState<string[]>([]);
     return (
         <form
@@ -40,6 +41,7 @@ export function CreateTicketCard({
                         description: description.trim() || null,
                         status,
                         assignees,
+                        tags,
                     });
             }}
         >
@@ -76,6 +78,16 @@ export function CreateTicketCard({
                 value={description}
                 maxLength={12000}
                 onChange={(event) => setDescription(event.target.value)}
+            />
+            <Select
+                mode="tags"
+                size="small"
+                aria-label="New ticket tags"
+                placeholder="Tags"
+                value={tags}
+                onChange={setTags}
+                maxCount={12}
+                tokenSeparators={[","]}
             />
             <div className="ticket-card-footer">
                 <AssigneeSelect

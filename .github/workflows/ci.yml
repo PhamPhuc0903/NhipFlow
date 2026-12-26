@@ -89,6 +89,9 @@ jobs:
               run: |
                   docker compose run --rm --build demo node --test scripts/TestNotifications.mjs
                   docker compose run --rm demo node --test scripts/TestAuth.mjs
+                  docker compose run --rm demo node --test scripts/TestTasks.mjs
+                  docker compose run --rm demo node --test scripts/TestTicketDetail.mjs
+                  docker compose run --rm demo node --test scripts/TestSeminar.mjs
 
             - name: Check database persistence
               run: |

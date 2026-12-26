@@ -24,3 +24,18 @@ export interface ProfileUpdate {
     dob: string | null;
     nation: string | null;
 }
+
+export interface NoticePreferences {
+    emailEnabled: boolean;
+    ticketChanges: boolean;
+    dueSoon: boolean;
+    dueSoonHours: number;
+}
+export interface AccountStats {
+    assigned: number;
+    done: number;
+    onTime: number;
+    late: number;
+    efficiency: number;
+    preferences: NoticePreferences;
+}

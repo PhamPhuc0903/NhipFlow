@@ -4,5 +4,7 @@ export const navigation = [
     { label: "Notifications", href: "/notifications", icon: NotificationIcon },
     { label: "Tasks", href: "/tasks", icon: TaskIcon },
     { label: "Spaces", href: "/spaces", icon: SpaceIcon },
+    { label: "Pages", href: "/pages", icon: SpaceIcon },
+    { label: "Recents", href: "/recents", icon: ScheduleIcon },
     { label: "Schedule", href: "/schedule", icon: ScheduleIcon },
 ];

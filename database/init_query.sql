@@ -729,18 +729,22 @@ BEGIN
     BEGIN
     INSERT IGNORE INTO notifications(user_id, type, ticket_id, title, body, dedupe_key)
     SELECT a.user_id, 'ticket_due_soon', t.id,
-           CONCAT('Due soon: ', t.title),
-           CONCAT('Deadline (UTC): ', DATE_FORMAT(t.deadline, '%Y-%m-%d %H:%i')),
-           CONCAT('due:', DATE_FORMAT(t.deadline, '%Y-%m-%d %H:%i:%s'))
+        LEFT(CONCAT('Due soon: ', t.title), 500),
+        CONCAT('Deadline: ', DATE_FORMAT(t.deadline, '%Y-%m-%d %H:%i')),
+        CONCAT('due:', DATE_FORMAT(t.deadline, '%Y-%m-%d %H:%i:%s'))
     FROM tickets t
-             JOIN ticket_assignees a ON a.ticket_id = t.id AND a.deleted_at IS NULL
-             JOIN users u ON u.id = a.user_id AND u.deleted_at IS NULL
-             LEFT JOIN notification_preferences p ON p.user_id = a.user_id AND p.deleted_at IS NULL
+        JOIN workspaces w ON w.id=t.workspace_id AND w.deleted_at IS NULL
+        JOIN ticket_assignees a ON a.ticket_id = t.id AND a.deleted_at IS NULL
+        JOIN users u ON u.id = a.user_id AND u.deleted_at IS NULL AND u.is_active=1
+        LEFT JOIN notification_preferences p ON p.user_id = a.user_id AND p.deleted_at IS NULL
     WHERE t.deleted_at IS NULL
       AND t.done_at IS NULL
       AND t.deadline IS NOT NULL
       AND t.deadline > NOW(3)
-      AND t.deadline <= NOW(3) + INTERVAL COALESCE(p.due_soon_hours, 24) HOUR;
+      AND t.deadline <= TIMESTAMPADD(HOUR,
+        CASE t.priority WHEN 'urgent' THEN COALESCE(p.due_soon_hours,24)*2
+        WHEN 'high' THEN CEIL(COALESCE(p.due_soon_hours,24)*1.5)
+        ELSE COALESCE(p.due_soon_hours,24) END, NOW(3));
     SET p_created = ROW_COUNT();
 END$$
 
