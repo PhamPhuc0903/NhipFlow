@@ -42,6 +42,14 @@ function App() {
                             }
                         />
                         <Route
+                            path="/schedule/tickets/:id"
+                            element={
+                                <Suspense fallback={<Spin className="page-empty" />}>
+                                    <TicketDetailPage />
+                                </Suspense>
+                            }
+                        />
+                        <Route
                             path="/notifications"
                             element={
                                 <Suspense fallback={<Spin className="page-empty" />}>

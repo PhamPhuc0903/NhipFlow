@@ -1,76 +1,117 @@
-import { LeftOutlined, RightOutlined } from "@ant-design/icons";
-import { Badge, Button, Calendar, Popover, Typography } from "antd";
+import { LeftOutlined, PlusOutlined, RightOutlined } from "@ant-design/icons";
+import { Badge, Button, Calendar, Typography } from "antd";
 import type { ScheduleItem } from "@ticket/shared";
 import dayjs, { type Dayjs } from "dayjs";
-import { useMemo } from "react";
+import { Link } from "react-router-dom";
+import { boardStatuses } from "../tickets/TicketStatuses";
+import { eventDayLabel, eventsOnDay, scheduleTicketPath } from "./ScheduleModel";
 import "./ScheduleCalendar.css";
 
 type CalendarProps = {
     date: Dayjs;
     onChange: (date: Dayjs) => void;
+    onDay: (day: Dayjs) => void;
+    onAdd: (day: Dayjs) => void;
     events: ScheduleItem[];
     loading: boolean;
 };
 
-function Deadline({ event }: { event: ScheduleItem }) {
-    const { priority, status } = event.extendedProps;
-    return (
-        <Popover
-            trigger="click"
-            placement="top"
-            title={<span className="deadline-title">{event.title}</span>}
-            content={
-                <dl className="deadline-details">
-                    <dt>Due date</dt>
-                    <dd>{dayjs(event.start).format("DD/MM/YYYY")}</dd>
-                    <dt>Status</dt>
-                    <dd>{status}</dd>
-                    <dt>Priority</dt>
-                    <dd>{priority}</dd>
-                </dl>
-            }
-        >
-            <button
-                type="button"
-                className="deadline"
-                data-priority={priority}
-                aria-label={`${event.title}, ${priority}, ${event.start}`}
-                onClick={(e) => e.stopPropagation()}
-            >
-                {event.title}
-            </button>
-        </Popover>
-    );
-}
-
-export function ScheduleCalendar({ date, onChange, events, loading }: CalendarProps) {
-    // A ticket has one MySQL deadline. Index it using the API's local date, without UTC conversion.
-    const deadlines = useMemo(() => {
-        const byDay = new Map<string, ScheduleItem[]>();
-        for (const event of events) {
-            const existing = byDay.get(event.start);
-            if (existing) existing.push(event);
-            else byDay.set(event.start, [event]);
-        }
-        return byDay;
-    }, [events]);
-
+export function ScheduleCalendar({ date, onChange, onDay, onAdd, events, loading }: CalendarProps) {
     return (
         <Calendar
             className="schedule-calendar"
             value={date}
-            onChange={onChange}
-            cellRender={(current, info) => {
+            mode="month"
+            onSelect={(current, info) => {
+                if (info.source === "date") onDay(current);
+            }}
+            fullCellRender={(current, info) => {
                 if (info.type !== "date") return info.originNode;
-                const items = deadlines.get(current.format("YYYY-MM-DD"));
-                return items?.map((event) => <Deadline key={event.id} event={event} />);
+                const key = current.format("YYYY-MM-DD");
+                const isToday = current.isSame(dayjs(), "day");
+                const items = eventsOnDay(events, key);
+                return (
+                    <div
+                        className={`schedule-cell ${!date.isSame(current, "month") ? "schedule-cell-outside" : ""}`}
+                    >
+                        <div className="schedule-cell-header">
+                            <button
+                                type="button"
+                                className="schedule-day-number"
+                                aria-label={`View ${current.format("MMMM D, YYYY")}, ${items.length} tickets`}
+                                aria-current={isToday ? "date" : undefined}
+                                onClick={(event) => {
+                                    event.stopPropagation();
+                                    onDay(current);
+                                }}
+                            >
+                                {current.date() === 1 ? current.format("MMM D") : current.date()}
+                            </button>
+                            <button
+                                type="button"
+                                className="schedule-day-add"
+                                aria-label={`Add ticket for ${key}`}
+                                onClick={(event) => {
+                                    event.stopPropagation();
+                                    onAdd(current);
+                                }}
+                            >
+                                <PlusOutlined aria-hidden />
+                            </button>
+                        </div>
+                        <div className="schedule-cell-events">
+                            {items.slice(0, 2).map((event) => {
+                                const label = eventDayLabel(event, key);
+                                const status = boardStatuses.find(
+                                    (stage) => stage.value === event.extendedProps.status,
+                                )!;
+                                return (
+                                    <Link
+                                        key={event.id}
+                                        className="schedule-event"
+                                        data-priority={event.extendedProps.priority}
+                                        data-completed={event.extendedProps.status === "completed"}
+                                        to={scheduleTicketPath(event.id, key)}
+                                        onClick={(e) => e.stopPropagation()}
+                                        title={`${event.title} · ${status.label} · ${label}`}
+                                        aria-label={`${event.title}, ${label}, ${key}`}
+                                    >
+                                        <span
+                                            className="schedule-event-dot"
+                                            style={{ background: status.color }}
+                                        />
+                                        <span className="schedule-event-name">{event.title}</span>
+                                        {label !== "Scheduled" && (
+                                            <span className="schedule-event-marker">
+                                                {label === "Start & due" ? "Due" : label}
+                                            </span>
+                                        )}
+                                    </Link>
+                                );
+                            })}
+                            {items.length > 2 && (
+                                <button
+                                    type="button"
+                                    className="schedule-more"
+                                    aria-label={`View all ${items.length} tickets for ${key}`}
+                                    onClick={(event) => {
+                                        event.stopPropagation();
+                                        onDay(current);
+                                    }}
+                                >
+                                    +{items.length - 2} more
+                                </button>
+                            )}
+                        </div>
+                    </div>
+                );
             }}
             headerRender={() => (
                 <div className="schedule-toolbar">
                     <Button shape="round" onClick={() => onChange(dayjs())}>
                         Today
                     </Button>
-                    <div>
+                    <div className="schedule-month-controls">
                         <Button
                             type="text"
                             icon={<LeftOutlined />}
@@ -88,6 +129,15 @@ export function ScheduleCalendar({ date, onChange, events, loading }: CalendarPr
                         {date.format("MMMM YYYY")}
                     </Typography.Title>
                     {loading && <Badge status="processing" text="Loading..." />}
+                    <Button
+                        className="schedule-toolbar-add"
+                        type="primary"
+                        icon={<PlusOutlined />}
+                        aria-label="New ticket"
+                        onClick={() => onAdd(date)}
+                    >
+                        New ticket
+                    </Button>
                 </div>
             )}
         />

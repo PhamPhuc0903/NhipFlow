@@ -22,9 +22,7 @@ node --env-file-if-exists=apps/backend/.env scripts/SetupTicketDates.mjs
 npm run build
 ```
 
-Calendar/Schedule vẫn hiển thị theo deadline như bản trước, không đổi sang khoảng
-ngày. Start date và Due date của Ticket Detail được lưu riêng, có thể bỏ trống,
-kiểm tra Start không sau Due.
+Từ bản Schedule Figma, Calendar hiển thị tất cả ngày từ Start date đến Due date (bao gồm hai đầu). Start date và Due date của Ticket Detail được lưu riêng, có thể bỏ trống, kiểm tra Start không sau Due.
 
 ## UI
 

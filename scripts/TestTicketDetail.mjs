@@ -158,3 +158,71 @@ test("ticket detail dates, comments, status history, reply and visibility", asyn
         Origin: "https://evil.invalid",
     });
 });
+
+test("schedule ranges include boundary days, legacy deadlines and permitted tickets only", async () => {
+    const owner = await account("Schedule owner"),
+        member = await account("Schedule member"),
+        outsider = await account("Schedule outsider");
+    const { data: space } = await api(
+        owner,
+        "/workspaces",
+        "POST",
+        { name: "Calendar integration" },
+        201,
+    );
+    spaces.push(space.id);
+    await pool.execute("INSERT INTO workspace_members (workspace_id,user_id,role) VALUES (?,?,?)", [
+        space.id,
+        member.id,
+        "member",
+    ]);
+
+    const create = (title, dates) =>
+        api(owner, "/tickets", "POST", { workspaceId: space.id, title, ...dates }, 201);
+    const range = await create("Across months", {
+        startDate: "2028-01-29",
+        endDate: "2028-02-03",
+        estimate: 1.5,
+        assignees: [member.id],
+    });
+    const dueOnly = await create("Legacy deadline", { endDate: "2028-02-01" });
+    const startOnly = await create("Start only", { startDate: "2028-02-01" });
+    const single = await create("Same day", { startDate: "2028-02-01", endDate: "2028-02-01" });
+    await create("Undated", {});
+    await create("Outside range", { endDate: "2028-02-04" });
+    const deleted = await create("Deleted", { endDate: "2028-02-01" });
+    await api(owner, "/tickets/" + deleted.id, "DELETE");
+    const query = "/schedule?from=2028-02-01&to=2028-02-01";
+    const results = await api(owner, query);
+    assert.deepEqual(
+        new Set(results.map((item) => item.id)),
+        new Set([range.id, dueOnly.id, startOnly.id, single.id]),
+    );
+    const interval = results.find((item) => item.id === range.id);
+    assert.equal(interval.start, "2028-01-29");
+    assert.equal(interval.end, "2028-02-04");
+    assert.deepEqual(interval.extendedProps, {
+        status: "open",
+        priority: "normal",
+        workspaceName: "Calendar integration",
+        startDate: "2028-01-29",
+        dueDate: "2028-02-03",
+        estimate: 1.5,
+    });
+    for (const item of results.filter((item) => item.id !== range.id)) {
+        assert.equal(item.start, "2028-02-01");
+        assert.equal(item.end, "2028-02-02");
+    }
+    assert.deepEqual(
+        (await api(member, query)).map((item) => item.id),
+        [range.id],
+    );
+    assert.deepEqual(await api(outsider, query), []);
+    assert.deepEqual(
+        (await api(owner, "/schedule?from=2028-02-03&to=2028-02-03")).map((item) => item.id),
+        [range.id],
+    );
+    await api(owner, "/schedule?from=2028-02-02&to=2028-02-01", "GET", undefined, 400);
+    await api(owner, "/tickets/" + range.id, "PATCH", { startDate: null, endDate: null });
+    assert.ok(!(await api(owner, query)).some((item) => item.id === range.id));
+});
