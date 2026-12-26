@@ -6,6 +6,7 @@ import { Header } from "../Header";
 import { SideBar } from "../SideBar";
 import { NavigationMenu } from "../SideBar/NavigationMenu";
 import "./MainLayout.css";
+import { WorkspaceProvider } from "../../features/spaces/WorkspaceProvider";
 import { TicketTabContext } from "../../features/tickets/TicketTabContext";
 
 export const MainLayout = () => {
@@ -22,33 +23,35 @@ export const MainLayout = () => {
     const [drawerOpen, setDrawerOpen] = useState(false);
 
     return (
-        <TicketTabContext.Provider value={{ titles, remember }}>
-            <div className="main-layout">
-                {!isMobile && (
-                    <SideBar collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />
-                )}
+        <WorkspaceProvider>
+            <TicketTabContext.Provider value={{ titles, remember }}>
+                <div className="main-layout">
+                    {!isMobile && (
+                        <SideBar collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />
+                    )}
 
-                <div className="main-body">
-                    <Header
-                        onMenuClick={isMobile ? () => setDrawerOpen(true) : undefined}
-                        search={isSchedule ? { query, onChange: setQuery } : undefined}
-                    />
-                    <BreadCrumbs />
-                    <main className="main-content">
-                        <Outlet context={{ query }} />
-                    </main>
+                    <div className="main-body">
+                        <Header
+                            onMenuClick={isMobile ? () => setDrawerOpen(true) : undefined}
+                            search={isSchedule ? { query, onChange: setQuery } : undefined}
+                        />
+                        <BreadCrumbs />
+                        <main className="main-content">
+                            <Outlet context={{ query }} />
+                        </main>
+                    </div>
+
+                    <Drawer
+                        title="Workspace"
+                        placement="left"
+                        size={260}
+                        open={isMobile && drawerOpen}
+                        onClose={() => setDrawerOpen(false)}
+                    >
+                        <NavigationMenu onNavigate={() => setDrawerOpen(false)} />
+                    </Drawer>
                 </div>
-
-                <Drawer
-                    title="Workspace"
-                    placement="left"
-                    size={260}
-                    open={isMobile && drawerOpen}
-                    onClose={() => setDrawerOpen(false)}
-                >
-                    <NavigationMenu onNavigate={() => setDrawerOpen(false)} />
-                </Drawer>
-            </div>
-        </TicketTabContext.Provider>
+            </TicketTabContext.Provider>
+        </WorkspaceProvider>
     );
 };

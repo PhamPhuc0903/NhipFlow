@@ -15,7 +15,7 @@ import { Alert, Button, Dropdown, Input, Popover, Spin, Tag, Tooltip } from "ant
 import type { Priority, Status, Ticket, UpdateTicketInput, WorkspaceMember } from "@ticket/shared";
 import dayjs from "dayjs";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { useParams } from "react-router-dom";
+import { useLocation, useParams } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { AssigneeSelect } from "./AssigneeSelect";
 import { InlineTicketField } from "./InlineTicketField";
@@ -165,7 +165,7 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
     const queue = useRef<Promise<unknown>>(Promise.resolve());
     const { remember } = useTicketTabs();
     const { account } = useAuth();
-    const path = "/tasks/tickets/" + current.id;
+    const { pathname: path } = useLocation();
     useEffect(() => remember(path, current.title), [remember, path, current.title]);
 
     function save(patch: UpdateTicketInput): Promise<boolean> {
@@ -392,7 +392,7 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
 }
 
 export default function TicketDetailPage() {
-    const { id } = useParams();
+    const { id, spaceId } = useParams();
     const [data, setData] = useState<{ ticket: Ticket; members: WorkspaceMember[] } | null>(null);
     const [error, setError] = useState("");
     const [retry, setRetry] = useState(0);
@@ -402,6 +402,8 @@ export default function TicketDetailPage() {
         ticketApi
             .get(id, controller.signal)
             .then(async (ticket) => {
+                if (spaceId && ticket.workspaceId !== spaceId)
+                    throw new Error("Ticket not found in this space");
                 const members =
                     ticket.canEdit || ticket.canComment || ticket.canMove
                         ? await ticketApi.members(ticket.workspaceId, controller.signal)
@@ -415,7 +417,7 @@ export default function TicketDetailPage() {
                 if (!controller.signal.aborted) setError(ticketError(err));
             });
         return () => controller.abort();
-    }, [id, retry]);
+    }, [id, spaceId, retry]);
     return error ? (
         <div className="tasks-page">
             <Alert
@@ -425,8 +427,12 @@ export default function TicketDetailPage() {
                 action={<Button onClick={() => setRetry((n) => n + 1)}>Retry</Button>}
             />
         </div>
-    ) : data?.ticket.id === id && data ? (
-        <TicketEditor key={data.ticket.id} ticket={data.ticket} members={data.members} />
+    ) : data && data.ticket.id === id && (!spaceId || data.ticket.workspaceId === spaceId) ? (
+        <TicketEditor
+            key={(spaceId ?? "tasks") + "/" + data.ticket.id}
+            ticket={data.ticket}
+            members={data.members}
+        />
     ) : (
         <Spin className="tasks-loading" />
     );

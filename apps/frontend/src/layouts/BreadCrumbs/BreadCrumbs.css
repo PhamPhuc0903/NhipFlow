@@ -54,3 +54,9 @@ button.breadcrumb-back {
 .breadcrumb .ant-breadcrumb-link a {
     white-space: nowrap;
 }
+
+.breadcrumb .ant-breadcrumb-link a.space-tab {
+    max-width: min(48vw, 320px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+}

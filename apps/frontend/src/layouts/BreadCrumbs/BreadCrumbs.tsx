@@ -4,6 +4,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { navigation } from "../../config/Navigation";
 import "./BreadCrumbs.css";
+import { useWorkspaces } from "../../features/spaces/WorkspaceContext";
 import { useTicketTabs } from "../../features/tickets/TicketTabContext";
 
 const NotificationMenu = lazy(() => import("../../features/notifications/NotificationMenu"));
@@ -22,7 +23,19 @@ function loadHistory(): string[] {
 }
 
 function isDetail(path: string) {
-    return /^\/tasks\/tickets\/[^/]+$/.test(path);
+    return /^\/(tasks|spaces\/[^/]+)\/tickets\/[^/]+$/.test(path);
+}
+
+function spacePath(path: string) {
+    return /^\/spaces\/[^/]+/.exec(path)?.[0];
+}
+
+function parentPath(path: string) {
+    return spacePath(path) ?? "/tasks";
+}
+
+function isSpace(path: string) {
+    return /^\/spaces\/[^/]+$/.test(path);
 }
 
 function truncate(value: string, max: number) {
@@ -34,12 +47,18 @@ export const BreadCrumbs = () => {
     const { pathname } = useLocation();
     const [history, setHistory] = useState(loadHistory);
     const { titles } = useTicketTabs();
+    const { workspaces } = useWorkspaces();
+    const spaceName = (path: string) =>
+        workspaces?.find((space) => "/spaces/" + space.id === spacePath(path))?.name ?? "Space";
     const navigate = useNavigate();
     const container = useRef<HTMLDivElement>(null);
-    if ((pageNames.has(pathname) || isDetail(pathname)) && history.at(-1) !== pathname) {
+    if (
+        (pageNames.has(pathname) || isSpace(pathname) || isDetail(pathname)) &&
+        history.at(-1) !== pathname
+    ) {
         const next = [...history.filter((path) => path !== pathname), pathname];
-        if (isDetail(pathname) && !next.includes("/tasks"))
-            next.splice(next.length - 1, 0, "/tasks");
+        if (isDetail(pathname) && !next.includes(parentPath(pathname)))
+            next.splice(next.length - 1, 0, parentPath(pathname));
         setHistory(next.slice(-12));
     }
 
@@ -71,7 +90,7 @@ export const BreadCrumbs = () => {
             observer.observe(scroller);
             return () => observer.disconnect();
         }
-    }, [pathname, titles, history]);
+    }, [pathname, titles, history, workspaces]);
 
     const previous = history.at(-1) === pathname ? history.at(-2) : history.at(-1);
     const items = history.map((path) => {
@@ -79,8 +98,8 @@ export const BreadCrumbs = () => {
         const detail = isDetail(path);
         const title = detail
             ? (titles[path] ?? "Ticket detail")
-            : path === "/tasks"
-              ? "Tasks / My Tasks"
+            : isSpace(path)
+              ? spaceName(path)
               : pageNames.get(path);
         return {
             key: path,
@@ -88,11 +107,13 @@ export const BreadCrumbs = () => {
                 <Link
                     to={path}
                     aria-current={active ? "page" : undefined}
-                    title={detail ? title : undefined}
-                    className={detail ? "ticket-tab" : undefined}
+                    title={detail || isSpace(path) ? title : undefined}
+                    className={detail ? "ticket-tab" : isSpace(path) ? "space-tab" : undefined}
                 >
                     {detail
-                        ? "Tasks / " + truncate(title ?? "Ticket detail", active ? 100 : 10)
+                        ? (spacePath(path) ? truncate(spaceName(path), 32) : "Tasks") +
+                          " / " +
+                          truncate(title ?? "Ticket detail", active ? 100 : 10)
                         : title}
                 </Link>
             ),
@@ -107,7 +128,9 @@ export const BreadCrumbs = () => {
                 icon={<LeftOutlined style={{ fontSize: 12 }} />}
                 aria-label="Previous page"
                 onClick={() =>
-                    isDetail(pathname) ? navigate("/tasks") : previous && navigate(previous)
+                    isDetail(pathname)
+                        ? navigate(parentPath(pathname))
+                        : previous && navigate(previous)
                 }
                 disabled={!previous && !isDetail(pathname)}
             />

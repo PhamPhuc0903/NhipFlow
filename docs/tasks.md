@@ -16,12 +16,19 @@ Hoặc chạy bản build:
 docker compose up -d --build --wait
 ```
 
-Đăng nhập, chọn Tasks. Nếu chưa có Space, dùng **Create space**. Chọn Space trên thanh
-công cụ, nhấn dấu cộng ở đầu một trong năm cột, nhập title, description và chọn
-assignee nếu muốn. Nhấn Add, kéo ticket sang cột khác hoặc dùng dropdown Status.
-Icon expand mở Ticket Detail. Chuyển Board/List, tìm kiếm và lọc Assigned to me /
-Created by me / All my tasks. All my tasks gồm ticket do mình tạo hoặc được assign
-trong Space đã chọn.
+Đăng nhập, chọn **Tasks** để xem tất cả ticket được phép xem từ các Space. Mỗi
+thẻ hiển thị tên Space; bộ lọc All tickets (mặc định), Assigned to me và Created
+by me, tìm kiếm theo title/description/Space, Board/List vẫn dùng chung.
+
+- Sidebar **Spaces** mở danh sách Space; chọn từng Space ở sidebar hoặc danh sách
+  để xem Kanban riêng (/spaces/:spaceId). Tạo Space bằng New space.
+- Tasks: nhấn dấu cộng ở cột để tạo ticket, chọn Space có quyền ghi (tự chọn nếu
+  chỉ có một). Đổi Space sẽ xóa lựa chọn assignee cũ.
+- Space: tạo ticket trực tiếp trong Space hiện tại. Nhập title, description và
+  assignee, nhấn Add. Kéo thẻ giữa các cột hoặc dùng dropdown Status.
+- Icon expand từ Tasks dẫn đến /tasks/tickets/:id, từ Space dẫn đến
+  /spaces/:spaceId/tickets/:id; breadcrumb và sidebar giữ đúng ngữ cảnh.
+  Hai board dùng chung TicketBoard và cùng dữ liệu API, không sao chép ticket.
 
 ## Database và phân quyền
 
@@ -36,6 +43,7 @@ trong Space đã chọn.
   hiện có tạo notification; khi assign lại sau khi bỏ assign, API ghi activity và notification.
 - Tạo Space tối thiểu để dùng Tasks trên tài khoản mới. Màn hình quản lý Space/member và
   mời thành viên chưa nằm trong bản này; chỉ dùng thành viên đã có trong workspace_members.
+  Pages (note) chưa triển khai, chờ thiết kế và xác nhận quy trình.
 - Drag-and-drop dùng HTML Drag and Drop; trên cảm ứng/keyboard dùng dropdown Status.
   Thứ tự trong cột vẫn theo created_at (không hỗ trợ kéo sắp xếp trong cùng cột).
 
@@ -46,7 +54,8 @@ trong Space đã chọn.
 | GET    | /api/workspaces              | Space của tài khoản                                                   |
 | POST   | /api/workspaces              | Tạo Space với name                                                    |
 | GET    | /api/workspaces/:id/members  | Thành viên đang hoạt động                                             |
-| GET    | /api/tickets?workspaceId=... | Ticket được phép xem                                                  |
+| GET    | /api/tickets                 | Tất cả ticket được phép xem                                           |
+| GET    | /api/tickets?workspaceId=... | Ticket được phép xem trong một Space                                  |
 | POST   | /api/tickets                 | Tạo ticket                                                            |
 | GET    | /api/tickets/:id             | Ticket detail                                                         |
 | PATCH  | /api/tickets/:id             | Cập nhật status/title/description/priority/estimate/endDate/assignees |

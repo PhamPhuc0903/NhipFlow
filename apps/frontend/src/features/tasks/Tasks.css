@@ -291,3 +291,25 @@
 .ticket-title:hover {
     text-decoration: underline;
 }
+
+/* Both routes use the layout breadcrumb as their visible page title. */
+.tasks-page-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+.ticket-space-label {
+    flex: 0 1 100%;
+    min-width: 0;
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--ant-color-text-secondary, #777);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}

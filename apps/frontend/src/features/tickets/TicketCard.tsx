@@ -11,10 +11,14 @@ export function TicketCard({
     busy,
     onUpdate,
     onDrag,
+    showSpace,
+    detailPath,
 }: {
     ticket: Ticket;
     members: WorkspaceMember[];
     busy: boolean;
+    showSpace: boolean;
+    detailPath: string;
     onUpdate: (ticket: Ticket, patch: UpdateTicketInput) => void;
     onDrag: (id: string | null) => void;
 }) {
@@ -35,19 +39,20 @@ export function TicketCard({
         >
             <div className="ticket-card-top">
                 <StatusDot status={ticket.status} />
-                <Link
-                    to={`/tasks/tickets/${ticket.id}`}
-                    aria-label={`Expand ${ticket.title}`}
-                    title="Ticket detail"
-                >
+                <Link to={detailPath} aria-label={`Expand ${ticket.title}`} title="Ticket detail">
                     <ExpandAltOutlined />
                 </Link>
             </div>
-            <Link className="ticket-title" to={`/tasks/tickets/${ticket.id}`}>
+            <Link className="ticket-title" to={detailPath}>
                 {ticket.title}
             </Link>
             {ticket.description && <p className="ticket-description">{ticket.description}</p>}
             <div className="ticket-card-footer">
+                {showSpace && (
+                    <span className="ticket-space-label" title={ticket.workspaceName}>
+                        {ticket.workspaceName}
+                    </span>
+                )}
                 <AssigneeSelect
                     members={members}
                     value={ticket.assignees}
