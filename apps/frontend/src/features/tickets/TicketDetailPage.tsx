@@ -204,6 +204,11 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
         <section className={`detail-layout ${commentsOpen ? "with-comments" : ""}`}>
             <div className="detail-main">
                 {holder}
+                <div className="detail-location">
+                    <span>{current.workspaceName}</span>
+                    <span aria-hidden="true">/</span>
+                    <span>Ticket details</span>
+                </div>
                 <div className="detail-title-row">
                     <InlineTicketField
                         key={current.title}
@@ -422,6 +427,7 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
                     )}
                 </Field>
                 <div className="detail-description">
+                    <h2>Description</h2>
                     <InlineTicketField
                         key={current.description ?? ""}
                         value={current.description ?? ""}

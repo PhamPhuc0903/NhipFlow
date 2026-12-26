@@ -68,6 +68,12 @@ export default function SchedulePage() {
 
     return (
         <section className="schedule-page" aria-label="Schedule" aria-busy={loading}>
+            <div className="tm-page-heading">
+                <div>
+                    <h1>Schedule</h1>
+                    <p className="tm-page-subtitle">Plan deadlines and personal events.</p>
+                </div>
+            </div>
             {error && (
                 <Alert
                     type="warning"
@@ -94,7 +100,10 @@ export default function SchedulePage() {
                         { label: "Day", value: "day" },
                     ]}
                 />
-                <Button onClick={() => setEventDraft({ day: date.format("YYYY-MM-DD") })}>
+                <Button
+                    type="primary"
+                    onClick={() => setEventDraft({ day: date.format("YYYY-MM-DD") })}
+                >
                     New event
                 </Button>
             </div>

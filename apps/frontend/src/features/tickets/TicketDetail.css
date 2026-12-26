@@ -315,3 +315,98 @@
     gap: 4px;
     white-space: nowrap;
 }
+
+.detail-layout {
+    background: var(--tm-surface);
+}
+.detail-main {
+    padding: 26px 30px 40px;
+}
+.detail-title-input.ant-input {
+    font-size: 29px;
+    letter-spacing: -0.5px;
+}
+.detail-fields {
+    background: #f8f9fc;
+    border: 1px solid var(--border-color);
+    padding: 16px;
+    border-radius: 9px;
+    margin-top: 12px;
+    gap: 12px 20px;
+}
+.detail-field-label {
+    font-size: 13px;
+    font-weight: 550;
+    color: var(--tm-muted);
+}
+.detail-stage {
+    color: #17243d;
+}
+.detail-description .detail-inline.ant-input {
+    border-color: var(--border-color);
+    border-radius: 8px;
+    line-height: 1.7;
+    min-height: 260px;
+}
+.detail-description {
+    border-top: none;
+    padding-top: 0;
+}
+.detail-comments {
+    background: #f7f8fb;
+    max-height: calc(100dvh - 103px);
+}
+.detail-comments-header {
+    height: 53px;
+    padding: 12px 17px;
+    background: white;
+}
+.detail-comment-body {
+    box-shadow: var(--tm-shadow);
+    line-height: 1.6;
+    font-size: 13px;
+}
+.detail-comment-author {
+    font-size: 13px;
+}
+.detail-comment-author time {
+    font-size: 11px;
+}
+.detail-activity {
+    font-size: 12px;
+}
+.detail-compose-actions .ant-btn-primary:not(:disabled) {
+    background: var(--tm-brand);
+}
+.detail-save-state:empty {
+    min-height: 0;
+}
+@media (max-width: 900px) {
+    .detail-main {
+        padding: 16px 12px;
+    }
+    .detail-fields {
+        padding: 12px;
+    }
+    .detail-title-input.ant-input {
+        font-size: 22px;
+    }
+    .detail-comments {
+        max-height: none;
+    }
+}
+.detail-location {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    font-size: 12px;
+    color: var(--tm-muted);
+    padding: 0 7px 9px;
+    overflow-wrap: anywhere;
+}
+.detail-description h2 {
+    font-size: 14px;
+    font-weight: 650;
+    margin: 0 0 10px;
+    color: var(--tm-ink);
+}

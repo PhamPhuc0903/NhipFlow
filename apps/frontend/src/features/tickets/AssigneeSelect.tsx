@@ -3,6 +3,26 @@ import { Avatar, Button, Input, Popover, Space, Tooltip } from "antd";
 import { useState } from "react";
 import type { WorkspaceMember } from "@ticket/shared";
 
+const avatarColors = [
+    { background: "#e2e9ff", color: "#3457ba" },
+    { background: "#dff0e9", color: "#267452" },
+    { background: "#f3e7f8", color: "#744690" },
+    { background: "#faecd7", color: "#94611d" },
+    { background: "#fbe3e6", color: "#a64252" },
+];
+
+function memberInitials(name: string) {
+    const words = name.trim().split(/\s+/);
+    return words.length > 1
+        ? (words[0][0] + words[words.length - 1][0]).toUpperCase()
+        : name.slice(0, 2).toUpperCase();
+}
+
+function memberStyle(id: string) {
+    const hash = Array.from(id).reduce((sum, char) => sum + char.charCodeAt(0), 0);
+    return { ...avatarColors[hash % avatarColors.length], fontWeight: 650 };
+}
+
 export function AssigneeSelect({
     members,
     value = [],
@@ -57,8 +77,12 @@ export function AssigneeSelect({
                             )
                         }
                     >
-                        <Avatar size={26} src={member.avatarUrl || undefined}>
-                            {member.fullName.slice(0, 2).toUpperCase()}
+                        <Avatar
+                            size={26}
+                            src={member.avatarUrl || undefined}
+                            style={memberStyle(member.id)}
+                        >
+                            {memberInitials(member.fullName)}
                         </Avatar>
                         <span>{member.fullName}</span>
                         {value.includes(member.id) && <CheckOutlined aria-hidden />}
@@ -95,8 +119,12 @@ export function AssigneeSelect({
                     <Space size={2}>
                         {selected.slice(0, 3).map((member) => (
                             <Tooltip title={member.fullName} key={member.id}>
-                                <Avatar size={24} src={member.avatarUrl || undefined}>
-                                    {member.fullName.slice(0, 2).toUpperCase()}
+                                <Avatar
+                                    size={24}
+                                    src={member.avatarUrl || undefined}
+                                    style={memberStyle(member.id)}
+                                >
+                                    {memberInitials(member.fullName)}
                                 </Avatar>
                             </Tooltip>
                         ))}

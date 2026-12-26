@@ -1,4 +1,5 @@
-import { Button, ConfigProvider, Tooltip, Typography } from "antd";
+import { Button, Tooltip, Typography } from "antd";
+import { CheckSquareFilled, GoogleOutlined } from "@ant-design/icons";
 import { useId, type ReactNode } from "react";
 import "./LoginPage.css";
 
@@ -12,31 +13,23 @@ export function AuthFormLayout({ title, subtitle, children }: AuthFormLayoutProp
     const headingId = useId();
 
     return (
-        <ConfigProvider
-            theme={{
-                token: {
-                    colorPrimary: "#2c2c2c",
-                    colorLink: "#0b68cb",
-                    colorText: "#1e1e1e",
-                    colorBorder: "#d9d9d9",
-                    borderRadius: 8,
-                    controlHeight: 40,
-                    fontSize: 16,
-                },
-            }}
-        >
-            <main className="login-shell">
-                <section className="login-section" aria-labelledby={headingId}>
-                    <header className="login-heading">
-                        <Typography.Title id={headingId} level={1}>
-                            {title}
-                        </Typography.Title>
-                        <p>{subtitle}</p>
-                    </header>
-                    {children}
-                </section>
-            </main>
-        </ConfigProvider>
+        <main className="login-shell">
+            <section className="login-section" aria-labelledby={headingId}>
+                <div className="login-brand">
+                    <span className="workspace-image">
+                        <CheckSquareFilled />
+                    </span>{" "}
+                    Ticket Management
+                </div>
+                <header className="login-heading">
+                    <Typography.Title id={headingId} level={1}>
+                        {title}
+                    </Typography.Title>
+                    <p>{subtitle}</p>
+                </header>
+                {children}
+            </section>
+        </main>
     );
 }
 
@@ -46,7 +39,13 @@ export function GoogleSignInButton() {
         <>
             <Tooltip title="Google sign-in is not configured yet">
                 <span className="login-google">
-                    <Button htmlType="button" block disabled aria-describedby={statusId}>
+                    <Button
+                        icon={<GoogleOutlined />}
+                        htmlType="button"
+                        block
+                        disabled
+                        aria-describedby={statusId}
+                    >
                         Continue with Google
                     </Button>
                 </span>

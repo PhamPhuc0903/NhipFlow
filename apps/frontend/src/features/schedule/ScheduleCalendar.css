@@ -379,3 +379,61 @@
         gap: 6px;
     }
 }
+
+/* Compact calendar shell and consistent workspace controls. */
+.schedule-page {
+    padding: 25px 24px;
+    gap: 16px;
+}
+.schedule-page > .tm-page-toolbar {
+    margin-bottom: 0;
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 12px;
+}
+.schedule-toolbar {
+    background: white;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    margin-bottom: 12px;
+    padding: 10px 12px;
+    gap: 8px 14px;
+}
+.schedule-calendar .ant-picker-panel {
+    border: 1px solid var(--border-color) !important;
+    border-radius: 9px;
+    box-shadow: var(--tm-shadow);
+}
+.schedule-calendar .ant-picker-content th {
+    color: #64748b;
+    font-weight: 600;
+    background: #f5f7fa;
+}
+.schedule-cell {
+    transition: background 120ms;
+}
+.schedule-cell:hover {
+    background: #f5f8fd;
+}
+.schedule-day-ticket:hover {
+    border-color: var(--tm-brand);
+}
+.schedule-event {
+    border-radius: 4px;
+    font-size: 12px;
+}
+@media (max-width: 600px) {
+    .schedule-page {
+        padding: 16px 10px;
+    }
+    .schedule-toolbar {
+        gap: 4px 6px;
+        padding: 8px;
+    }
+    .schedule-event {
+        font-size: 10px;
+    }
+}
+.schedule-day-number[aria-current="date"] {
+    color: white;
+    background: var(--tm-brand);
+}

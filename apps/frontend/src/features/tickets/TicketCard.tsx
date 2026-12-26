@@ -1,6 +1,12 @@
-import { ExpandAltOutlined } from "@ant-design/icons";
-import { Button, Tag } from "antd";
+import {
+    ExpandAltOutlined,
+    FlagFilled,
+    CalendarOutlined,
+    ClockCircleOutlined,
+} from "@ant-design/icons";
+import { Button, Tag, Tooltip } from "antd";
 import type { Status, Ticket, UpdateTicketInput, WorkspaceMember } from "@ticket/shared";
+import dayjs from "dayjs";
 import { Link } from "react-router-dom";
 import { AssigneeSelect } from "./AssigneeSelect";
 import { StatusDot, TicketStatus } from "./TicketStatus";
@@ -22,6 +28,11 @@ export function TicketCard({
     onUpdate: (ticket: Ticket, patch: UpdateTicketInput) => void;
     onDrag: (id: string | null) => void;
 }) {
+    const overdue = Boolean(
+        ticket.endDate &&
+        ticket.status !== "completed" &&
+        dayjs(ticket.endDate).isBefore(dayjs(), "day"),
+    );
     return (
         <article
             className="ticket-card"
@@ -38,7 +49,14 @@ export function TicketCard({
             onDragEnd={() => onDrag(null)}
         >
             <div className="ticket-card-top">
-                <StatusDot status={ticket.status} />
+                <div className="ticket-card-meta">
+                    <StatusDot status={ticket.status} />
+                    {showSpace && (
+                        <span className="ticket-space-label" title={ticket.workspaceName}>
+                            {ticket.workspaceName}
+                        </span>
+                    )}
+                </div>
                 <Link to={detailPath} aria-label={`Expand ${ticket.title}`} title="Ticket detail">
                     <ExpandAltOutlined />
                 </Link>
@@ -55,21 +73,38 @@ export function TicketCard({
                 </div>
             )}
             <div className="ticket-card-footer">
-                {showSpace && (
-                    <span className="ticket-space-label" title={ticket.workspaceName}>
-                        {ticket.workspaceName}
-                    </span>
-                )}
                 <AssigneeSelect
                     members={members}
                     value={ticket.assignees}
                     disabled={busy || !ticket.canEdit}
                     onChange={(assignees) => onUpdate(ticket, { assignees })}
                 />
-                {ticket.estimate != null && (
-                    <span className="ticket-muted">{ticket.estimate}h</span>
-                )}
-                {ticket.endDate && <span className="ticket-muted">{ticket.endDate}</span>}
+                <div className="ticket-metadata">
+                    <Tooltip title={`Priority: ${ticket.priority}`}>
+                        <span
+                            className="ticket-priority"
+                            data-priority={ticket.priority}
+                            aria-label={`Priority: ${ticket.priority}`}
+                        >
+                            <FlagFilled /> <span>{ticket.priority}</span>
+                        </span>
+                    </Tooltip>
+                    {ticket.estimate != null && (
+                        <span className="ticket-muted">
+                            <ClockCircleOutlined /> {ticket.estimate}h
+                        </span>
+                    )}
+                    {ticket.endDate && (
+                        <Tooltip title={`Due ${ticket.endDate}${overdue ? " · Overdue" : ""}`}>
+                            <span
+                                className={`ticket-muted ticket-due ${overdue ? "overdue" : ""}`}
+                                aria-label={`Due ${ticket.endDate}${overdue ? " · Overdue" : ""}`}
+                            >
+                                <CalendarOutlined /> {dayjs(ticket.endDate).format("MMM D")}
+                            </span>
+                        </Tooltip>
+                    )}
+                </div>
             </div>
             <div className="ticket-move">
                 {ticket.canMove ? (

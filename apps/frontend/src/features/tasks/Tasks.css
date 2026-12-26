@@ -2,8 +2,8 @@
     min-height: 100%;
     display: flex;
     flex-direction: column;
-    gap: 16px;
-    padding: 24px;
+    gap: 18px;
+    padding: 25px 24px 18px;
     color: var(--ant-color-text, #262626);
     background: var(--ant-color-bg-container, #fff);
 }
@@ -48,7 +48,7 @@
 
 .kanban-board {
     display: grid;
-    grid-template-columns: repeat(5, minmax(195px, 1fr));
+    grid-template-columns: repeat(5, minmax(205px, 1fr));
     gap: 12px;
     overflow-x: auto;
     flex: 1;
@@ -58,22 +58,22 @@
 
 .kanban-column {
     padding: 10px;
-    border: 1px solid var(--ant-color-border-secondary, #e5e7eb);
-    border-radius: 8px;
-    min-height: max(400px, calc(100vh - 260px));
+    border: 1px solid #e7ebf1;
+    border-radius: 9px;
+    min-height: max(360px, calc(100dvh - 330px));
     min-width: 0;
     display: flex;
     flex-direction: column;
     gap: 9px;
-    background: var(--ant-color-fill-quaternary, #fafafa);
+    background: #f2f4f8;
     transition:
         background 120ms,
         border-color 120ms;
 }
 
 .kanban-column.is-drop-target {
-    background: rgba(145, 201, 215, 0.16);
-    border-color: #91c9d7;
+    background: #e7edfc;
+    border-color: var(--tm-brand);
 }
 
 .kanban-heading,
@@ -86,11 +86,12 @@
     gap: 6px;
 }
 .kanban-heading {
-    min-height: 28px;
-    padding: 0 2px;
+    min-height: 32px;
+    padding: 0 2px 4px;
 }
 .kanban-heading strong {
     font-size: 13px;
+    white-space: nowrap;
 }
 .kanban-heading > button {
     margin-left: auto;
@@ -115,15 +116,18 @@
     background: var(--ant-color-bg-container, #fff);
     border: 1px solid var(--ant-color-border-secondary, #e5e7eb);
     border-radius: 8px;
-    padding: 11px;
+    padding: 12px;
     min-width: 0;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.035);
+    box-shadow: var(--tm-shadow);
+    transition:
+        border-color 120ms,
+        box-shadow 120ms;
 }
 .ticket-card[draggable="true"] {
     cursor: grab;
 }
 .ticket-card:focus-within {
-    border-color: var(--ant-color-primary, #91c9d7);
+    border-color: var(--tm-brand);
 }
 .ticket-card-top {
     justify-content: space-between;
@@ -133,9 +137,10 @@
     padding: 2px;
 }
 .ticket-title {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--ant-color-text, #262626);
+    font-size: 14px;
+    font-weight: 620;
+    line-height: 1.4;
+    color: var(--tm-ink);
     text-decoration: none;
     overflow-wrap: anywhere;
 }
@@ -168,7 +173,7 @@
     width: 100%;
 }
 .ticket-create {
-    border-color: #91c9d7;
+    border-color: var(--tm-brand);
 }
 .ticket-create-actions {
     gap: 3px;
@@ -230,17 +235,35 @@
 }
 .tasks-list .ticket-card:not(.ticket-create) {
     display: grid;
-    grid-template-columns: 35px minmax(120px, 1fr) minmax(120px, 1fr) minmax(95px, 140px) 135px;
+    grid-template-columns:
+        minmax(130px, 1.3fr) minmax(100px, 1.1fr) minmax(120px, 1fr) minmax(150px, 1.2fr)
+        132px;
     align-items: center;
+    gap: 8px 12px;
+}
+.tasks-list .ticket-card:not(.ticket-create) .ticket-card-top {
+    grid-column: 1;
+    grid-row: 1;
+}
+.tasks-list .ticket-card:not(.ticket-create) .ticket-title {
+    grid-column: 1;
+    grid-row: 2;
 }
 .tasks-list .ticket-card:not(.ticket-create) .ticket-description {
+    grid-column: 2;
+    grid-row: 1 / 3;
+}
+.tasks-list .ticket-card:not(.ticket-create) .tm-tag-list {
     grid-column: 3;
+    grid-row: 1 / 3;
 }
 .tasks-list .ticket-card:not(.ticket-create) .ticket-card-footer {
     grid-column: 4;
+    grid-row: 1 / 3;
 }
 .tasks-list .ticket-card:not(.ticket-create) .ticket-move {
     grid-column: 5;
+    grid-row: 1 / 3;
 }
 .ticket-detail-panel {
     max-width: 850px;
@@ -292,24 +315,196 @@
     text-decoration: underline;
 }
 
-/* Both routes use the layout breadcrumb as their visible page title. */
-.tasks-page-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-}
 .ticket-space-label {
-    flex: 0 1 100%;
     min-width: 0;
     font-size: 11px;
     line-height: 1.5;
-    color: var(--ant-color-text-secondary, #777);
+    color: var(--tm-muted);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+.tasks-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.tasks-viewbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.tasks-result-count {
+    color: var(--tm-muted);
+    font-size: 12px;
+}
+.tasks-toolbar {
+    border-top: 1px solid var(--border-color);
+    padding-top: 12px;
+    gap: 8px;
+}
+.tasks-toolbar .ant-select {
+    min-width: 124px;
+    max-width: 200px;
+}
+.tasks-toolbar > .ant-input-affix-wrapper {
+    width: min(220px, 100%);
+}
+.tasks-toolbar-end {
+    gap: 8px;
+}
+.kanban-count {
+    font-size: 11px;
+    font-weight: 600;
+    color: #52617a;
+    background: #e2e7ef;
+    border-radius: 5px;
+    padding: 1px 6px;
+}
+.kanban-empty {
+    border: 1px dashed #d5dce8;
+    border-radius: 7px;
+    padding: 20px 7px;
+    color: var(--tm-muted);
+}
+.ticket-card:hover {
+    border-color: #c5d1e5;
+    box-shadow: 0 2px 5px #172b4d12;
+}
+.ticket-card-meta {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 7px;
+}
+.ticket-card-top a {
+    flex-shrink: 0;
+    border-radius: 4px;
+}
+.ticket-card-top a:hover {
+    color: var(--tm-brand);
+    background: var(--tm-accent);
+}
+.ticket-card-footer {
+    border-top: 1px solid #edf0f5;
+    padding-top: 8px;
+    justify-content: space-between;
+    gap: 6px;
+}
+.ticket-metadata {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+}
+.ticket-muted,
+.ticket-priority {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: #64748b;
+    font-size: 11px;
+    white-space: nowrap;
+}
+.ticket-priority {
+    text-transform: capitalize;
+}
+.ticket-priority[data-priority="urgent"],
+.ticket-due.overdue {
+    color: #b93838;
+}
+.ticket-priority[data-priority="high"] {
+    color: #9a5b12;
+}
+.ticket-priority[data-priority="normal"] {
+    color: #3457ba;
+}
+.ticket-move .ant-select {
+    font-size: 12px;
+}
+.ticket-card .ant-tag {
+    font-size: 11px;
+    margin: 0;
+    background: #eff3fa;
+    border-color: #e4eaf3;
+    color: #435b80;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.assignee-option[aria-pressed="true"] {
+    background: #edf2ff;
+    color: #3457ba;
+}
+.assignee-trigger.ant-btn:not(:disabled) {
+    color: var(--tm-muted);
+}
+.tasks-list {
+    max-width: none;
+}
+@media (max-width: 1150px) {
+    .tasks-list .ticket-card:not(.ticket-create) {
+        display: flex;
+    }
+}
+@media (max-width: 767px) {
+    .tasks-page {
+        padding: 16px 12px;
+        gap: 13px;
+    }
+    .tasks-viewbar {
+        gap: 8px;
+    }
+    .tasks-toolbar-end {
+        margin-left: auto;
+    }
+    .tasks-toolbar > .ant-input-affix-wrapper {
+        width: 100%;
+    }
+    .tasks-toolbar .ant-select {
+        flex: 1;
+        min-width: 115px;
+    }
+    .kanban-board {
+        grid-template-columns: repeat(5, 244px);
+    }
+}
+
+.tasks-list-heading {
+    display: grid;
+    grid-template-columns:
+        minmax(130px, 1.3fr) minmax(100px, 1.1fr) minmax(120px, 1fr) minmax(150px, 1.2fr)
+        132px;
+    gap: 12px;
+    padding: 5px 12px;
+    color: var(--tm-muted);
+    font-size: 12px;
+    font-weight: 600;
+}
+.tasks-list .ticket-card-footer {
+    border: 0;
+    padding: 0;
+}
+@media (max-width: 1150px) {
+    .tasks-list-heading {
+        display: none;
+    }
+}
+@media (max-width: 767px) {
+    .tasks-toolbar {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .tasks-toolbar > .ant-input-affix-wrapper {
+        grid-column: 1 / -1;
+    }
+    .tasks-toolbar .ant-select {
+        width: 100%;
+        min-width: 0;
+        max-width: none;
+    }
+    .tasks-toolbar > .ant-btn {
+        justify-self: start;
+    }
 }
