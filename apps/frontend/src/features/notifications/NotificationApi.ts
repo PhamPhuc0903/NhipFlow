@@ -49,13 +49,21 @@ function patch(path: string, body: Record<string, string>) {
 
 export async function changeNotification(id: string, action: NotificationAction) {
     await patch(encodeURIComponent(id), { action });
+    window.dispatchEvent(new Event("tm-notifications-changed"));
 }
 
 export async function clearAll(): Promise<{ batchId: string | null }> {
     const response = await patch("clear-all", {});
+    window.dispatchEvent(new Event("tm-notifications-changed"));
     return response.json();
 }
 
 export async function undoClearAll(batchId: string) {
     await patch("undo-clear-all", { batchId });
+    window.dispatchEvent(new Event("tm-notifications-changed"));
+}
+
+export async function unreadCount(signal?: AbortSignal): Promise<number> {
+    const r = await request("/unread-count", { signal });
+    return (await r.json()).count;
 }

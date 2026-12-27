@@ -12,9 +12,10 @@ import {
     newToken,
     protectAuthMutation,
     setSession,
+    sessionLifetime,
     tokenHash,
 } from "./AuthSecurity";
-import { sendResetMail } from "./ResetMail";
+import { sendPasswordChangedMail, sendResetMail } from "./ResetMail";
 
 export const authRoutes = Router();
 authRoutes.use((_req, res, next) => {
@@ -43,7 +44,7 @@ async function account(
 ): Promise<AccountProfile> {
     const [rows] = await db.execute<RowDataPacket[]>(
         `SELECT id, email, username, full_name, DATE_FORMAT(dob, '%Y-%m-%d') dob, nation,
-           avatar_url, email_verified, password_hash IS NOT NULL has_password
+                avatar_url, email_verified, password_hash IS NOT NULL has_password
          FROM users WHERE id = ? AND deleted_at IS NULL AND is_active = 1`,
         [id],
     );
@@ -62,16 +63,22 @@ async function account(
     };
 }
 
-async function issueSession(db: PoolConnection, id: string, req: Request) {
+export async function issueSession(
+    db: PoolConnection,
+    id: string,
+    req: Request,
+    rememberMe = true,
+) {
     const token = newToken();
     await db.execute(
         `INSERT INTO user_sessions (user_id, token_hash, user_agent, ip_address, expires_at)
-         VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP(3) + INTERVAL 7 DAY)`,
+         VALUES (?, ?, ?, ?, TIMESTAMPADD(SECOND, ?, CURRENT_TIMESTAMP(3)))`,
         [
             id,
             tokenHash(token),
             req.get("user-agent")?.slice(0, 512) ?? null,
             req.ip?.slice(0, 45) ?? null,
+            sessionLifetime(rememberMe),
         ],
     );
     return token;
@@ -86,7 +93,7 @@ function duplicate(error: unknown): never {
 
 async function lockUser(db: PoolConnection, id: string) {
     const [rows] = await db.execute<RowDataPacket[]>(
-        "SELECT password_hash FROM users WHERE id = ? AND is_active = 1 AND deleted_at IS NULL FOR UPDATE",
+        "SELECT password_hash, email FROM users WHERE id = ? AND is_active = 1 AND deleted_at IS NULL FOR UPDATE",
         [id],
     );
     return rows[0];
@@ -113,6 +120,10 @@ authRoutes.post("/register", protectAuthMutation, async (req, res) => {
     const address = email(body.email);
     const handle = username(body.username);
     const fullName = text(body.fullName, "full name", 255);
+    if (body.rememberMe !== undefined && typeof body.rememberMe !== "boolean")
+        throw new HttpError(400, "Remember me must be a boolean");
+    // Preserve the behavior of clients created before the checkbox was added.
+    const rememberMe = body.rememberMe !== false;
     const digest = await hashPassword(password(body.password));
     const result = await transaction(async (db) => {
         const [[row]] = await db.query<RowDataPacket[]>("SELECT UUID() id");
@@ -125,10 +136,10 @@ authRoutes.post("/register", protectAuthMutation, async (req, res) => {
             "INSERT INTO auth_identities (user_id, provider, provider_user_id) VALUES (?, 'local', ?)",
             [id, id],
         );
-        const session = await issueSession(db, id, req);
+        const session = await issueSession(db, id, req, rememberMe);
         return { profile: await account(id, db), session };
     }).catch(duplicate);
-    setSession(res, result.session);
+    setSession(res, result.session, rememberMe);
     res.status(201).json(result.profile);
 });
 
@@ -140,7 +151,7 @@ authRoutes.post("/login", protectAuthMutation, async (req, res) => {
     const secret = password(body.password, false);
     const [rows] = await pool.execute<RowDataPacket[]>(
         `SELECT id, password_hash FROM users WHERE ${identifier.includes("@") ? "email" : "username"} = ?
-          AND is_active = 1 AND deleted_at IS NULL LIMIT 1`,
+                                               AND is_active = 1 AND deleted_at IS NULL LIMIT 1`,
         [identifier],
     );
     const row = rows[0];
@@ -287,11 +298,27 @@ authRoutes.post("/change-password", protectAuthMutation, requireAuthSession, asy
         const row = await lockUser(db, id);
         if (!row || row.password_hash !== rows[0]?.password_hash)
             throw new HttpError(409, "Password changed. Sign in again.");
+        const [sessions] = await db.execute<RowDataPacket[]>(
+            `SELECT TIMESTAMPDIFF(SECOND, created_at, expires_at) AS lifetime
+             FROM user_sessions WHERE token_hash = ? AND user_id = ? AND revoked_at IS NULL
+                                  AND deleted_at IS NULL AND expires_at > CURRENT_TIMESTAMP(3) FOR UPDATE`,
+            [res.locals.sessionHash, id],
+        );
+        if (!sessions.length) throw new HttpError(401, "Invalid or expired session");
+        const rememberMe = Number(sessions[0].lifetime) > sessionLifetime(false);
         await db.execute("UPDATE users SET password_hash = ? WHERE id = ?", [digest, id]);
         await invalidateResets(db, id);
         await revokeSessions(db, id);
-        return issueSession(db, id, req);
+        return {
+            token: await issueSession(db, id, req, rememberMe),
+            rememberMe,
+            email: String(row.email),
+        };
     });
-    setSession(res, session);
+    setSession(res, session.token, session.rememberMe);
     res.status(204).end();
+    // A mail outage must never undo an already committed password change.
+    void sendPasswordChangedMail(session.email).catch(() =>
+        console.error("Password change email failed"),
+    );
 });

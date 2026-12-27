@@ -2,7 +2,12 @@ import { createHash, randomBytes } from "node:crypto";
 import type { Request, RequestHandler, Response } from "express";
 import { HttpError } from "../../http";
 
-export const sessionLifetime = 7 * 24 * 60 * 60;
+const rememberedSessionSeconds = 7 * 24 * 60 * 60;
+const browserSessionSeconds = 12 * 60 * 60;
+
+export function sessionLifetime(rememberMe: boolean) {
+    return rememberMe ? rememberedSessionSeconds : browserSessionSeconds;
+}
 export const tokenHash = (token: string) => createHash("sha256").update(token).digest("hex");
 export const newToken = () => randomBytes(32).toString("hex");
 
@@ -29,9 +34,12 @@ function cookieOptions() {
     };
 }
 
-export function setSession(res: Response, token: string) {
+export function setSession(res: Response, token: string, rememberMe = true) {
     res.clearCookie("tm_session", { ...cookieOptions(), path: "/api/notifications" });
-    res.cookie("tm_session", token, { ...cookieOptions(), maxAge: sessionLifetime * 1000 });
+    res.cookie("tm_session", token, {
+        ...cookieOptions(),
+        ...(rememberMe ? { maxAge: sessionLifetime(true) * 1000 } : {}),
+    });
 }
 
 export function clearSession(res: Response) {

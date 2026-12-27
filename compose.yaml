@@ -52,7 +52,12 @@ services:
         build: *backend-build
         image: ticket-management-migrate:local
         environment: *database-env
-        command: ["node", "scripts/SetupNotifications.mjs"]
+        command:
+            [
+                "sh",
+                "-c",
+                "node scripts/SetupNotifications.mjs && node scripts/SetupTicketDates.mjs && node scripts/SetupAgile.mjs",
+            ]
         depends_on:
             db:
                 condition: service_healthy
@@ -77,8 +82,11 @@ services:
             NODE_ENV: production
             PORT: "3000"
             APP_PUBLIC_URL: ${APP_PUBLIC_URL:-http://localhost:${APP_PORT:-5173}}
+            GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+            GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
             FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-}
             TRUST_PROXY: "1"
+            EMAIL_WORKER_ENABLED: ${EMAIL_WORKER_ENABLED:-true}
             SMTP_HOST: ${SMTP_HOST:-mail}
             SMTP_PORT: ${SMTP_PORT:-1025}
             SMTP_FROM: "${SMTP_FROM:-Ticket Management <no-reply@ticket-management.local>}"

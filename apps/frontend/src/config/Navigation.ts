@@ -1,8 +1,11 @@
 import { NotificationIcon, TaskIcon, SpaceIcon, ScheduleIcon } from "../assets";
 
 export const navigation = [
+    { label: "Overview", href: "/dashboard", icon: TaskIcon },
     { label: "Notifications", href: "/notifications", icon: NotificationIcon },
     { label: "Tasks", href: "/tasks", icon: TaskIcon },
     { label: "Spaces", href: "/spaces", icon: SpaceIcon },
+    { label: "Pages", href: "/pages", icon: SpaceIcon },
+    { label: "Recents", href: "/recents", icon: ScheduleIcon },
     { label: "Schedule", href: "/schedule", icon: ScheduleIcon },
 ];

@@ -6,12 +6,14 @@ export type Status = (typeof STATUSES)[number];
 
 export interface CreateTicketInput {
     workspaceId: string;
+    tags?: string[];
     title: string;
     description?: string | null;
     status?: Status;
     assignees?: string[];
     estimate?: number | null; // hours
     priority?: Priority;
+    startDate?: string | null; // YYYY-MM-DD, planned start
     endDate?: string | null; // YYYY-MM-DD, day of deadline
 }
 
@@ -21,13 +23,110 @@ export interface Ticket extends CreateTicketInput {
     priority: Priority;
     assignees: string[];
     createdBy: string;
+    createdAt: string; // MySQL local datetime
+    canEdit: boolean;
+    canDelete: boolean;
+    visibility: "private" | "shared";
+    tags: string[];
+    canMove: boolean;
+    canComment: boolean;
+    workspaceName: string;
+    assigneeMembers: WorkspaceMember[];
     deadline: string | null; // MySQL DATETIME in the database's local time
+    sprintId: string | null;
+    sprintName: string | null;
+    checklistTotal: number;
+    checklistDone: number;
+    loggedMinutes: number;
+    blocked: boolean;
 }
 
 export interface ScheduleItem {
+    event?: PersonalEvent;
     id: string;
     title: string;
     start: string;
     end: string; // exclusive
-    extendedProps: { status: Status; priority: Priority };
+    extendedProps: {
+        status: Status;
+        priority: Priority;
+        workspaceName: string;
+        startDate: string | null;
+        dueDate: string | null;
+        estimate: number | null;
+    };
+}
+
+export type WorkspaceRole = "owner" | "admin" | "member" | "viewer";
+
+export interface TaskWorkspace {
+    id: string;
+    name: string;
+    role: WorkspaceRole;
+}
+
+export interface WorkspaceMember {
+    id: string;
+    fullName: string;
+    avatarUrl: string | null;
+}
+
+export interface UpdateTicketInput {
+    tags?: string[];
+    title?: string;
+    description?: string | null;
+    status?: Status;
+    priority?: Priority;
+    assignees?: string[];
+    estimate?: number | null;
+    startDate?: string | null;
+    endDate?: string | null;
+}
+
+export interface TicketComment {
+    id: string;
+    authorId: string;
+    authorName: string;
+    authorAvatarUrl: string | null;
+    parentId: string | null;
+    body: string;
+    createdAt: string;
+}
+
+export interface TicketStatusActivity {
+    id: string;
+    actorName: string;
+    status: Status;
+    createdAt: string;
+}
+
+export interface TicketThread {
+    comments: TicketComment[];
+    activities: TicketStatusActivity[];
+}
+
+export interface ManagedMember extends WorkspaceMember {
+    username: string;
+    role: WorkspaceRole;
+}
+export type SharePermission = "view" | "comment" | "edit";
+export interface ResourceShare {
+    id: string;
+    userId: string;
+    name: string;
+    permission: SharePermission;
+}
+
+export interface PersonalEventInput {
+    title: string;
+    description: string;
+    location: string;
+    startDate: string;
+    endDate: string;
+    allDay: boolean;
+    startTime: string;
+    endTime: string;
+}
+export interface PersonalEvent extends PersonalEventInput {
+    id: string;
 }

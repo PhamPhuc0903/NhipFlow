@@ -5,6 +5,7 @@ import dayjs, { type Dayjs } from "dayjs";
 import type { ProfileUpdate } from "@ticket/shared";
 import { useAuth } from "./AuthContext";
 import { authApi, AuthError, errorMessage } from "./AuthApi";
+import { ProfileStats } from "./ProfileStats";
 import "./Auth.css";
 
 type ProfileForm = Omit<ProfileUpdate, "dob"> & { dob: Dayjs | null };
@@ -110,6 +111,7 @@ export default function ProfilePage() {
                     </Button>
                 </Form>
             </Card>
+            <ProfileStats />
             <Card title="Change password">
                 {passwordNotice && (
                     <Alert

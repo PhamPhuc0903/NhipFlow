@@ -1,52 +1,98 @@
 import { lazy, Suspense } from "react";
-import { Button, Empty, Result, Spin } from "antd";
-import { Link, Navigate, Route, Routes } from "react-router-dom";
+import { Button, Result, Spin } from "antd";
+import { Navigate, Route, Routes } from "react-router-dom";
 import "./App.css";
+import "./features/resources/Seminar.css";
 import { AuthProvider } from "./features/auth/AuthProvider";
 import { AuthLayout, GuestOnly, RequireAuth } from "./features/auth/AuthLayout";
-import {
-    LoginPage,
-    RegisterPage,
-    ForgotPasswordPage,
-    ResetPasswordPage,
-} from "./features/auth/AuthPages";
+import { ForgotPasswordPage, ResetPasswordPage } from "./features/auth/AuthPages";
+import { LoginPage } from "./features/auth/LoginPage";
+import { RegisterPage } from "./features/auth/RegisterPage";
 import ProfilePage from "./features/auth/ProfilePage";
 import { MainLayout } from "./layouts/MainLayout/MainLayout";
 
+const AgilePlanPage = lazy(() => import("./features/agile/AgilePlanPage"));
+const DashboardPage = lazy(() => import("./features/dashboard/DashboardPage"));
 const NotificationsPage = lazy(() => import("./features/notifications/NotificationsPage"));
+const TasksPage = lazy(() => import("./features/tasks/TasksPage"));
+const TicketDetailPage = lazy(() => import("./features/tickets/TicketDetailPage"));
 const SchedulePage = lazy(() => import("./features/schedule/SchedulePage"));
 
-function ComingSoon({ name }: { name: string }) {
-    return (
-        <div className="page-empty">
-            <h1>{name}</h1>
-            <Empty description="Tính năng này đang được phát triển." />
-            <Link to="/schedule">Quay lại lịch</Link>
-        </div>
-    );
-}
+const PagesPage = lazy(() => import("./features/pages/PagesPage"));
+const PageDetail = lazy(() => import("./features/pages/PageDetail"));
+const RecentsPage = lazy(() => import("./features/recents/RecentsPage"));
+
+const SpacesPage = lazy(() => import("./features/spaces/SpacesPage"));
 
 function App() {
     return (
         <AuthProvider>
             <Routes>
+                <Route element={<GuestOnly />}>
+                    <Route path="/login" element={<LoginPage />} />
+                    <Route path="/register" element={<RegisterPage />} />
+                </Route>
                 <Route element={<AuthLayout />}>
-                    <Route element={<GuestOnly />}>
-                        <Route path="/login" element={<LoginPage />} />
-                        <Route path="/register" element={<RegisterPage />} />
-                    </Route>
                     <Route path="/forgot-password" element={<ForgotPasswordPage />} />
                     <Route path="/reset-password" element={<ResetPasswordPage />} />
                 </Route>
                 <Route element={<RequireAuth />}>
                     <Route element={<MainLayout />}>
+                        <Route
+                            path="/pages"
+                            element={
+                                <Suspense fallback={<Spin />}>
+                                    <PagesPage key="all" />
+                                </Suspense>
+                            }
+                        />
+                        <Route
+                            path="/pages/:id"
+                            element={
+                                <Suspense fallback={<Spin />}>
+                                    <PageDetail />
+                                </Suspense>
+                            }
+                        />
+                        <Route
+                            path="/spaces/:spaceId/pages"
+                            element={
+                                <Suspense fallback={<Spin />}>
+                                    <PagesPage />
+                                </Suspense>
+                            }
+                        />
+                        <Route
+                            path="/recents"
+                            element={
+                                <Suspense fallback={<Spin />}>
+                                    <RecentsPage />
+                                </Suspense>
+                            }
+                        />
                         <Route path="/profile" element={<ProfilePage />} />
-                        <Route path="/" element={<Navigate to="/schedule" replace />} />
+                        <Route path="/" element={<Navigate to="/dashboard" replace />} />
+                        <Route
+                            path="/dashboard"
+                            element={
+                                <Suspense fallback={<Spin className="page-empty" />}>
+                                    <DashboardPage />
+                                </Suspense>
+                            }
+                        />
                         <Route
                             path="/schedule"
                             element={
                                 <Suspense fallback={<Spin className="page-empty" />}>
                                     <SchedulePage />
+                                </Suspense>
+                            }
+                        />
+                        <Route
+                            path="/schedule/tickets/:id"
+                            element={
+                                <Suspense fallback={<Spin className="page-empty" />}>
+                                    <TicketDetailPage />
                                 </Suspense>
                             }
                         />
@@ -58,8 +104,54 @@ function App() {
                                 </Suspense>
                             }
                         />
-                        <Route path="/tasks" element={<ComingSoon name="Tasks" />} />
-                        <Route path="/spaces" element={<ComingSoon name="Spaces" />} />
+                        <Route
+                            path="/tasks"
+                            element={
+                                <Suspense fallback={<Spin className="page-empty" />}>
+                                    <TasksPage />
+                                </Suspense>
+                            }
+                        />
+                        <Route
+                            path="/tasks/tickets/:id"
+                            element={
+                                <Suspense fallback={<Spin className="page-empty" />}>
+                                    <TicketDetailPage />
+                                </Suspense>
+                            }
+                        />
+                        <Route
+                            path="/spaces"
+                            element={
+                                <Suspense fallback={<Spin className="page-empty" />}>
+                                    <SpacesPage />
+                                </Suspense>
+                            }
+                        />
+                        <Route
+                            path="/spaces/:spaceId"
+                            element={
+                                <Suspense fallback={<Spin className="page-empty" />}>
+                                    <TasksPage />
+                                </Suspense>
+                            }
+                        />
+                        <Route
+                            path="/spaces/:spaceId/plan"
+                            element={
+                                <Suspense fallback={<Spin className="page-empty" />}>
+                                    <AgilePlanPage />
+                                </Suspense>
+                            }
+                        />
+                        <Route
+                            path="/spaces/:spaceId/tickets/:id"
+                            element={
+                                <Suspense fallback={<Spin className="page-empty" />}>
+                                    <TicketDetailPage />
+                                </Suspense>
+                            }
+                        />
                         <Route
                             path="*"
                             element={

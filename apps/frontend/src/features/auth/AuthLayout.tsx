@@ -49,5 +49,5 @@ export function GuestOnly() {
                 <Spin />
             </div>
         );
-    return account ? <Navigate to="/schedule" replace /> : <Outlet />;
+    return account ? <Navigate to="/dashboard" replace /> : <Outlet />;
 }

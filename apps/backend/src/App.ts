@@ -1,10 +1,22 @@
 import cors from "cors";
 import express, { type ErrorRequestHandler } from "express";
 import pool from "../../../lib/database.js";
-import { HttpError, requireNotificationSession, requireSession } from "./http";
+import {
+    HttpError,
+    requireNotificationSession,
+    requireSession,
+    requireTicketSession,
+} from "./http";
+import { accountStatsRoutes } from "./modules/auth/AccountStatsRoutes";
 import { authRoutes } from "./modules/auth/AuthRoutes";
+import { agileRoutes } from "./modules/agile/AgileRoutes";
+import { googleRoutes } from "./modules/google/GoogleRoutes";
 import { notificationRoutes } from "./modules/notifications/NotificationRoutes";
+import { eventRoutes } from "./modules/schedule/EventRoutes";
 import { scheduleRoutes } from "./modules/schedule/ScheduleRoutes";
+import { workspaceRoutes } from "./modules/tickets/WorkspaceRoutes";
+import { pageRoutes } from "./modules/pages/PageRoutes";
+import { shareRoutes } from "./modules/resources/ShareRoutes";
 import { ticketRoutes } from "./modules/tickets/TicketRoutes";
 
 export const app = express();
@@ -27,6 +39,12 @@ app.get("/api/ready", async (_req, res) => {
             sql: "SELECT notification_id FROM notification_inbox LIMIT 0",
             timeout: 3000,
         });
+        await pool.query({ sql: "SELECT start_date FROM tickets LIMIT 0", timeout: 3000 });
+        await pool.query({ sql: "SELECT id FROM agile_sprints LIMIT 0", timeout: 3000 });
+        await pool.query({
+            sql: "SELECT ticket_id FROM agile_dependencies LIMIT 0",
+            timeout: 3000,
+        });
         res.json({ status: "ready" });
     } catch {
         res.status(503).json({ status: "unavailable" });
@@ -34,7 +52,14 @@ app.get("/api/ready", async (_req, res) => {
 });
 
 app.use("/api/auth", authRoutes);
-app.use("/api/tickets", requireSession, ticketRoutes);
+app.use("/api/google", googleRoutes);
+app.use("/api/account-stats", requireTicketSession, accountStatsRoutes);
+app.use("/api/agile", requireTicketSession, agileRoutes);
+app.use("/api/tickets", requireTicketSession, ticketRoutes);
+app.use("/api/workspaces", requireTicketSession, workspaceRoutes);
+app.use("/api/pages", requireTicketSession, pageRoutes);
+app.use("/api/resources", requireTicketSession, shareRoutes);
+app.use("/api/events", requireTicketSession, eventRoutes);
 app.use("/api/schedule", requireSession, scheduleRoutes);
 app.use("/api/notifications", requireNotificationSession, notificationRoutes);
 app.use("/api", (_req, res) => {

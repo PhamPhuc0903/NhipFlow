@@ -3,6 +3,8 @@ export type NotificationFolder = (typeof NOTIFICATION_FOLDERS)[number];
 
 export interface NotificationItem {
     id: string;
+    ticketId?: string | null;
+    pageId?: string | null;
     title: string;
     message: string;
     createdAt: string;

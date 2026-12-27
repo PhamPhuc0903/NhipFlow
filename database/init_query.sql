@@ -11,284 +11,285 @@ SET NAMES utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 -- 1. USERS & AUTHENTICATION
 -- =====================================================================
 CREATE TABLE users (
-    id              CHAR(36)     NOT NULL DEFAULT (UUID()),
-    email           VARCHAR(255) NOT NULL,
-    username        VARCHAR(32)  NOT NULL,                  -- "account name" used for sharing
-    full_name       VARCHAR(255) NOT NULL,
-    dob             DATE NULL,
-    nation          VARCHAR(100) NULL,
-    avatar_url      TEXT NULL,
-    password_hash   VARCHAR(255) NULL,                      -- NULL for Google-only accounts
-    email_verified  TINYINT(1)   NOT NULL DEFAULT 0,
-    is_active       TINYINT(1)   NOT NULL DEFAULT 1,
-    created_at      DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    updated_at      DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
-    deleted_at      DATETIME(3)  NULL,
-    deleted_key     DATETIME(3)  GENERATED ALWAYS AS (COALESCE(deleted_at, '1970-01-01 00:00:00')) VIRTUAL,
-    PRIMARY KEY (id),
-    UNIQUE KEY uq_users_email (email, deleted_key),
-    UNIQUE KEY uq_users_username (username, deleted_key),
-    CONSTRAINT users_username_format CHECK (username REGEXP '^[A-Za-z0-9_.-]{3,32}$')
+                       id              CHAR(36)     NOT NULL DEFAULT (UUID()),
+                       email           VARCHAR(255) NOT NULL,
+                       username        VARCHAR(32)  NOT NULL,                  -- "account name" used for sharing
+                       full_name       VARCHAR(255) NOT NULL,
+                       dob             DATE NULL,
+                       nation          VARCHAR(100) NULL,
+                       avatar_url      TEXT NULL,
+                       password_hash   VARCHAR(255) NULL,                      -- NULL for Google-only accounts
+                       email_verified  TINYINT(1)   NOT NULL DEFAULT 0,
+                       is_active       TINYINT(1)   NOT NULL DEFAULT 1,
+                       created_at      DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+                       updated_at      DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+                       deleted_at      DATETIME(3)  NULL,
+                       deleted_key     DATETIME(3)  GENERATED ALWAYS AS (COALESCE(deleted_at, '1970-01-01 00:00:00')) VIRTUAL,
+                       PRIMARY KEY (id),
+                       UNIQUE KEY uq_users_email (email, deleted_key),
+                       UNIQUE KEY uq_users_username (username, deleted_key),
+                       CONSTRAINT users_username_format CHECK (username REGEXP '^[A-Za-z0-9_.-]{3,32}$')
     -- dob must be in the past: validate in the application (CURRENT_DATE is not allowed in CHECK).
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- One row per way a user can log in (local password and/or Google).
 CREATE TABLE auth_identities (
-    id                CHAR(36)     NOT NULL DEFAULT (UUID()),
-    user_id           CHAR(36)     NOT NULL,
-    provider          ENUM('local','google') NOT NULL,
-    provider_user_id  VARCHAR(255) NOT NULL,                -- Google "sub"; for local use the user id/email
-    created_at        DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    deleted_at        DATETIME(3)  NULL,
-    deleted_key       DATETIME(3)  GENERATED ALWAYS AS (COALESCE(deleted_at, '1970-01-01 00:00:00')) VIRTUAL,
-    PRIMARY KEY (id),
-    UNIQUE KEY uq_identity_provider_uid (provider, provider_user_id, deleted_key),
-    UNIQUE KEY uq_identity_user_provider (user_id, provider, deleted_key),
-    CONSTRAINT fk_identity_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+                                 id                CHAR(36)     NOT NULL DEFAULT (UUID()),
+                                 user_id           CHAR(36)     NOT NULL,
+                                 provider          ENUM('local','google') NOT NULL,
+                                 provider_user_id  VARCHAR(255) NOT NULL,                -- Google "sub"; for local use the user id/email
+                                 created_at        DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+                                 deleted_at        DATETIME(3)  NULL,
+                                 deleted_key       DATETIME(3)  GENERATED ALWAYS AS (COALESCE(deleted_at, '1970-01-01 00:00:00')) VIRTUAL,
+                                 PRIMARY KEY (id),
+                                 UNIQUE KEY uq_identity_provider_uid (provider, provider_user_id, deleted_key),
+                                 UNIQUE KEY uq_identity_user_provider (user_id, provider, deleted_key),
+                                 CONSTRAINT fk_identity_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE user_sessions (
-    id          CHAR(36)     NOT NULL DEFAULT (UUID()),
-    user_id     CHAR(36)     NOT NULL,
-    token_hash  VARCHAR(128) NOT NULL,
-    user_agent  VARCHAR(512) NULL,
-    ip_address  VARCHAR(45)  NULL,
-    created_at  DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    expires_at  DATETIME(3)  NOT NULL,
-    revoked_at  DATETIME(3)  NULL,
-    deleted_at  DATETIME(3)  NULL,
-    deleted_key DATETIME(3)  GENERATED ALWAYS AS (COALESCE(deleted_at, '1970-01-01 00:00:00')) VIRTUAL,
-    PRIMARY KEY (id),
-    UNIQUE KEY uq_sessions_token (token_hash, deleted_key),
-    KEY idx_sessions_user (user_id),
-    CONSTRAINT fk_sessions_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+                               id          CHAR(36)     NOT NULL DEFAULT (UUID()),
+                               user_id     CHAR(36)     NOT NULL,
+                               token_hash  VARCHAR(128) NOT NULL,
+                               user_agent  VARCHAR(512) NULL,
+                               ip_address  VARCHAR(45)  NULL,
+                               created_at  DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+                               expires_at  DATETIME(3)  NOT NULL,
+                               revoked_at  DATETIME(3)  NULL,
+                               deleted_at  DATETIME(3)  NULL,
+                               deleted_key DATETIME(3)  GENERATED ALWAYS AS (COALESCE(deleted_at, '1970-01-01 00:00:00')) VIRTUAL,
+                               PRIMARY KEY (id),
+                               UNIQUE KEY uq_sessions_token (token_hash, deleted_key),
+                               KEY idx_sessions_user (user_id),
+                               CONSTRAINT fk_sessions_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE auth_tokens (
-    id          CHAR(36)     NOT NULL DEFAULT (UUID()),
-    user_id     CHAR(36)     NOT NULL,
-    purpose     ENUM('email_verification','password_reset') NOT NULL,
-    token_hash  VARCHAR(128) NOT NULL,
-    expires_at  DATETIME(3)  NOT NULL,
-    used_at     DATETIME(3)  NULL,
-    created_at  DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    deleted_at  DATETIME(3)  NULL,
-    deleted_key DATETIME(3)  GENERATED ALWAYS AS (COALESCE(deleted_at, '1970-01-01 00:00:00')) VIRTUAL,
-    PRIMARY KEY (id),
-    UNIQUE KEY uq_auth_tokens_hash (token_hash, deleted_key),
-    KEY idx_auth_tokens_user (user_id),
-    CONSTRAINT fk_auth_tokens_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+                             id          CHAR(36)     NOT NULL DEFAULT (UUID()),
+                             user_id     CHAR(36)     NOT NULL,
+                             purpose     ENUM('email_verification','password_reset') NOT NULL,
+                             token_hash  VARCHAR(128) NOT NULL,
+                             expires_at  DATETIME(3)  NOT NULL,
+                             used_at     DATETIME(3)  NULL,
+                             created_at  DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+                             deleted_at  DATETIME(3)  NULL,
+                             deleted_key DATETIME(3)  GENERATED ALWAYS AS (COALESCE(deleted_at, '1970-01-01 00:00:00')) VIRTUAL,
+                             PRIMARY KEY (id),
+                             UNIQUE KEY uq_auth_tokens_hash (token_hash, deleted_key),
+                             KEY idx_auth_tokens_user (user_id),
+                             CONSTRAINT fk_auth_tokens_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- =====================================================================
 -- 2. WORKSPACES (contain tasks/tickets and pages)
 -- =====================================================================
 CREATE TABLE workspaces (
-    id          CHAR(36)     NOT NULL DEFAULT (UUID()),
-    name        VARCHAR(255) NOT NULL,
-    icon        VARCHAR(100) NULL,
-    owner_id    CHAR(36)     NOT NULL,
-    created_at  DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    updated_at  DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
-    deleted_at  DATETIME(3)  NULL,
-    PRIMARY KEY (id),
-    KEY idx_ws_owner (owner_id),
-    CONSTRAINT fk_ws_owner FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE RESTRICT
+                            id          CHAR(36)     NOT NULL DEFAULT (UUID()),
+                            name        VARCHAR(255) NOT NULL,
+                            icon        VARCHAR(100) NULL,
+                            owner_id    CHAR(36)     NOT NULL,
+                            created_at  DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+                            updated_at  DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+                            deleted_at  DATETIME(3)  NULL,
+                            PRIMARY KEY (id),
+                            KEY idx_ws_owner (owner_id),
+                            CONSTRAINT fk_ws_owner FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE workspace_members (
-    workspace_id CHAR(36) NOT NULL,
-    user_id      CHAR(36) NOT NULL,
-    role         ENUM('owner','admin','member','viewer') NOT NULL DEFAULT 'member',
-    joined_at    DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    deleted_at   DATETIME(3) NULL,
-    PRIMARY KEY (workspace_id, user_id),
-    KEY idx_ws_members_user (user_id),
-    CONSTRAINT fk_wsm_ws   FOREIGN KEY (workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE,
-    CONSTRAINT fk_wsm_user FOREIGN KEY (user_id)      REFERENCES users(id)      ON DELETE CASCADE
+                                   workspace_id CHAR(36) NOT NULL,
+                                   user_id      CHAR(36) NOT NULL,
+                                   role         ENUM('owner','admin','member','viewer') NOT NULL DEFAULT 'member',
+                                   joined_at    DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+                                   deleted_at   DATETIME(3) NULL,
+                                   PRIMARY KEY (workspace_id, user_id),
+                                   KEY idx_ws_members_user (user_id),
+                                   CONSTRAINT fk_wsm_ws   FOREIGN KEY (workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE,
+                                   CONSTRAINT fk_wsm_user FOREIGN KEY (user_id)      REFERENCES users(id)      ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE tags (
-    id           CHAR(36)     NOT NULL DEFAULT (UUID()),
-    workspace_id CHAR(36)     NOT NULL,
-    name         VARCHAR(100) NOT NULL,
-    color        VARCHAR(20)  NULL,
-    deleted_at   DATETIME(3)  NULL,
-    deleted_key  DATETIME(3)  GENERATED ALWAYS AS (COALESCE(deleted_at, '1970-01-01 00:00:00')) VIRTUAL,
-    PRIMARY KEY (id),
-    UNIQUE KEY uq_tags_ws_name (workspace_id, name, deleted_key),
-    CONSTRAINT fk_tags_ws FOREIGN KEY (workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE
+                      id           CHAR(36)     NOT NULL DEFAULT (UUID()),
+                      workspace_id CHAR(36)     NOT NULL,
+                      name         VARCHAR(100) NOT NULL,
+                      color        VARCHAR(20)  NULL,
+                      deleted_at   DATETIME(3)  NULL,
+                      deleted_key  DATETIME(3)  GENERATED ALWAYS AS (COALESCE(deleted_at, '1970-01-01 00:00:00')) VIRTUAL,
+                      PRIMARY KEY (id),
+                      UNIQUE KEY uq_tags_ws_name (workspace_id, name, deleted_key),
+                      CONSTRAINT fk_tags_ws FOREIGN KEY (workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- =====================================================================
 -- 3. TICKETS ("Tasks" management page)
 -- =====================================================================
 CREATE TABLE tickets (
-    id               CHAR(36)     NOT NULL DEFAULT (UUID()),
-    workspace_id     CHAR(36)     NOT NULL,
-    title            VARCHAR(500) NOT NULL,
-    description      TEXT NULL,
-    status           ENUM('open','in_progress','review','done','completed') NOT NULL DEFAULT 'open',
-    priority         ENUM('low','medium','high','urgent') NOT NULL DEFAULT 'medium',
-    estimate_minutes INT UNSIGNED NULL,
-    deadline         DATETIME(3)  NULL,
-    visibility       ENUM('private','shared') NOT NULL DEFAULT 'private',
-    created_by       CHAR(36)     NOT NULL,
-    updated_by       CHAR(36)     NULL,        -- app sets this on every update (actor for notifications)
-    done_at          DATETIME(3)  NULL,        -- auto-set when status becomes done/completed
-    created_at       DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    updated_at       DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
-    deleted_at       DATETIME(3)  NULL,
-    PRIMARY KEY (id),
-    KEY idx_tickets_workspace (workspace_id, status),
-    KEY idx_tickets_deadline (deadline, done_at),
-    KEY idx_tickets_creator (created_by),
-    KEY idx_tickets_updater (updated_by),
-    CONSTRAINT fk_tickets_ws      FOREIGN KEY (workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE,
-    CONSTRAINT fk_tickets_creator FOREIGN KEY (created_by)   REFERENCES users(id)      ON DELETE RESTRICT,
-    CONSTRAINT fk_tickets_updater FOREIGN KEY (updated_by)   REFERENCES users(id)      ON DELETE SET NULL
+                         id               CHAR(36)     NOT NULL DEFAULT (UUID()),
+                         workspace_id     CHAR(36)     NOT NULL,
+                         title            VARCHAR(500) NOT NULL,
+                         description      TEXT NULL,
+                         status           ENUM('open','in_progress','review','done','completed') NOT NULL DEFAULT 'open',
+                         priority         ENUM('low','medium','high','urgent') NOT NULL DEFAULT 'medium',
+                         estimate_minutes INT UNSIGNED NULL,
+                         start_date       DATE         NULL,
+                         deadline         DATETIME(3)  NULL,
+                         visibility       ENUM('private','shared') NOT NULL DEFAULT 'private',
+                         created_by       CHAR(36)     NOT NULL,
+                         updated_by       CHAR(36)     NULL,        -- app sets this on every update (actor for notifications)
+                         done_at          DATETIME(3)  NULL,        -- auto-set when status becomes done/completed
+                         created_at       DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+                         updated_at       DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+                         deleted_at       DATETIME(3)  NULL,
+                         PRIMARY KEY (id),
+                         KEY idx_tickets_workspace (workspace_id, status),
+                         KEY idx_tickets_deadline (deadline, done_at),
+                         KEY idx_tickets_creator (created_by),
+                         KEY idx_tickets_updater (updated_by),
+                         CONSTRAINT fk_tickets_ws      FOREIGN KEY (workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE,
+                         CONSTRAINT fk_tickets_creator FOREIGN KEY (created_by)   REFERENCES users(id)      ON DELETE RESTRICT,
+                         CONSTRAINT fk_tickets_updater FOREIGN KEY (updated_by)   REFERENCES users(id)      ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE ticket_assignees (
-    ticket_id   CHAR(36) NOT NULL,
-    user_id     CHAR(36) NOT NULL,
-    assigned_by CHAR(36) NULL,
-    assigned_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    deleted_at  DATETIME(3) NULL,
-    PRIMARY KEY (ticket_id, user_id),
-    KEY idx_ticket_assignees_user (user_id),
-    KEY idx_ticket_assignees_by (assigned_by),
-    CONSTRAINT fk_ta_ticket FOREIGN KEY (ticket_id)   REFERENCES tickets(id) ON DELETE CASCADE,
-    CONSTRAINT fk_ta_user   FOREIGN KEY (user_id)     REFERENCES users(id)   ON DELETE CASCADE,
-    CONSTRAINT fk_ta_by     FOREIGN KEY (assigned_by) REFERENCES users(id)   ON DELETE SET NULL
+                                  ticket_id   CHAR(36) NOT NULL,
+                                  user_id     CHAR(36) NOT NULL,
+                                  assigned_by CHAR(36) NULL,
+                                  assigned_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+                                  deleted_at  DATETIME(3) NULL,
+                                  PRIMARY KEY (ticket_id, user_id),
+                                  KEY idx_ticket_assignees_user (user_id),
+                                  KEY idx_ticket_assignees_by (assigned_by),
+                                  CONSTRAINT fk_ta_ticket FOREIGN KEY (ticket_id)   REFERENCES tickets(id) ON DELETE CASCADE,
+                                  CONSTRAINT fk_ta_user   FOREIGN KEY (user_id)     REFERENCES users(id)   ON DELETE CASCADE,
+                                  CONSTRAINT fk_ta_by     FOREIGN KEY (assigned_by) REFERENCES users(id)   ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE ticket_tags (
-    ticket_id  CHAR(36) NOT NULL,
-    tag_id     CHAR(36) NOT NULL,
-    deleted_at DATETIME(3) NULL,
-    PRIMARY KEY (ticket_id, tag_id),
-    KEY idx_tt_tag (tag_id),
-    CONSTRAINT fk_tt_ticket FOREIGN KEY (ticket_id) REFERENCES tickets(id) ON DELETE CASCADE,
-    CONSTRAINT fk_tt_tag    FOREIGN KEY (tag_id)    REFERENCES tags(id)    ON DELETE CASCADE
+                             ticket_id  CHAR(36) NOT NULL,
+                             tag_id     CHAR(36) NOT NULL,
+                             deleted_at DATETIME(3) NULL,
+                             PRIMARY KEY (ticket_id, tag_id),
+                             KEY idx_tt_tag (tag_id),
+                             CONSTRAINT fk_tt_ticket FOREIGN KEY (ticket_id) REFERENCES tickets(id) ON DELETE CASCADE,
+                             CONSTRAINT fk_tt_tag    FOREIGN KEY (tag_id)    REFERENCES tags(id)    ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE ticket_comments (
-    id          CHAR(36) NOT NULL DEFAULT (UUID()),
-    ticket_id   CHAR(36) NOT NULL,
-    author_id   CHAR(36) NOT NULL,
-    parent_id   CHAR(36) NULL,                              -- threaded replies
-    body        TEXT NOT NULL,
-    created_at  DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    updated_at  DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
-    deleted_at  DATETIME(3) NULL,
-    PRIMARY KEY (id),
-    KEY idx_ticket_comments_ticket (ticket_id, created_at),
-    KEY idx_ticket_comments_author (author_id),
-    KEY idx_ticket_comments_parent (parent_id),
-    CONSTRAINT fk_tc_ticket FOREIGN KEY (ticket_id) REFERENCES tickets(id)         ON DELETE CASCADE,
-    CONSTRAINT fk_tc_author FOREIGN KEY (author_id) REFERENCES users(id)           ON DELETE CASCADE,
-    CONSTRAINT fk_tc_parent FOREIGN KEY (parent_id) REFERENCES ticket_comments(id) ON DELETE CASCADE
+                                 id          CHAR(36) NOT NULL DEFAULT (UUID()),
+                                 ticket_id   CHAR(36) NOT NULL,
+                                 author_id   CHAR(36) NOT NULL,
+                                 parent_id   CHAR(36) NULL,                              -- threaded replies
+                                 body        TEXT NOT NULL,
+                                 created_at  DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+                                 updated_at  DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+                                 deleted_at  DATETIME(3) NULL,
+                                 PRIMARY KEY (id),
+                                 KEY idx_ticket_comments_ticket (ticket_id, created_at),
+                                 KEY idx_ticket_comments_author (author_id),
+                                 KEY idx_ticket_comments_parent (parent_id),
+                                 CONSTRAINT fk_tc_ticket FOREIGN KEY (ticket_id) REFERENCES tickets(id)         ON DELETE CASCADE,
+                                 CONSTRAINT fk_tc_author FOREIGN KEY (author_id) REFERENCES users(id)           ON DELETE CASCADE,
+                                 CONSTRAINT fk_tc_parent FOREIGN KEY (parent_id) REFERENCES ticket_comments(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- Audit log of ticket changes
 CREATE TABLE ticket_activity (
-    id         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    ticket_id  CHAR(36)    NOT NULL,
-    actor_id   CHAR(36)    NULL,
-    action     VARCHAR(50) NOT NULL,                        -- created | updated | assigned | commented
-    changes    JSON        NOT NULL,                        -- {"status":{"from":"open","to":"review"}}
-    created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    deleted_at DATETIME(3) NULL,
-    PRIMARY KEY (id),
-    KEY idx_ticket_activity_ticket (ticket_id, created_at),
-    KEY idx_ticket_activity_actor (actor_id),
-    CONSTRAINT fk_tact_ticket FOREIGN KEY (ticket_id) REFERENCES tickets(id) ON DELETE CASCADE,
-    CONSTRAINT fk_tact_actor  FOREIGN KEY (actor_id)  REFERENCES users(id)   ON DELETE SET NULL
+                                 id         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+                                 ticket_id  CHAR(36)    NOT NULL,
+                                 actor_id   CHAR(36)    NULL,
+                                 action     VARCHAR(50) NOT NULL,                        -- created | updated | assigned | commented
+                                 changes    JSON        NOT NULL,                        -- {"status":{"from":"open","to":"review"}}
+                                 created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+                                 deleted_at DATETIME(3) NULL,
+                                 PRIMARY KEY (id),
+                                 KEY idx_ticket_activity_ticket (ticket_id, created_at),
+                                 KEY idx_ticket_activity_actor (actor_id),
+                                 CONSTRAINT fk_tact_ticket FOREIGN KEY (ticket_id) REFERENCES tickets(id) ON DELETE CASCADE,
+                                 CONSTRAINT fk_tact_actor  FOREIGN KEY (actor_id)  REFERENCES users(id)   ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- =====================================================================
 -- 4. PAGES (note pages) — block-based rich text
 -- =====================================================================
 CREATE TABLE pages (
-    id             CHAR(36)     NOT NULL DEFAULT (UUID()),
-    workspace_id   CHAR(36)     NOT NULL,
-    parent_page_id CHAR(36)     NULL,                       -- nested pages
-    title          VARCHAR(500) NOT NULL DEFAULT 'Untitled',
-    icon           VARCHAR(100) NULL,
-    cover_url      TEXT NULL,
-    visibility     ENUM('private','shared') NOT NULL DEFAULT 'private',
-    created_by     CHAR(36)     NOT NULL,
-    updated_by     CHAR(36)     NULL,
-    is_archived    TINYINT(1)   NOT NULL DEFAULT 0,         -- archived = hidden but kept; deleted_at = deleted
-    created_at     DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    updated_at     DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
-    deleted_at     DATETIME(3)  NULL,
-    PRIMARY KEY (id),
-    KEY idx_pages_workspace (workspace_id, is_archived),
-    KEY idx_pages_parent (parent_page_id),
-    KEY idx_pages_creator (created_by),
-    KEY idx_pages_updater (updated_by),
-    CONSTRAINT fk_pages_ws      FOREIGN KEY (workspace_id)   REFERENCES workspaces(id) ON DELETE CASCADE,
-    CONSTRAINT fk_pages_parent  FOREIGN KEY (parent_page_id) REFERENCES pages(id)      ON DELETE CASCADE,
-    CONSTRAINT fk_pages_creator FOREIGN KEY (created_by)     REFERENCES users(id)      ON DELETE RESTRICT,
-    CONSTRAINT fk_pages_updater FOREIGN KEY (updated_by)     REFERENCES users(id)      ON DELETE SET NULL
+                       id             CHAR(36)     NOT NULL DEFAULT (UUID()),
+                       workspace_id   CHAR(36)     NOT NULL,
+                       parent_page_id CHAR(36)     NULL,                       -- nested pages
+                       title          VARCHAR(500) NOT NULL DEFAULT 'Untitled',
+                       icon           VARCHAR(100) NULL,
+                       cover_url      TEXT NULL,
+                       visibility     ENUM('private','shared') NOT NULL DEFAULT 'private',
+                       created_by     CHAR(36)     NOT NULL,
+                       updated_by     CHAR(36)     NULL,
+                       is_archived    TINYINT(1)   NOT NULL DEFAULT 0,         -- archived = hidden but kept; deleted_at = deleted
+                       created_at     DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+                       updated_at     DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+                       deleted_at     DATETIME(3)  NULL,
+                       PRIMARY KEY (id),
+                       KEY idx_pages_workspace (workspace_id, is_archived),
+                       KEY idx_pages_parent (parent_page_id),
+                       KEY idx_pages_creator (created_by),
+                       KEY idx_pages_updater (updated_by),
+                       CONSTRAINT fk_pages_ws      FOREIGN KEY (workspace_id)   REFERENCES workspaces(id) ON DELETE CASCADE,
+                       CONSTRAINT fk_pages_parent  FOREIGN KEY (parent_page_id) REFERENCES pages(id)      ON DELETE CASCADE,
+                       CONSTRAINT fk_pages_creator FOREIGN KEY (created_by)     REFERENCES users(id)      ON DELETE RESTRICT,
+                       CONSTRAINT fk_pages_updater FOREIGN KEY (updated_by)     REFERENCES users(id)      ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE page_tags (
-    page_id    CHAR(36) NOT NULL,
-    tag_id     CHAR(36) NOT NULL,
-    deleted_at DATETIME(3) NULL,
-    PRIMARY KEY (page_id, tag_id),
-    KEY idx_pt_tag (tag_id),
-    CONSTRAINT fk_pt_page FOREIGN KEY (page_id) REFERENCES pages(id) ON DELETE CASCADE,
-    CONSTRAINT fk_pt_tag  FOREIGN KEY (tag_id)  REFERENCES tags(id)  ON DELETE CASCADE
+                           page_id    CHAR(36) NOT NULL,
+                           tag_id     CHAR(36) NOT NULL,
+                           deleted_at DATETIME(3) NULL,
+                           PRIMARY KEY (page_id, tag_id),
+                           KEY idx_pt_tag (tag_id),
+                           CONSTRAINT fk_pt_page FOREIGN KEY (page_id) REFERENCES pages(id) ON DELETE CASCADE,
+                           CONSTRAINT fk_pt_tag  FOREIGN KEY (tag_id)  REFERENCES tags(id)  ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- A page is an ordered tree of blocks (paragraph, heading, bullet item, ...).
 CREATE TABLE page_blocks (
-    id              CHAR(36) NOT NULL DEFAULT (UUID()),
-    page_id         CHAR(36) NOT NULL,
-    parent_block_id CHAR(36) NULL,
-    position        INT NOT NULL,                           -- order among siblings
-    type            ENUM('paragraph','heading_1','heading_2','heading_3',
+                             id              CHAR(36) NOT NULL DEFAULT (UUID()),
+                             page_id         CHAR(36) NOT NULL,
+                             parent_block_id CHAR(36) NULL,
+                             position        INT NOT NULL,                           -- order among siblings
+                             type            ENUM('paragraph','heading_1','heading_2','heading_3',
                          'bulleted_list_item','numbered_list_item','to_do','quote','divider','code')
                     NOT NULL DEFAULT 'paragraph',
-    indent_level    TINYINT UNSIGNED NOT NULL DEFAULT 0,    -- nested bullets
-    text_align      ENUM('left','center','right','justify') NOT NULL DEFAULT 'left',
-    is_checked      TINYINT(1) NULL,                        -- for to_do blocks
-    created_at      DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    updated_at      DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
-    deleted_at      DATETIME(3) NULL,
-    PRIMARY KEY (id),
-    KEY idx_page_blocks_page (page_id, parent_block_id, position),
-    KEY idx_page_blocks_parent (parent_block_id),
-    CONSTRAINT chk_block_indent CHECK (indent_level BETWEEN 0 AND 8),
-    CONSTRAINT fk_blocks_page   FOREIGN KEY (page_id)         REFERENCES pages(id)       ON DELETE CASCADE,
-    CONSTRAINT fk_blocks_parent FOREIGN KEY (parent_block_id) REFERENCES page_blocks(id) ON DELETE CASCADE
+                             indent_level    TINYINT UNSIGNED NOT NULL DEFAULT 0,    -- nested bullets
+                             text_align      ENUM('left','center','right','justify') NOT NULL DEFAULT 'left',
+                             is_checked      TINYINT(1) NULL,                        -- for to_do blocks
+                             created_at      DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+                             updated_at      DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+                             deleted_at      DATETIME(3) NULL,
+                             PRIMARY KEY (id),
+                             KEY idx_page_blocks_page (page_id, parent_block_id, position),
+                             KEY idx_page_blocks_parent (parent_block_id),
+                             CONSTRAINT chk_block_indent CHECK (indent_level BETWEEN 0 AND 8),
+                             CONSTRAINT fk_blocks_page   FOREIGN KEY (page_id)         REFERENCES pages(id)       ON DELETE CASCADE,
+                             CONSTRAINT fk_blocks_parent FOREIGN KEY (parent_block_id) REFERENCES page_blocks(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- Formatted runs of text inside a block: font, size, color, style, decoration, highlight.
 CREATE TABLE block_text_spans (
-    id              CHAR(36) NOT NULL DEFAULT (UUID()),
-    block_id        CHAR(36) NOT NULL,
-    position        INT NOT NULL,                           -- order within the block
-    content         MEDIUMTEXT NOT NULL,
-    font_family     VARCHAR(100) NULL,                      -- e.g. 'Inter', 'Georgia'
-    font_size       DECIMAL(5,1) NULL,
-    color           CHAR(7) NULL,                           -- '#RRGGBB'
-    highlight_color CHAR(7) NULL,
-    bold            TINYINT(1) NOT NULL DEFAULT 0,          -- style
-    italic          TINYINT(1) NOT NULL DEFAULT 0,          -- style
-    underline       TINYINT(1) NOT NULL DEFAULT 0,          -- decoration
-    strikethrough   TINYINT(1) NOT NULL DEFAULT 0,          -- decoration
-    link_url        TEXT NULL,
-    deleted_at      DATETIME(3) NULL,
-    deleted_key     DATETIME(3) GENERATED ALWAYS AS (COALESCE(deleted_at, '1970-01-01 00:00:00')) VIRTUAL,
-    PRIMARY KEY (id),
-    UNIQUE KEY uq_span_block_pos (block_id, position, deleted_key),
-    CONSTRAINT chk_span_size  CHECK (font_size IS NULL OR font_size BETWEEN 6 AND 200),
-    CONSTRAINT chk_span_color CHECK (color IS NULL OR color REGEXP '^#[0-9A-Fa-f]{6}$'),
+                                  id              CHAR(36) NOT NULL DEFAULT (UUID()),
+                                  block_id        CHAR(36) NOT NULL,
+                                  position        INT NOT NULL,                           -- order within the block
+                                  content         MEDIUMTEXT NOT NULL,
+                                  font_family     VARCHAR(100) NULL,                      -- e.g. 'Inter', 'Georgia'
+                                  font_size       DECIMAL(5,1) NULL,
+                                  color           CHAR(7) NULL,                           -- '#RRGGBB'
+                                  highlight_color CHAR(7) NULL,
+                                  bold            TINYINT(1) NOT NULL DEFAULT 0,          -- style
+                                  italic          TINYINT(1) NOT NULL DEFAULT 0,          -- style
+                                  underline       TINYINT(1) NOT NULL DEFAULT 0,          -- decoration
+                                  strikethrough   TINYINT(1) NOT NULL DEFAULT 0,          -- decoration
+                                  link_url        TEXT NULL,
+                                  deleted_at      DATETIME(3) NULL,
+                                  deleted_key     DATETIME(3) GENERATED ALWAYS AS (COALESCE(deleted_at, '1970-01-01 00:00:00')) VIRTUAL,
+                                  PRIMARY KEY (id),
+                                  UNIQUE KEY uq_span_block_pos (block_id, position, deleted_key),
+                                  CONSTRAINT chk_span_size  CHECK (font_size IS NULL OR font_size BETWEEN 6 AND 200),
+                                  CONSTRAINT chk_span_color CHECK (color IS NULL OR color REGEXP '^#[0-9A-Fa-f]{6}$'),
     CONSTRAINT chk_span_hl    CHECK (highlight_color IS NULL OR highlight_color REGEXP '^#[0-9A-Fa-f]{6}$'),
     CONSTRAINT fk_span_block FOREIGN KEY (block_id) REFERENCES page_blocks(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
@@ -298,21 +299,21 @@ CREATE TABLE block_text_spans (
 --   Redo: take the user's earliest undone row after the last live one, apply after_state, set is_undone = 0.
 --   A brand-new edit deletes that user's undone rows for the page (clears the redo stack).
 CREATE TABLE page_edit_history (
-    id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    page_id      CHAR(36)    NOT NULL,
-    user_id      CHAR(36)    NOT NULL,
-    block_id     CHAR(36)    NULL,                          -- no FK: block may be deleted by the edit
-    op_type      VARCHAR(30) NOT NULL,                      -- insert_block | delete_block | edit_text | format | reorder
-    before_state JSON NULL,
-    after_state  JSON NULL,
-    is_undone    TINYINT(1)  NOT NULL DEFAULT 0,
-    created_at   DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    deleted_at   DATETIME(3) NULL,
-    PRIMARY KEY (id),
-    KEY idx_page_history_stack (page_id, user_id, id),
-    KEY idx_peh_user (user_id),
-    CONSTRAINT fk_peh_page FOREIGN KEY (page_id) REFERENCES pages(id) ON DELETE CASCADE,
-    CONSTRAINT fk_peh_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+                                   id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+                                   page_id      CHAR(36)    NOT NULL,
+                                   user_id      CHAR(36)    NOT NULL,
+                                   block_id     CHAR(36)    NULL,                          -- no FK: block may be deleted by the edit
+                                   op_type      VARCHAR(30) NOT NULL,                      -- insert_block | delete_block | edit_text | format | reorder
+                                   before_state JSON NULL,
+                                   after_state  JSON NULL,
+                                   is_undone    TINYINT(1)  NOT NULL DEFAULT 0,
+                                   created_at   DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+                                   deleted_at   DATETIME(3) NULL,
+                                   PRIMARY KEY (id),
+                                   KEY idx_page_history_stack (page_id, user_id, id),
+                                   KEY idx_peh_user (user_id),
+                                   CONSTRAINT fk_peh_page FOREIGN KEY (page_id) REFERENCES pages(id) ON DELETE CASCADE,
+                                   CONSTRAINT fk_peh_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- =====================================================================
@@ -326,87 +327,87 @@ CREATE TABLE page_edit_history (
 --  "exactly one of user / email" rule is enforced by triggers below.)
 -- Revoking a share = soft delete the row; sharing again creates a new row.
 CREATE TABLE ticket_shares (
-    id                  CHAR(36) NOT NULL DEFAULT (UUID()),
-    ticket_id           CHAR(36) NOT NULL,
-    shared_with_user_id CHAR(36) NULL,
-    invited_email       VARCHAR(255) NULL,
-    permission          ENUM('view','comment','edit') NOT NULL DEFAULT 'view',
-    shared_by           CHAR(36) NOT NULL,
-    created_at          DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    deleted_at          DATETIME(3) NULL,
-    deleted_key         DATETIME(3) GENERATED ALWAYS AS (COALESCE(deleted_at, '1970-01-01 00:00:00')) VIRTUAL,
-    PRIMARY KEY (id),
-    UNIQUE KEY uq_ticket_share_user  (ticket_id, shared_with_user_id, deleted_key),
-    UNIQUE KEY uq_ticket_share_email (ticket_id, invited_email, deleted_key),
-    KEY idx_ts_user (shared_with_user_id),
-    KEY idx_ts_by (shared_by),
-    CONSTRAINT fk_ts_ticket FOREIGN KEY (ticket_id)           REFERENCES tickets(id) ON DELETE CASCADE,
-    CONSTRAINT fk_ts_user   FOREIGN KEY (shared_with_user_id) REFERENCES users(id)   ON DELETE CASCADE,
-    CONSTRAINT fk_ts_by     FOREIGN KEY (shared_by)           REFERENCES users(id)   ON DELETE CASCADE
+                               id                  CHAR(36) NOT NULL DEFAULT (UUID()),
+                               ticket_id           CHAR(36) NOT NULL,
+                               shared_with_user_id CHAR(36) NULL,
+                               invited_email       VARCHAR(255) NULL,
+                               permission          ENUM('view','comment','edit') NOT NULL DEFAULT 'view',
+                               shared_by           CHAR(36) NOT NULL,
+                               created_at          DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+                               deleted_at          DATETIME(3) NULL,
+                               deleted_key         DATETIME(3) GENERATED ALWAYS AS (COALESCE(deleted_at, '1970-01-01 00:00:00')) VIRTUAL,
+                               PRIMARY KEY (id),
+                               UNIQUE KEY uq_ticket_share_user  (ticket_id, shared_with_user_id, deleted_key),
+                               UNIQUE KEY uq_ticket_share_email (ticket_id, invited_email, deleted_key),
+                               KEY idx_ts_user (shared_with_user_id),
+                               KEY idx_ts_by (shared_by),
+                               CONSTRAINT fk_ts_ticket FOREIGN KEY (ticket_id)           REFERENCES tickets(id) ON DELETE CASCADE,
+                               CONSTRAINT fk_ts_user   FOREIGN KEY (shared_with_user_id) REFERENCES users(id)   ON DELETE CASCADE,
+                               CONSTRAINT fk_ts_by     FOREIGN KEY (shared_by)           REFERENCES users(id)   ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE page_shares (
-    id                  CHAR(36) NOT NULL DEFAULT (UUID()),
-    page_id             CHAR(36) NOT NULL,
-    shared_with_user_id CHAR(36) NULL,
-    invited_email       VARCHAR(255) NULL,
-    permission          ENUM('view','comment','edit') NOT NULL DEFAULT 'view',
-    shared_by           CHAR(36) NOT NULL,
-    created_at          DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    deleted_at          DATETIME(3) NULL,
-    deleted_key         DATETIME(3) GENERATED ALWAYS AS (COALESCE(deleted_at, '1970-01-01 00:00:00')) VIRTUAL,
-    PRIMARY KEY (id),
-    UNIQUE KEY uq_page_share_user  (page_id, shared_with_user_id, deleted_key),
-    UNIQUE KEY uq_page_share_email (page_id, invited_email, deleted_key),
-    KEY idx_ps_user (shared_with_user_id),
-    KEY idx_ps_by (shared_by),
-    CONSTRAINT fk_ps_page FOREIGN KEY (page_id)             REFERENCES pages(id) ON DELETE CASCADE,
-    CONSTRAINT fk_ps_user FOREIGN KEY (shared_with_user_id) REFERENCES users(id) ON DELETE CASCADE,
-    CONSTRAINT fk_ps_by   FOREIGN KEY (shared_by)           REFERENCES users(id) ON DELETE CASCADE
+                             id                  CHAR(36) NOT NULL DEFAULT (UUID()),
+                             page_id             CHAR(36) NOT NULL,
+                             shared_with_user_id CHAR(36) NULL,
+                             invited_email       VARCHAR(255) NULL,
+                             permission          ENUM('view','comment','edit') NOT NULL DEFAULT 'view',
+                             shared_by           CHAR(36) NOT NULL,
+                             created_at          DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+                             deleted_at          DATETIME(3) NULL,
+                             deleted_key         DATETIME(3) GENERATED ALWAYS AS (COALESCE(deleted_at, '1970-01-01 00:00:00')) VIRTUAL,
+                             PRIMARY KEY (id),
+                             UNIQUE KEY uq_page_share_user  (page_id, shared_with_user_id, deleted_key),
+                             UNIQUE KEY uq_page_share_email (page_id, invited_email, deleted_key),
+                             KEY idx_ps_user (shared_with_user_id),
+                             KEY idx_ps_by (shared_by),
+                             CONSTRAINT fk_ps_page FOREIGN KEY (page_id)             REFERENCES pages(id) ON DELETE CASCADE,
+                             CONSTRAINT fk_ps_user FOREIGN KEY (shared_with_user_id) REFERENCES users(id) ON DELETE CASCADE,
+                             CONSTRAINT fk_ps_by   FOREIGN KEY (shared_by)           REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- =====================================================================
 -- 6. CALENDAR (external calendar API, e.g. Google Calendar)
 -- =====================================================================
 CREATE TABLE calendar_connections (
-    id                   CHAR(36) NOT NULL DEFAULT (UUID()),
-    user_id              CHAR(36) NOT NULL,
-    provider             ENUM('local','google') NOT NULL DEFAULT 'google',
-    provider_calendar_id VARCHAR(255) NOT NULL DEFAULT 'primary',
-    access_token_enc     TEXT NULL,                         -- store encrypted at the app layer
-    refresh_token_enc    TEXT NULL,
-    token_expires_at     DATETIME(3) NULL,
-    scopes               JSON NULL,                         -- ["https://www.googleapis.com/auth/calendar.readonly"]
-    sync_token           TEXT NULL,                         -- incremental sync cursor from the API
-    last_synced_at       DATETIME(3) NULL,
-    created_at           DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    deleted_at           DATETIME(3) NULL,
-    deleted_key          DATETIME(3) GENERATED ALWAYS AS (COALESCE(deleted_at, '1970-01-01 00:00:00')) VIRTUAL,
-    PRIMARY KEY (id),
-    UNIQUE KEY uq_calconn (user_id, provider, provider_calendar_id, deleted_key),
-    CONSTRAINT fk_calconn_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+                                      id                   CHAR(36) NOT NULL DEFAULT (UUID()),
+                                      user_id              CHAR(36) NOT NULL,
+                                      provider             ENUM('local','google') NOT NULL DEFAULT 'google',
+                                      provider_calendar_id VARCHAR(255) NOT NULL DEFAULT 'primary',
+                                      access_token_enc     TEXT NULL,                         -- store encrypted at the app layer
+                                      refresh_token_enc    TEXT NULL,
+                                      token_expires_at     DATETIME(3) NULL,
+                                      scopes               JSON NULL,                         -- ["https://www.googleapis.com/auth/calendar.readonly"]
+                                      sync_token           TEXT NULL,                         -- incremental sync cursor from the API
+                                      last_synced_at       DATETIME(3) NULL,
+                                      created_at           DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+                                      deleted_at           DATETIME(3) NULL,
+                                      deleted_key          DATETIME(3) GENERATED ALWAYS AS (COALESCE(deleted_at, '1970-01-01 00:00:00')) VIRTUAL,
+                                      PRIMARY KEY (id),
+                                      UNIQUE KEY uq_calconn (user_id, provider, provider_calendar_id, deleted_key),
+                                      CONSTRAINT fk_calconn_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- Local cache so the calendar view renders fast and works with ticket deadlines.
 CREATE TABLE calendar_events (
-    id                CHAR(36) NOT NULL DEFAULT (UUID()),
-    connection_id     CHAR(36) NOT NULL,
-    external_event_id VARCHAR(255) NOT NULL,
-    title             VARCHAR(1000) NULL,
-    description       TEXT NULL,
-    location          VARCHAR(1000) NULL,
-    starts_at         DATETIME(3) NOT NULL,
-    ends_at           DATETIME(3) NULL,
-    all_day           TINYINT(1) NOT NULL DEFAULT 0,
-    status            VARCHAR(30) NULL,
-    raw               JSON NULL,
-    updated_at        DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
-    deleted_at        DATETIME(3) NULL,
-    deleted_key       DATETIME(3) GENERATED ALWAYS AS (COALESCE(deleted_at, '1970-01-01 00:00:00')) VIRTUAL,
-    PRIMARY KEY (id),
-    UNIQUE KEY uq_calevent (connection_id, external_event_id, deleted_key),
-    KEY idx_calendar_events_time (connection_id, starts_at),
-    CONSTRAINT fk_calevent_conn FOREIGN KEY (connection_id) REFERENCES calendar_connections(id) ON DELETE CASCADE
+                                 id                CHAR(36) NOT NULL DEFAULT (UUID()),
+                                 connection_id     CHAR(36) NOT NULL,
+                                 external_event_id VARCHAR(255) NOT NULL,
+                                 title             VARCHAR(1000) NULL,
+                                 description       TEXT NULL,
+                                 location          VARCHAR(1000) NULL,
+                                 starts_at         DATETIME(3) NOT NULL,
+                                 ends_at           DATETIME(3) NULL,
+                                 all_day           TINYINT(1) NOT NULL DEFAULT 0,
+                                 status            VARCHAR(30) NULL,
+                                 raw               JSON NULL,
+                                 updated_at        DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+                                 deleted_at        DATETIME(3) NULL,
+                                 deleted_key       DATETIME(3) GENERATED ALWAYS AS (COALESCE(deleted_at, '1970-01-01 00:00:00')) VIRTUAL,
+                                 PRIMARY KEY (id),
+                                 UNIQUE KEY uq_calevent (connection_id, external_event_id, deleted_key),
+                                 KEY idx_calendar_events_time (connection_id, starts_at),
+                                 CONSTRAINT fk_calevent_conn FOREIGN KEY (connection_id) REFERENCES calendar_connections(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- Calendar feed for one user: external events + their ticket deadlines (live rows only).
@@ -415,72 +416,72 @@ CREATE VIEW calendar_feed AS
 SELECT c.user_id, CAST('event' AS CHAR(20)) AS item_type, e.id AS item_id,
        e.title, e.starts_at, e.ends_at, e.all_day
 FROM calendar_events e
-JOIN calendar_connections c ON c.id = e.connection_id AND c.deleted_at IS NULL
+         JOIN calendar_connections c ON c.id = e.connection_id AND c.deleted_at IS NULL
 WHERE e.deleted_at IS NULL
 UNION ALL
 SELECT a.user_id, 'ticket_deadline', t.id,
        t.title, t.deadline, t.deadline, 0
 FROM tickets t
-JOIN ticket_assignees a ON a.ticket_id = t.id AND a.deleted_at IS NULL
+         JOIN ticket_assignees a ON a.ticket_id = t.id AND a.deleted_at IS NULL
 WHERE t.deadline IS NOT NULL AND t.deleted_at IS NULL;
 
 -- =====================================================================
 -- 7. NOTIFICATIONS (in-app + email)
 -- =====================================================================
 CREATE TABLE notification_preferences (
-    user_id             CHAR(36) NOT NULL,
-    email_enabled       TINYINT(1) NOT NULL DEFAULT 1,
-    email_ticket_change TINYINT(1) NOT NULL DEFAULT 1,
-    email_due_soon      TINYINT(1) NOT NULL DEFAULT 1,
-    due_soon_hours      INT UNSIGNED NOT NULL DEFAULT 24,
-    deleted_at          DATETIME(3) NULL,
-    PRIMARY KEY (user_id),
-    CONSTRAINT chk_due_soon_hours CHECK (due_soon_hours > 0),
-    CONSTRAINT fk_np_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+                                          user_id             CHAR(36) NOT NULL,
+                                          email_enabled       TINYINT(1) NOT NULL DEFAULT 1,
+                                          email_ticket_change TINYINT(1) NOT NULL DEFAULT 1,
+                                          email_due_soon      TINYINT(1) NOT NULL DEFAULT 1,
+                                          due_soon_hours      INT UNSIGNED NOT NULL DEFAULT 24,
+                                          deleted_at          DATETIME(3) NULL,
+                                          PRIMARY KEY (user_id),
+                                          CONSTRAINT chk_due_soon_hours CHECK (due_soon_hours > 0),
+                                          CONSTRAINT fk_np_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE notifications (
-    id          CHAR(36) NOT NULL DEFAULT (UUID()),
-    user_id     CHAR(36) NOT NULL,
-    type        ENUM('ticket_assigned','ticket_updated','ticket_comment',
+                               id          CHAR(36) NOT NULL DEFAULT (UUID()),
+                               user_id     CHAR(36) NOT NULL,
+                               type        ENUM('ticket_assigned','ticket_updated','ticket_comment',
                      'ticket_due_soon','ticket_shared','page_shared') NOT NULL,
-    ticket_id   CHAR(36) NULL,
-    page_id     CHAR(36) NULL,
-    title       VARCHAR(500) NOT NULL,
-    body        TEXT NULL,
-    dedupe_key  VARCHAR(100) NULL,                          -- prevents repeated "due soon" alerts
-    is_read     TINYINT(1) NOT NULL DEFAULT 0,
-    created_at  DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    deleted_at  DATETIME(3) NULL,
-    deleted_key DATETIME(3) GENERATED ALWAYS AS (COALESCE(deleted_at, '1970-01-01 00:00:00')) VIRTUAL,
-    PRIMARY KEY (id),
-    KEY idx_notifications_user (user_id, is_read, created_at),
-    KEY idx_notifications_ticket (ticket_id),
-    KEY idx_notifications_page (page_id),
-    UNIQUE KEY uq_notifications_dedupe (user_id, ticket_id, type, dedupe_key, deleted_key),   -- NULL dedupe_key rows are exempt
-    CONSTRAINT fk_notif_user   FOREIGN KEY (user_id)   REFERENCES users(id)   ON DELETE CASCADE,
-    CONSTRAINT fk_notif_ticket FOREIGN KEY (ticket_id) REFERENCES tickets(id) ON DELETE CASCADE,
-    CONSTRAINT fk_notif_page   FOREIGN KEY (page_id)   REFERENCES pages(id)   ON DELETE CASCADE
+                               ticket_id   CHAR(36) NULL,
+                               page_id     CHAR(36) NULL,
+                               title       VARCHAR(500) NOT NULL,
+                               body        TEXT NULL,
+                               dedupe_key  VARCHAR(100) NULL,                          -- prevents repeated "due soon" alerts
+                               is_read     TINYINT(1) NOT NULL DEFAULT 0,
+                               created_at  DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+                               deleted_at  DATETIME(3) NULL,
+                               deleted_key DATETIME(3) GENERATED ALWAYS AS (COALESCE(deleted_at, '1970-01-01 00:00:00')) VIRTUAL,
+                               PRIMARY KEY (id),
+                               KEY idx_notifications_user (user_id, is_read, created_at),
+                               KEY idx_notifications_ticket (ticket_id),
+                               KEY idx_notifications_page (page_id),
+                               UNIQUE KEY uq_notifications_dedupe (user_id, ticket_id, type, dedupe_key, deleted_key),   -- NULL dedupe_key rows are exempt
+                               CONSTRAINT fk_notif_user   FOREIGN KEY (user_id)   REFERENCES users(id)   ON DELETE CASCADE,
+                               CONSTRAINT fk_notif_ticket FOREIGN KEY (ticket_id) REFERENCES tickets(id) ON DELETE CASCADE,
+                               CONSTRAINT fk_notif_page   FOREIGN KEY (page_id)   REFERENCES pages(id)   ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- Outbox: a background worker sends these via SMTP/SES and updates status.
 -- The worker should only pick rows with status = 'pending' AND deleted_at IS NULL.
 CREATE TABLE email_outbox (
-    id              CHAR(36) NOT NULL DEFAULT (UUID()),
-    notification_id CHAR(36) NULL,
-    to_email        VARCHAR(255) NOT NULL,
-    subject         VARCHAR(500) NOT NULL,
-    body            TEXT NOT NULL,
-    status          ENUM('pending','sent','failed') NOT NULL DEFAULT 'pending',
-    attempts        SMALLINT UNSIGNED NOT NULL DEFAULT 0,
-    last_error      TEXT NULL,
-    created_at      DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
-    sent_at         DATETIME(3) NULL,
-    deleted_at      DATETIME(3) NULL,
-    PRIMARY KEY (id),
-    KEY idx_email_outbox_pending (status, created_at),
-    KEY idx_outbox_notif (notification_id),
-    CONSTRAINT fk_outbox_notif FOREIGN KEY (notification_id) REFERENCES notifications(id) ON DELETE SET NULL
+                              id              CHAR(36) NOT NULL DEFAULT (UUID()),
+                              notification_id CHAR(36) NULL,
+                              to_email        VARCHAR(255) NOT NULL,
+                              subject         VARCHAR(500) NOT NULL,
+                              body            TEXT NOT NULL,
+                              status          ENUM('pending','sent','failed') NOT NULL DEFAULT 'pending',
+                              attempts        SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+                              last_error      TEXT NULL,
+                              created_at      DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+                              sent_at         DATETIME(3) NULL,
+                              deleted_at      DATETIME(3) NULL,
+                              PRIMARY KEY (id),
+                              KEY idx_email_outbox_pending (status, created_at),
+                              KEY idx_outbox_notif (notification_id),
+                              CONSTRAINT fk_outbox_notif FOREIGN KEY (notification_id) REFERENCES notifications(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- =====================================================================
@@ -493,207 +494,207 @@ CREATE FUNCTION find_user_by_handle(p_handle VARCHAR(255)) RETURNS CHAR(36)
     READS SQL DATA
 BEGIN
     DECLARE v_id CHAR(36);
-    SELECT id INTO v_id FROM users
-     WHERE is_active = 1 AND deleted_at IS NULL AND (email = p_handle OR username = p_handle)
-     LIMIT 1;
-    RETURN v_id;
+SELECT id INTO v_id FROM users
+WHERE is_active = 1 AND deleted_at IS NULL AND (email = p_handle OR username = p_handle)
+    LIMIT 1;
+RETURN v_id;
 END$$
 
 -- Access checks the API can call.
 CREATE FUNCTION can_view_ticket(p_ticket CHAR(36), p_user CHAR(36)) RETURNS TINYINT(1)
-    READS SQL DATA
+                                                                                   READS SQL DATA
 BEGIN
-    RETURN EXISTS (
-        SELECT 1 FROM tickets t
-         WHERE t.id = p_ticket AND t.deleted_at IS NULL AND (
-               t.created_by = p_user
+RETURN EXISTS (
+    SELECT 1 FROM tickets t
+    WHERE t.id = p_ticket AND t.deleted_at IS NULL AND (
+        t.created_by = p_user
             OR EXISTS (SELECT 1 FROM ticket_assignees a
-                        WHERE a.ticket_id = t.id AND a.user_id = p_user AND a.deleted_at IS NULL)
+                       WHERE a.ticket_id = t.id AND a.user_id = p_user AND a.deleted_at IS NULL)
             OR (t.visibility = 'shared' AND EXISTS (
-                    SELECT 1 FROM ticket_shares s
-                     WHERE s.ticket_id = t.id AND s.shared_with_user_id = p_user AND s.deleted_at IS NULL))
+            SELECT 1 FROM ticket_shares s
+            WHERE s.ticket_id = t.id AND s.shared_with_user_id = p_user AND s.deleted_at IS NULL))
         )
-    );
+);
 END$$
 
 CREATE FUNCTION can_view_page(p_page CHAR(36), p_user CHAR(36)) RETURNS TINYINT(1)
-    READS SQL DATA
+                                                                               READS SQL DATA
 BEGIN
-    RETURN EXISTS (
-        SELECT 1 FROM pages p
-         WHERE p.id = p_page AND p.deleted_at IS NULL AND (
-               p.created_by = p_user
+RETURN EXISTS (
+    SELECT 1 FROM pages p
+    WHERE p.id = p_page AND p.deleted_at IS NULL AND (
+        p.created_by = p_user
             OR (p.visibility = 'shared' AND EXISTS (
-                    SELECT 1 FROM page_shares s
-                     WHERE s.page_id = p.id AND s.shared_with_user_id = p_user AND s.deleted_at IS NULL))
+            SELECT 1 FROM page_shares s
+            WHERE s.page_id = p.id AND s.shared_with_user_id = p_user AND s.deleted_at IS NULL))
         )
-    );
+);
 END$$
 
 -- Owner is always a member.
 CREATE TRIGGER trg_workspace_owner AFTER INSERT ON workspaces
-FOR EACH ROW
+    FOR EACH ROW
 BEGIN
     INSERT IGNORE INTO workspace_members(workspace_id, user_id, role)
     VALUES (NEW.id, NEW.owner_id, 'owner');
 END$$
 
--- done_at bookkeeping (used for on-time / late statistics)
-CREATE TRIGGER trg_tickets_done_at_ins BEFORE INSERT ON tickets
-FOR EACH ROW
-BEGIN
-    IF NEW.status IN ('done', 'completed') THEN
+    -- done_at bookkeeping (used for on-time / late statistics)
+    CREATE TRIGGER trg_tickets_done_at_ins BEFORE INSERT ON tickets
+        FOR EACH ROW
+    BEGIN
+        IF NEW.status IN ('done', 'completed') THEN
         SET NEW.done_at = COALESCE(NEW.done_at, NOW(3));
-    ELSE
+        ELSE
         SET NEW.done_at = NULL;
     END IF;
-END$$
+    END$$
 
-CREATE TRIGGER trg_tickets_done_at_upd BEFORE UPDATE ON tickets
-FOR EACH ROW
-BEGIN
-    IF NEW.status IN ('done', 'completed') THEN
+    CREATE TRIGGER trg_tickets_done_at_upd BEFORE UPDATE ON tickets
+        FOR EACH ROW
+    BEGIN
+        IF NEW.status IN ('done', 'completed') THEN
         SET NEW.done_at = COALESCE(OLD.done_at, NEW.done_at, NOW(3));
-    ELSE
+        ELSE
         SET NEW.done_at = NULL;          -- re-opened
     END IF;
-END$$
+    END$$
 
--- Enforce "exactly one of shared_with_user_id / invited_email".
-CREATE TRIGGER trg_ticket_shares_chk_ins BEFORE INSERT ON ticket_shares
-FOR EACH ROW
-BEGIN
-    IF (NEW.shared_with_user_id IS NULL) = (NEW.invited_email IS NULL) THEN
+    -- Enforce "exactly one of shared_with_user_id / invited_email".
+    CREATE TRIGGER trg_ticket_shares_chk_ins BEFORE INSERT ON ticket_shares
+        FOR EACH ROW
+    BEGIN
+        IF (NEW.shared_with_user_id IS NULL) = (NEW.invited_email IS NULL) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'ticket_shares: set exactly one of shared_with_user_id or invited_email';
     END IF;
-END$$
-CREATE TRIGGER trg_ticket_shares_chk_upd BEFORE UPDATE ON ticket_shares
-FOR EACH ROW
-BEGIN
-    IF (NEW.shared_with_user_id IS NULL) = (NEW.invited_email IS NULL) THEN
+    END$$
+    CREATE TRIGGER trg_ticket_shares_chk_upd BEFORE UPDATE ON ticket_shares
+        FOR EACH ROW
+    BEGIN
+        IF (NEW.shared_with_user_id IS NULL) = (NEW.invited_email IS NULL) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'ticket_shares: set exactly one of shared_with_user_id or invited_email';
     END IF;
-END$$
-CREATE TRIGGER trg_page_shares_chk_ins BEFORE INSERT ON page_shares
-FOR EACH ROW
-BEGIN
-    IF (NEW.shared_with_user_id IS NULL) = (NEW.invited_email IS NULL) THEN
+    END$$
+    CREATE TRIGGER trg_page_shares_chk_ins BEFORE INSERT ON page_shares
+        FOR EACH ROW
+    BEGIN
+        IF (NEW.shared_with_user_id IS NULL) = (NEW.invited_email IS NULL) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'page_shares: set exactly one of shared_with_user_id or invited_email';
     END IF;
-END$$
-CREATE TRIGGER trg_page_shares_chk_upd BEFORE UPDATE ON page_shares
-FOR EACH ROW
-BEGIN
-    IF (NEW.shared_with_user_id IS NULL) = (NEW.invited_email IS NULL) THEN
+    END$$
+    CREATE TRIGGER trg_page_shares_chk_upd BEFORE UPDATE ON page_shares
+        FOR EACH ROW
+    BEGIN
+        IF (NEW.shared_with_user_id IS NULL) = (NEW.invited_email IS NULL) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'page_shares: set exactly one of shared_with_user_id or invited_email';
     END IF;
-END$$
+    END$$
 
--- Link pending email invites when a user registers.
-CREATE TRIGGER trg_users_link_shares AFTER INSERT ON users
-FOR EACH ROW
-BEGIN
-    UPDATE IGNORE ticket_shares SET shared_with_user_id = NEW.id, invited_email = NULL
-     WHERE invited_email = NEW.email AND deleted_at IS NULL;
-    UPDATE IGNORE page_shares   SET shared_with_user_id = NEW.id, invited_email = NULL
-     WHERE invited_email = NEW.email AND deleted_at IS NULL;
-END$$
+    -- Link pending email invites when a user registers.
+    CREATE TRIGGER trg_users_link_shares AFTER INSERT ON users
+        FOR EACH ROW
+    BEGIN
+        UPDATE IGNORE ticket_shares SET shared_with_user_id = NEW.id, invited_email = NULL
+        WHERE invited_email = NEW.email AND deleted_at IS NULL;
+        UPDATE IGNORE page_shares   SET shared_with_user_id = NEW.id, invited_email = NULL
+        WHERE invited_email = NEW.email AND deleted_at IS NULL;
+        END$$
 
--- Every new notification queues an email, honouring user preferences.
-CREATE TRIGGER trg_notification_email AFTER INSERT ON notifications
-FOR EACH ROW
-BEGIN
-    DECLARE v_email   VARCHAR(255) DEFAULT NULL;
+        -- Every new notification queues an email, honouring user preferences.
+        CREATE TRIGGER trg_notification_email AFTER INSERT ON notifications
+            FOR EACH ROW
+        BEGIN
+            DECLARE v_email   VARCHAR(255) DEFAULT NULL;
     DECLARE v_allowed TINYINT(1)   DEFAULT 0;
 
-    SELECT u.email,
-           (COALESCE(p.email_enabled, 1) = 1) AND
-           (CASE WHEN NEW.type = 'ticket_due_soon'
-                 THEN COALESCE(p.email_due_soon, 1)
-                 ELSE COALESCE(p.email_ticket_change, 1) END = 1)
-      INTO v_email, v_allowed
-      FROM users u
-      LEFT JOIN notification_preferences p ON p.user_id = u.id AND p.deleted_at IS NULL
-     WHERE u.id = NEW.user_id AND u.is_active = 1 AND u.deleted_at IS NULL;
+            SELECT u.email,
+                   (COALESCE(p.email_enabled, 1) = 1) AND
+                   (CASE WHEN NEW.type = 'ticket_due_soon'
+                             THEN COALESCE(p.email_due_soon, 1)
+                         ELSE COALESCE(p.email_ticket_change, 1) END = 1)
+            INTO v_email, v_allowed
+            FROM users u
+                     LEFT JOIN notification_preferences p ON p.user_id = u.id AND p.deleted_at IS NULL
+            WHERE u.id = NEW.user_id AND u.is_active = 1 AND u.deleted_at IS NULL;
 
-    IF v_email IS NOT NULL AND v_allowed = 1 THEN
+            IF v_email IS NOT NULL AND v_allowed = 1 THEN
         INSERT INTO email_outbox(notification_id, to_email, subject, body)
         VALUES (NEW.id, v_email, NEW.title, COALESCE(NEW.body, NEW.title));
-    END IF;
-END$$
+        END IF;
+        END$$
 
--- Notify everyone involved in a ticket (creator, assignees, share recipients), except the actor.
-CREATE PROCEDURE notify_ticket_watchers(
-    IN p_ticket  CHAR(36),
-    IN p_creator CHAR(36),
-    IN p_actor   CHAR(36),
-    IN p_type    VARCHAR(30),
-    IN p_title   VARCHAR(500),
-    IN p_body    TEXT
-)
-BEGIN
-    INSERT INTO notifications(user_id, type, ticket_id, title, body)
-    SELECT w.user_id, p_type, p_ticket, p_title, p_body
-    FROM (
-        SELECT p_creator AS user_id
-        UNION
-        SELECT user_id FROM ticket_assignees WHERE ticket_id = p_ticket AND deleted_at IS NULL
-        UNION
-        SELECT shared_with_user_id FROM ticket_shares
-         WHERE ticket_id = p_ticket AND shared_with_user_id IS NOT NULL AND deleted_at IS NULL
-    ) w
-    JOIN users u ON u.id = w.user_id AND u.deleted_at IS NULL
-    WHERE NOT (w.user_id <=> p_actor);
-END$$
+        -- Notify everyone involved in a ticket (creator, assignees, share recipients), except the actor.
+        CREATE PROCEDURE notify_ticket_watchers(
+            IN p_ticket  CHAR(36),
+            IN p_creator CHAR(36),
+            IN p_actor   CHAR(36),
+            IN p_type    VARCHAR(30),
+            IN p_title   VARCHAR(500),
+            IN p_body    TEXT
+        )
+        BEGIN
+        INSERT INTO notifications(user_id, type, ticket_id, title, body)
+        SELECT w.user_id, p_type, p_ticket, p_title, p_body
+        FROM (
+                 SELECT p_creator AS user_id
+                 UNION
+                 SELECT user_id FROM ticket_assignees WHERE ticket_id = p_ticket AND deleted_at IS NULL
+                 UNION
+                 SELECT shared_with_user_id FROM ticket_shares
+                 WHERE ticket_id = p_ticket AND shared_with_user_id IS NOT NULL AND deleted_at IS NULL
+             ) w
+                 JOIN users u ON u.id = w.user_id AND u.deleted_at IS NULL
+        WHERE NOT (w.user_id <=> p_actor);
+        END$$
 
--- Ticket field changes -> activity log + notifications
-CREATE TRIGGER trg_tickets_changed AFTER UPDATE ON tickets
-FOR EACH ROW
-BEGIN
-    DECLARE v_changes JSON;
+        -- Ticket field changes -> activity log + notifications
+        CREATE TRIGGER trg_tickets_changed AFTER UPDATE ON tickets
+            FOR EACH ROW
+        BEGIN
+            DECLARE v_changes JSON;
     DECLARE v_fields  VARCHAR(255) DEFAULT NULL;
     SET v_changes = JSON_OBJECT();
 
     IF NOT (NEW.title <=> OLD.title) THEN
         SET v_changes = JSON_SET(v_changes, '$.title', JSON_OBJECT('from', OLD.title, 'to', NEW.title));
         SET v_fields = CONCAT_WS(', ', v_fields, 'title');
-    END IF;
-    IF NOT (NEW.description <=> OLD.description) THEN
+        END IF;
+        IF NOT (NEW.description <=> OLD.description) THEN
         SET v_changes = JSON_SET(v_changes, '$.description', JSON_OBJECT('from', OLD.description, 'to', NEW.description));
         SET v_fields = CONCAT_WS(', ', v_fields, 'description');
     END IF;
     IF NOT (NEW.status <=> OLD.status) THEN
         SET v_changes = JSON_SET(v_changes, '$.status', JSON_OBJECT('from', OLD.status, 'to', NEW.status));
         SET v_fields = CONCAT_WS(', ', v_fields, 'status');
-    END IF;
-    IF NOT (NEW.priority <=> OLD.priority) THEN
+END IF;
+IF NOT (NEW.priority <=> OLD.priority) THEN
         SET v_changes = JSON_SET(v_changes, '$.priority', JSON_OBJECT('from', OLD.priority, 'to', NEW.priority));
         SET v_fields = CONCAT_WS(', ', v_fields, 'priority');
-    END IF;
+END IF;
     IF NOT (NEW.deadline <=> OLD.deadline) THEN
         SET v_changes = JSON_SET(v_changes, '$.deadline', JSON_OBJECT('from', OLD.deadline, 'to', NEW.deadline));
         SET v_fields = CONCAT_WS(', ', v_fields, 'deadline');
-    END IF;
+END IF;
     IF NOT (NEW.estimate_minutes <=> OLD.estimate_minutes) THEN
         SET v_changes = JSON_SET(v_changes, '$.estimate_minutes', JSON_OBJECT('from', OLD.estimate_minutes, 'to', NEW.estimate_minutes));
         SET v_fields = CONCAT_WS(', ', v_fields, 'estimate_minutes');
-    END IF;
+END IF;
 
     -- No notification for edits made to an already soft-deleted ticket.
     IF v_fields IS NOT NULL AND NEW.deleted_at IS NULL THEN
         INSERT INTO ticket_activity(ticket_id, actor_id, action, changes)
         VALUES (NEW.id, NEW.updated_by, 'updated', v_changes);
 
-        CALL notify_ticket_watchers(
+CALL notify_ticket_watchers(
             NEW.id, NEW.created_by, NEW.updated_by, 'ticket_updated',
             CONCAT('Ticket updated: ', NEW.title),
             CONCAT('Changed: ', v_fields)
         );
-    END IF;
+END IF;
 END$$
 
 CREATE TRIGGER trg_ticket_assignees_notify AFTER INSERT ON ticket_assignees
-FOR EACH ROW
+    FOR EACH ROW
 BEGIN
     DECLARE v_title VARCHAR(500);
     SELECT title INTO v_title FROM tickets WHERE id = NEW.ticket_id;
@@ -705,11 +706,11 @@ BEGIN
         INSERT INTO notifications(user_id, type, ticket_id, title, body)
         VALUES (NEW.user_id, 'ticket_assigned', NEW.ticket_id,
                 CONCAT('You were assigned: ', v_title), 'A ticket was assigned to you.');
-    END IF;
+END IF;
 END$$
 
 CREATE TRIGGER trg_ticket_comments_notify AFTER INSERT ON ticket_comments
-FOR EACH ROW
+    FOR EACH ROW
 BEGIN
     DECLARE v_title   VARCHAR(500);
     DECLARE v_creator CHAR(36);
@@ -720,39 +721,43 @@ BEGIN
 
     CALL notify_ticket_watchers(NEW.ticket_id, v_creator, NEW.author_id, 'ticket_comment',
                                 CONCAT('New comment on: ', v_title), LEFT(NEW.body, 500));
-END$$
+    END$$
 
--- Alerts assignees of tickets due within their lead time (default 24 h), once per deadline.
+    -- Alerts assignees of tickets due within their lead time (default 24 h), once per deadline.
 -- Called every 15 minutes by the event below, or manually: CALL enqueue_due_soon_notifications(@n); SELECT @n;
-CREATE PROCEDURE enqueue_due_soon_notifications(OUT p_created INT)
-BEGIN
+    CREATE PROCEDURE enqueue_due_soon_notifications(OUT p_created INT)
+    BEGIN
     INSERT IGNORE INTO notifications(user_id, type, ticket_id, title, body, dedupe_key)
     SELECT a.user_id, 'ticket_due_soon', t.id,
-           CONCAT('Due soon: ', t.title),
-           CONCAT('Deadline (UTC): ', DATE_FORMAT(t.deadline, '%Y-%m-%d %H:%i')),
-           CONCAT('due:', DATE_FORMAT(t.deadline, '%Y-%m-%d %H:%i:%s'))
+        LEFT(CONCAT('Due soon: ', t.title), 500),
+        CONCAT('Deadline: ', DATE_FORMAT(t.deadline, '%Y-%m-%d %H:%i')),
+        CONCAT('due:', DATE_FORMAT(t.deadline, '%Y-%m-%d %H:%i:%s'))
     FROM tickets t
-    JOIN ticket_assignees a ON a.ticket_id = t.id AND a.deleted_at IS NULL
-    JOIN users u ON u.id = a.user_id AND u.deleted_at IS NULL
-    LEFT JOIN notification_preferences p ON p.user_id = a.user_id AND p.deleted_at IS NULL
+        JOIN workspaces w ON w.id=t.workspace_id AND w.deleted_at IS NULL
+        JOIN ticket_assignees a ON a.ticket_id = t.id AND a.deleted_at IS NULL
+        JOIN users u ON u.id = a.user_id AND u.deleted_at IS NULL AND u.is_active=1
+        LEFT JOIN notification_preferences p ON p.user_id = a.user_id AND p.deleted_at IS NULL
     WHERE t.deleted_at IS NULL
       AND t.done_at IS NULL
       AND t.deadline IS NOT NULL
       AND t.deadline > NOW(3)
-      AND t.deadline <= NOW(3) + INTERVAL COALESCE(p.due_soon_hours, 24) HOUR;
+      AND t.deadline <= TIMESTAMPADD(HOUR,
+        CASE t.priority WHEN 'urgent' THEN COALESCE(p.due_soon_hours,24)*2
+        WHEN 'high' THEN CEIL(COALESCE(p.due_soon_hours,24)*1.5)
+        ELSE COALESCE(p.due_soon_hours,24) END, NOW(3));
     SET p_created = ROW_COUNT();
 END$$
 
--- ---------------------------------------------------------------------
+    -- ---------------------------------------------------------------------
 -- SOFT-DELETE CASCADE TRIGGERS
 -- Parent soft-deleted  -> live children get the same deleted_at.
 -- Parent restored      -> children whose deleted_at equals the parent's old value are restored.
 -- (Nested pages / blocks / comment replies: use the procedures further below.)
 -- ---------------------------------------------------------------------
-CREATE TRIGGER trg_users_soft_cascade AFTER UPDATE ON users
-FOR EACH ROW
-BEGIN
-    IF OLD.deleted_at IS NULL AND NEW.deleted_at IS NOT NULL THEN
+    CREATE TRIGGER trg_users_soft_cascade AFTER UPDATE ON users
+        FOR EACH ROW
+    BEGIN
+        IF OLD.deleted_at IS NULL AND NEW.deleted_at IS NOT NULL THEN
         UPDATE user_sessions           SET deleted_at = NEW.deleted_at WHERE user_id = NEW.id AND deleted_at IS NULL;
         UPDATE auth_identities         SET deleted_at = NEW.deleted_at WHERE user_id = NEW.id AND deleted_at IS NULL;
         UPDATE auth_tokens             SET deleted_at = NEW.deleted_at WHERE user_id = NEW.id AND deleted_at IS NULL;
@@ -763,7 +768,7 @@ BEGIN
         UPDATE calendar_connections    SET deleted_at = NEW.deleted_at WHERE user_id = NEW.id AND deleted_at IS NULL;
         UPDATE ticket_shares           SET deleted_at = NEW.deleted_at WHERE shared_with_user_id = NEW.id AND deleted_at IS NULL;
         UPDATE page_shares             SET deleted_at = NEW.deleted_at WHERE shared_with_user_id = NEW.id AND deleted_at IS NULL;
-    ELSEIF OLD.deleted_at IS NOT NULL AND NEW.deleted_at IS NULL THEN
+        ELSEIF OLD.deleted_at IS NOT NULL AND NEW.deleted_at IS NULL THEN
         UPDATE user_sessions           SET deleted_at = NULL WHERE user_id = NEW.id AND deleted_at = OLD.deleted_at;
         UPDATE auth_identities         SET deleted_at = NULL WHERE user_id = NEW.id AND deleted_at = OLD.deleted_at;
         UPDATE auth_tokens             SET deleted_at = NULL WHERE user_id = NEW.id AND deleted_at = OLD.deleted_at;
@@ -775,48 +780,48 @@ BEGIN
         UPDATE ticket_shares           SET deleted_at = NULL WHERE shared_with_user_id = NEW.id AND deleted_at = OLD.deleted_at;
         UPDATE page_shares             SET deleted_at = NULL WHERE shared_with_user_id = NEW.id AND deleted_at = OLD.deleted_at;
     END IF;
-END$$
+    END$$
 
-CREATE TRIGGER trg_workspaces_soft_cascade AFTER UPDATE ON workspaces
-FOR EACH ROW
-BEGIN
-    IF OLD.deleted_at IS NULL AND NEW.deleted_at IS NOT NULL THEN
+    CREATE TRIGGER trg_workspaces_soft_cascade AFTER UPDATE ON workspaces
+        FOR EACH ROW
+    BEGIN
+        IF OLD.deleted_at IS NULL AND NEW.deleted_at IS NOT NULL THEN
         UPDATE workspace_members SET deleted_at = NEW.deleted_at WHERE workspace_id = NEW.id AND deleted_at IS NULL;
         UPDATE tags              SET deleted_at = NEW.deleted_at WHERE workspace_id = NEW.id AND deleted_at IS NULL;
         UPDATE tickets           SET deleted_at = NEW.deleted_at WHERE workspace_id = NEW.id AND deleted_at IS NULL;
         UPDATE pages             SET deleted_at = NEW.deleted_at WHERE workspace_id = NEW.id AND deleted_at IS NULL;
-    ELSEIF OLD.deleted_at IS NOT NULL AND NEW.deleted_at IS NULL THEN
+        ELSEIF OLD.deleted_at IS NOT NULL AND NEW.deleted_at IS NULL THEN
         UPDATE workspace_members SET deleted_at = NULL WHERE workspace_id = NEW.id AND deleted_at = OLD.deleted_at;
         UPDATE tags              SET deleted_at = NULL WHERE workspace_id = NEW.id AND deleted_at = OLD.deleted_at;
         UPDATE tickets           SET deleted_at = NULL WHERE workspace_id = NEW.id AND deleted_at = OLD.deleted_at;
         UPDATE pages             SET deleted_at = NULL WHERE workspace_id = NEW.id AND deleted_at = OLD.deleted_at;
     END IF;
-END$$
+    END$$
 
-CREATE TRIGGER trg_tags_soft_cascade AFTER UPDATE ON tags
-FOR EACH ROW
-BEGIN
-    IF OLD.deleted_at IS NULL AND NEW.deleted_at IS NOT NULL THEN
+    CREATE TRIGGER trg_tags_soft_cascade AFTER UPDATE ON tags
+        FOR EACH ROW
+    BEGIN
+        IF OLD.deleted_at IS NULL AND NEW.deleted_at IS NOT NULL THEN
         UPDATE ticket_tags SET deleted_at = NEW.deleted_at WHERE tag_id = NEW.id AND deleted_at IS NULL;
         UPDATE page_tags   SET deleted_at = NEW.deleted_at WHERE tag_id = NEW.id AND deleted_at IS NULL;
-    ELSEIF OLD.deleted_at IS NOT NULL AND NEW.deleted_at IS NULL THEN
+        ELSEIF OLD.deleted_at IS NOT NULL AND NEW.deleted_at IS NULL THEN
         UPDATE ticket_tags SET deleted_at = NULL WHERE tag_id = NEW.id AND deleted_at = OLD.deleted_at;
         UPDATE page_tags   SET deleted_at = NULL WHERE tag_id = NEW.id AND deleted_at = OLD.deleted_at;
     END IF;
-END$$
+    END$$
 
--- Created after trg_tickets_changed, so both fire (in creation order) on ticket updates.
-CREATE TRIGGER trg_tickets_soft_cascade AFTER UPDATE ON tickets
-FOR EACH ROW
-BEGIN
-    IF OLD.deleted_at IS NULL AND NEW.deleted_at IS NOT NULL THEN
+    -- Created after trg_tickets_changed, so both fire (in creation order) on ticket updates.
+    CREATE TRIGGER trg_tickets_soft_cascade AFTER UPDATE ON tickets
+        FOR EACH ROW
+    BEGIN
+        IF OLD.deleted_at IS NULL AND NEW.deleted_at IS NOT NULL THEN
         UPDATE ticket_assignees SET deleted_at = NEW.deleted_at WHERE ticket_id = NEW.id AND deleted_at IS NULL;
         UPDATE ticket_tags      SET deleted_at = NEW.deleted_at WHERE ticket_id = NEW.id AND deleted_at IS NULL;
         UPDATE ticket_comments  SET deleted_at = NEW.deleted_at WHERE ticket_id = NEW.id AND deleted_at IS NULL;
         UPDATE ticket_activity  SET deleted_at = NEW.deleted_at WHERE ticket_id = NEW.id AND deleted_at IS NULL;
         UPDATE ticket_shares    SET deleted_at = NEW.deleted_at WHERE ticket_id = NEW.id AND deleted_at IS NULL;
         UPDATE notifications    SET deleted_at = NEW.deleted_at WHERE ticket_id = NEW.id AND deleted_at IS NULL;
-    ELSEIF OLD.deleted_at IS NOT NULL AND NEW.deleted_at IS NULL THEN
+        ELSEIF OLD.deleted_at IS NOT NULL AND NEW.deleted_at IS NULL THEN
         UPDATE ticket_assignees SET deleted_at = NULL WHERE ticket_id = NEW.id AND deleted_at = OLD.deleted_at;
         UPDATE ticket_tags      SET deleted_at = NULL WHERE ticket_id = NEW.id AND deleted_at = OLD.deleted_at;
         UPDATE ticket_comments  SET deleted_at = NULL WHERE ticket_id = NEW.id AND deleted_at = OLD.deleted_at;
@@ -824,54 +829,54 @@ BEGIN
         UPDATE ticket_shares    SET deleted_at = NULL WHERE ticket_id = NEW.id AND deleted_at = OLD.deleted_at;
         UPDATE notifications    SET deleted_at = NULL WHERE ticket_id = NEW.id AND deleted_at = OLD.deleted_at;
     END IF;
-END$$
+    END$$
 
-CREATE TRIGGER trg_pages_soft_cascade AFTER UPDATE ON pages
-FOR EACH ROW
-BEGIN
-    IF OLD.deleted_at IS NULL AND NEW.deleted_at IS NOT NULL THEN
+    CREATE TRIGGER trg_pages_soft_cascade AFTER UPDATE ON pages
+        FOR EACH ROW
+    BEGIN
+        IF OLD.deleted_at IS NULL AND NEW.deleted_at IS NOT NULL THEN
         UPDATE page_blocks       SET deleted_at = NEW.deleted_at WHERE page_id = NEW.id AND deleted_at IS NULL;
         UPDATE page_tags         SET deleted_at = NEW.deleted_at WHERE page_id = NEW.id AND deleted_at IS NULL;
         UPDATE page_shares       SET deleted_at = NEW.deleted_at WHERE page_id = NEW.id AND deleted_at IS NULL;
         UPDATE page_edit_history SET deleted_at = NEW.deleted_at WHERE page_id = NEW.id AND deleted_at IS NULL;
         UPDATE notifications     SET deleted_at = NEW.deleted_at WHERE page_id = NEW.id AND deleted_at IS NULL;
-    ELSEIF OLD.deleted_at IS NOT NULL AND NEW.deleted_at IS NULL THEN
+        ELSEIF OLD.deleted_at IS NOT NULL AND NEW.deleted_at IS NULL THEN
         UPDATE page_blocks       SET deleted_at = NULL WHERE page_id = NEW.id AND deleted_at = OLD.deleted_at;
         UPDATE page_tags         SET deleted_at = NULL WHERE page_id = NEW.id AND deleted_at = OLD.deleted_at;
         UPDATE page_shares       SET deleted_at = NULL WHERE page_id = NEW.id AND deleted_at = OLD.deleted_at;
         UPDATE page_edit_history SET deleted_at = NULL WHERE page_id = NEW.id AND deleted_at = OLD.deleted_at;
         UPDATE notifications     SET deleted_at = NULL WHERE page_id = NEW.id AND deleted_at = OLD.deleted_at;
     END IF;
-END$$
+    END$$
 
-CREATE TRIGGER trg_page_blocks_soft_cascade AFTER UPDATE ON page_blocks
-FOR EACH ROW
-BEGIN
-    IF OLD.deleted_at IS NULL AND NEW.deleted_at IS NOT NULL THEN
+    CREATE TRIGGER trg_page_blocks_soft_cascade AFTER UPDATE ON page_blocks
+        FOR EACH ROW
+    BEGIN
+        IF OLD.deleted_at IS NULL AND NEW.deleted_at IS NOT NULL THEN
         UPDATE block_text_spans SET deleted_at = NEW.deleted_at WHERE block_id = NEW.id AND deleted_at IS NULL;
-    ELSEIF OLD.deleted_at IS NOT NULL AND NEW.deleted_at IS NULL THEN
+        ELSEIF OLD.deleted_at IS NOT NULL AND NEW.deleted_at IS NULL THEN
         UPDATE block_text_spans SET deleted_at = NULL WHERE block_id = NEW.id AND deleted_at = OLD.deleted_at;
     END IF;
-END$$
+    END$$
 
-CREATE TRIGGER trg_calconn_soft_cascade AFTER UPDATE ON calendar_connections
-FOR EACH ROW
-BEGIN
-    IF OLD.deleted_at IS NULL AND NEW.deleted_at IS NOT NULL THEN
+    CREATE TRIGGER trg_calconn_soft_cascade AFTER UPDATE ON calendar_connections
+        FOR EACH ROW
+    BEGIN
+        IF OLD.deleted_at IS NULL AND NEW.deleted_at IS NOT NULL THEN
         UPDATE calendar_events SET deleted_at = NEW.deleted_at WHERE connection_id = NEW.id AND deleted_at IS NULL;
-    ELSEIF OLD.deleted_at IS NOT NULL AND NEW.deleted_at IS NULL THEN
+        ELSEIF OLD.deleted_at IS NOT NULL AND NEW.deleted_at IS NULL THEN
         UPDATE calendar_events SET deleted_at = NULL WHERE connection_id = NEW.id AND deleted_at = OLD.deleted_at;
     END IF;
-END$$
+    END$$
 
--- ---------------------------------------------------------------------
+    -- ---------------------------------------------------------------------
 -- SOFT-DELETE PROCEDURES FOR SELF-REFERENCING TREES
 -- Each walks the whole subtree, stamps every live node with one timestamp, and
 -- the triggers above carry the delete on to blocks, spans, tags, shares, etc.
 -- Restore brings back only the nodes that were deleted together (same timestamp).
 -- ---------------------------------------------------------------------
-CREATE PROCEDURE soft_delete_page(IN p_page CHAR(36))
-BEGIN
+    CREATE PROCEDURE soft_delete_page(IN p_page CHAR(36))
+    BEGIN
     DECLARE v_ts DATETIME(3) DEFAULT NOW(3);
     DROP TEMPORARY TABLE IF EXISTS tmp_soft_ids;
     CREATE TEMPORARY TABLE tmp_soft_ids AS
@@ -880,13 +885,13 @@ BEGIN
             UNION ALL
             SELECT c.id FROM pages c JOIN tree t ON c.parent_page_id = t.id WHERE c.deleted_at IS NULL
         )
-        SELECT id FROM tree;
+    SELECT id FROM tree;
     UPDATE pages p JOIN tmp_soft_ids t ON t.id = p.id SET p.deleted_at = v_ts;
     DROP TEMPORARY TABLE tmp_soft_ids;
 END$$
 
-CREATE PROCEDURE restore_page(IN p_page CHAR(36))
-BEGIN
+    CREATE PROCEDURE restore_page(IN p_page CHAR(36))
+    BEGIN
     DECLARE v_ts DATETIME(3);
     SELECT deleted_at INTO v_ts FROM pages WHERE id = p_page;
     IF v_ts IS NOT NULL THEN
@@ -897,10 +902,10 @@ BEGIN
                 UNION ALL
                 SELECT c.id FROM pages c JOIN tree t ON c.parent_page_id = t.id WHERE c.deleted_at = v_ts
             )
-            SELECT id FROM tree;
-        UPDATE pages p JOIN tmp_soft_ids t ON t.id = p.id SET p.deleted_at = NULL;
-        DROP TEMPORARY TABLE tmp_soft_ids;
-    END IF;
+    SELECT id FROM tree;
+    UPDATE pages p JOIN tmp_soft_ids t ON t.id = p.id SET p.deleted_at = NULL;
+    DROP TEMPORARY TABLE tmp_soft_ids;
+END IF;
 END$$
 
 CREATE PROCEDURE soft_delete_block(IN p_block CHAR(36))
@@ -913,16 +918,16 @@ BEGIN
             UNION ALL
             SELECT c.id FROM page_blocks c JOIN tree t ON c.parent_block_id = t.id WHERE c.deleted_at IS NULL
         )
-        SELECT id FROM tree;
-    UPDATE page_blocks b JOIN tmp_soft_ids t ON t.id = b.id SET b.deleted_at = v_ts;
-    DROP TEMPORARY TABLE tmp_soft_ids;
+SELECT id FROM tree;
+UPDATE page_blocks b JOIN tmp_soft_ids t ON t.id = b.id SET b.deleted_at = v_ts;
+DROP TEMPORARY TABLE tmp_soft_ids;
 END$$
 
 CREATE PROCEDURE restore_block(IN p_block CHAR(36))
 BEGIN
     DECLARE v_ts DATETIME(3);
-    SELECT deleted_at INTO v_ts FROM page_blocks WHERE id = p_block;
-    IF v_ts IS NOT NULL THEN
+SELECT deleted_at INTO v_ts FROM page_blocks WHERE id = p_block;
+IF v_ts IS NOT NULL THEN
         DROP TEMPORARY TABLE IF EXISTS tmp_soft_ids;
         CREATE TEMPORARY TABLE tmp_soft_ids AS
             WITH RECURSIVE tree AS (
@@ -930,10 +935,10 @@ BEGIN
                 UNION ALL
                 SELECT c.id FROM page_blocks c JOIN tree t ON c.parent_block_id = t.id WHERE c.deleted_at = v_ts
             )
-            SELECT id FROM tree;
-        UPDATE page_blocks b JOIN tmp_soft_ids t ON t.id = b.id SET b.deleted_at = NULL;
-        DROP TEMPORARY TABLE tmp_soft_ids;
-    END IF;
+SELECT id FROM tree;
+UPDATE page_blocks b JOIN tmp_soft_ids t ON t.id = b.id SET b.deleted_at = NULL;
+DROP TEMPORARY TABLE tmp_soft_ids;
+END IF;
 END$$
 
 CREATE PROCEDURE soft_delete_comment(IN p_comment CHAR(36))
@@ -946,16 +951,16 @@ BEGIN
             UNION ALL
             SELECT c.id FROM ticket_comments c JOIN tree t ON c.parent_id = t.id WHERE c.deleted_at IS NULL
         )
-        SELECT id FROM tree;
-    UPDATE ticket_comments c JOIN tmp_soft_ids t ON t.id = c.id SET c.deleted_at = v_ts;
-    DROP TEMPORARY TABLE tmp_soft_ids;
+SELECT id FROM tree;
+UPDATE ticket_comments c JOIN tmp_soft_ids t ON t.id = c.id SET c.deleted_at = v_ts;
+DROP TEMPORARY TABLE tmp_soft_ids;
 END$$
 
 CREATE PROCEDURE restore_comment(IN p_comment CHAR(36))
 BEGIN
     DECLARE v_ts DATETIME(3);
-    SELECT deleted_at INTO v_ts FROM ticket_comments WHERE id = p_comment;
-    IF v_ts IS NOT NULL THEN
+SELECT deleted_at INTO v_ts FROM ticket_comments WHERE id = p_comment;
+IF v_ts IS NOT NULL THEN
         DROP TEMPORARY TABLE IF EXISTS tmp_soft_ids;
         CREATE TEMPORARY TABLE tmp_soft_ids AS
             WITH RECURSIVE tree AS (
@@ -963,10 +968,10 @@ BEGIN
                 UNION ALL
                 SELECT c.id FROM ticket_comments c JOIN tree t ON c.parent_id = t.id WHERE c.deleted_at = v_ts
             )
-            SELECT id FROM tree;
-        UPDATE ticket_comments c JOIN tmp_soft_ids t ON t.id = c.id SET c.deleted_at = NULL;
-        DROP TEMPORARY TABLE tmp_soft_ids;
-    END IF;
+SELECT id FROM tree;
+UPDATE ticket_comments c JOIN tmp_soft_ids t ON t.id = c.id SET c.deleted_at = NULL;
+DROP TEMPORARY TABLE tmp_soft_ids;
+END IF;
 END$$
 
 DELIMITER ;
@@ -992,22 +997,22 @@ SELECT s.user_id,
        s.done_late_count,
        CASE WHEN s.assigned_count = 0 THEN 0
             ELSE ROUND(s.done_count / s.assigned_count - s.done_late_count / s.assigned_count, 4)
-       END AS efficiency
+           END AS efficiency
 FROM (
-    SELECT u.id AS user_id,
-           COUNT(t.id) AS assigned_count,
-           COUNT(CASE WHEN t.done_at IS NOT NULL THEN t.id END) AS done_count,
-           COUNT(CASE WHEN t.done_at IS NOT NULL
-                       AND (t.deadline IS NULL OR t.done_at <= t.deadline) THEN t.id END) AS done_on_time_count,
-           COUNT(CASE WHEN t.done_at IS NOT NULL
-                       AND t.deadline IS NOT NULL
-                       AND t.done_at > t.deadline THEN t.id END) AS done_late_count
-    FROM users u
-    LEFT JOIN ticket_assignees a ON a.user_id = u.id AND a.deleted_at IS NULL
-    LEFT JOIN tickets t          ON t.id = a.ticket_id AND t.deleted_at IS NULL
-    WHERE u.deleted_at IS NULL
-    GROUP BY u.id
-) s;
+         SELECT u.id AS user_id,
+                COUNT(t.id) AS assigned_count,
+                COUNT(CASE WHEN t.done_at IS NOT NULL THEN t.id END) AS done_count,
+                COUNT(CASE WHEN t.done_at IS NOT NULL
+                    AND (t.deadline IS NULL OR t.done_at <= t.deadline) THEN t.id END) AS done_on_time_count,
+                COUNT(CASE WHEN t.done_at IS NOT NULL
+                    AND t.deadline IS NOT NULL
+                    AND t.done_at > t.deadline THEN t.id END) AS done_late_count
+         FROM users u
+                  LEFT JOIN ticket_assignees a ON a.user_id = u.id AND a.deleted_at IS NULL
+                  LEFT JOIN tickets t          ON t.id = a.ticket_id AND t.deleted_at IS NULL
+         WHERE u.deleted_at IS NULL
+         GROUP BY u.id
+     ) s;
 
 -- Profile page: basic info + stats
 CREATE VIEW user_profile AS

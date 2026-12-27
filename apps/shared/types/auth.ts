@@ -15,6 +15,7 @@ export interface Registration {
     username: string;
     fullName: string;
     password: string;
+    rememberMe?: boolean;
 }
 
 export interface ProfileUpdate {
@@ -22,4 +23,19 @@ export interface ProfileUpdate {
     fullName: string;
     dob: string | null;
     nation: string | null;
+}
+
+export interface NoticePreferences {
+    emailEnabled: boolean;
+    ticketChanges: boolean;
+    dueSoon: boolean;
+    dueSoonHours: number;
+}
+export interface AccountStats {
+    assigned: number;
+    done: number;
+    onTime: number;
+    late: number;
+    efficiency: number;
+    preferences: NoticePreferences;
 }

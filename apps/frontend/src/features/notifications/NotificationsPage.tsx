@@ -1,7 +1,8 @@
 import { Alert, Button, Modal, Spin } from "antd";
 import { NOTIFICATION_FOLDERS, type NotificationItem } from "@ticket/shared";
 import dayjs from "dayjs";
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { NotificationRow } from "./NotificationRow";
 import { useNotificationFolder } from "./useNotificationFolder";
 import { useNotifications } from "./useNotifications";
@@ -25,6 +26,7 @@ function groupByDay(items: NotificationItem[]) {
 }
 
 export default function NotificationsPage() {
+    const navigate = useNavigate();
     const { active, select } = useNotificationFolder();
     const { current, busy, feedback, failure, change, clearAll, undo, refresh, loadMore } =
         useNotifications(active);
@@ -34,6 +36,12 @@ export default function NotificationsPage() {
     const groups = groupByDay(current?.items ?? []);
     const error = current?.error || failure;
 
+    useEffect(() => {
+        const timer = window.setInterval(() => {
+            if (!document.hidden && !openedId && !busy) refresh();
+        }, 30000);
+        return () => window.clearInterval(timer);
+    }, [openedId, busy, refresh]);
     function tabKeys(event: KeyboardEvent<HTMLButtonElement>, index: number) {
         const tabs = NOTIFICATION_FOLDERS;
         const next = {
@@ -55,6 +63,14 @@ export default function NotificationsPage() {
 
     return (
         <div className="notifications-page">
+            <div className="tm-page-heading">
+                <div>
+                    <h1>Notifications</h1>
+                    <p className="tm-page-subtitle">
+                        Stay up to date with changes to your tickets and pages.
+                    </p>
+                </div>
+            </div>
             <div role="tablist" aria-label="Notification status" className="notice-tabs">
                 {NOTIFICATION_FOLDERS.map((tab, i) => (
                     <button
@@ -177,7 +193,22 @@ export default function NotificationsPage() {
                             Clear
                         </Button>
                     ),
-                    <Button type="primary" key="close" onClick={() => setOpenedId(undefined)}>
+                    (opened?.ticketId || opened?.pageId) && (
+                        <Button
+                            key="open-resource"
+                            type="primary"
+                            onClick={() =>
+                                navigate(
+                                    opened.ticketId
+                                        ? "/tasks/tickets/" + opened.ticketId
+                                        : "/pages/" + opened.pageId,
+                                )
+                            }
+                        >
+                            Open {opened.ticketId ? "ticket" : "page"}
+                        </Button>
+                    ),
+                    <Button key="close" onClick={() => setOpenedId(undefined)}>
                         Close
                     </Button>,
                 ]}

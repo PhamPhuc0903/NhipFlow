@@ -1,0 +1,503 @@
+import {
+    ArrowRightOutlined,
+    CalendarOutlined,
+    CheckOutlined,
+    ClockCircleOutlined,
+    FlagFilled,
+    DeleteOutlined,
+    TagsOutlined,
+    FlagOutlined,
+    FolderOutlined,
+    HourglassOutlined,
+    MessageOutlined,
+    RightOutlined,
+    UserOutlined,
+} from "@ant-design/icons";
+import {
+    Alert,
+    Button,
+    Dropdown,
+    Input,
+    Modal,
+    Popover,
+    Select,
+    Space,
+    Spin,
+    Tag,
+    Tooltip,
+} from "antd";
+import type { Priority, Status, Ticket, UpdateTicketInput, WorkspaceMember } from "@ticket/shared";
+import dayjs from "dayjs";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { useAuth } from "../auth/AuthContext";
+import { AssigneeSelect } from "./AssigneeSelect";
+import { InlineTicketField } from "./InlineTicketField";
+import { estimateText, parseEstimate } from "./TicketEstimate";
+import { ticketApi, ticketError } from "./TicketApi";
+import { TicketExecutionPanel } from "../agile/TicketExecutionPanel";
+import { TicketComments } from "./TicketComments";
+import { boardStatuses } from "./TicketStatuses";
+import { ShareButton } from "../resources/ShareButton";
+import { useTicketTabs } from "./TicketTabContext";
+import "../tasks/Tasks.css";
+import "./TicketDetail.css";
+
+const priorities: { value: Priority; label: string; color: string }[] = [
+    { value: "low", label: "Low", color: "#b7b7b7" },
+    { value: "normal", label: "Normal", color: "#4966d9" },
+    { value: "high", label: "High", color: "#e7b817" },
+    { value: "urgent", label: "Urgent", color: "#dc2838" },
+];
+
+function Field({ icon, label, children }: { icon: ReactNode; label: string; children: ReactNode }) {
+    return (
+        <div className="detail-field">
+            <div className="detail-field-label">
+                {icon}
+                <span>{label}</span>
+            </div>
+            <div className="detail-field-value">{children}</div>
+        </div>
+    );
+}
+
+function DateEditor({
+    ticket,
+    disabled,
+    onSave,
+}: {
+    ticket: Ticket;
+    disabled: boolean;
+    onSave: (patch: UpdateTicketInput) => Promise<boolean>;
+}) {
+    const [open, setOpen] = useState(false);
+    const [start, setStart] = useState(ticket.startDate ?? "");
+    const [due, setDue] = useState(ticket.endDate ?? "");
+    const [saving, setSaving] = useState(false);
+    const invalid = Boolean(start && due && start > due);
+    const display = (date: string | null | undefined, fallback: string) =>
+        date ? dayjs(date).format("MMM D, YYYY") : fallback;
+    const content = (
+        <div className="detail-date-editor">
+            <label>
+                Start date
+                <Input
+                    aria-label="Start date"
+                    type="date"
+                    value={start}
+                    onChange={(e) => setStart(e.target.value)}
+                    disabled={saving}
+                />
+            </label>
+            <label>
+                Due date
+                <Input
+                    aria-label="Due date"
+                    type="date"
+                    value={due}
+                    onChange={(e) => setDue(e.target.value)}
+                    disabled={saving}
+                />
+            </label>
+            {invalid && <Alert type="error" title="Start date cannot be after due date." />}
+            <Button
+                type="primary"
+                size="small"
+                loading={saving}
+                disabled={invalid}
+                onClick={async () => {
+                    setSaving(true);
+                    try {
+                        if (await onSave({ startDate: start || null, endDate: due || null }))
+                            setOpen(false);
+                    } finally {
+                        setSaving(false);
+                    }
+                }}
+            >
+                Apply
+            </Button>
+        </div>
+    );
+    return (
+        <Popover
+            open={open}
+            trigger="click"
+            placement="bottomLeft"
+            onOpenChange={(next) => {
+                if (!next && saving) return;
+                if (next) {
+                    setStart(ticket.startDate ?? "");
+                    setDue(ticket.endDate ?? "");
+                }
+                setOpen(next);
+            }}
+            content={content}
+        >
+            <Button
+                type="text"
+                className="detail-dates-button"
+                disabled={disabled}
+                aria-label="Edit dates"
+            >
+                <span className="detail-date-part">
+                    <CalendarOutlined />
+                    {display(ticket.startDate, "Start")}
+                </span>
+                <ArrowRightOutlined />
+                <span className="detail-date-part">
+                    <CalendarOutlined />
+                    {display(ticket.endDate, "Due")}
+                </span>
+            </Button>
+        </Popover>
+    );
+}
+
+function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceMember[] }) {
+    const [current, setCurrent] = useState(ticket);
+    const [commentsOpen, setCommentsOpen] = useState(true);
+    const [pending, setPending] = useState(0);
+    const [error, setError] = useState("");
+    const [revision, setRevision] = useState(0);
+    const queue = useRef<Promise<unknown>>(Promise.resolve());
+    const { remember } = useTicketTabs();
+    const { account } = useAuth();
+    const { pathname: path, search } = useLocation();
+    const navigate = useNavigate();
+    const [modal, holder] = Modal.useModal();
+    useEffect(() => remember(path, current.title), [remember, path, current.title]);
+
+    function save(patch: UpdateTicketInput): Promise<boolean> {
+        setError("");
+        setPending((n) => n + 1);
+        const task = queue.current.then(async () => {
+            try {
+                const saved = await ticketApi.update(current.id, patch);
+                setCurrent(saved);
+                setRevision((n) => n + 1);
+                return true;
+            } catch (err) {
+                setError(ticketError(err));
+                return false;
+            } finally {
+                setPending((n) => n - 1);
+            }
+        });
+        queue.current = task;
+        return task;
+    }
+    const stageIndex = boardStatuses.findIndex((s) => s.value === current.status);
+    const stage = boardStatuses[stageIndex];
+    const next = boardStatuses[stageIndex + 1];
+    const priority = priorities.find((p) => p.value === current.priority)!;
+    const disabled = !current.canMove || pending > 0;
+    const selectedMembers = [
+        ...members,
+        ...current.assigneeMembers.filter((m) => !members.some((member) => member.id === m.id)),
+    ];
+    const participants = selectedMembers.filter(
+        (m) =>
+            current.assignees.includes(m.id) || m.id === current.createdBy || m.id === account?.id,
+    );
+    return (
+        <section className={`detail-layout ${commentsOpen ? "with-comments" : ""}`}>
+            <div className="detail-main">
+                {holder}
+                <div className="detail-location">
+                    <span>{current.workspaceName}</span>
+                    <span aria-hidden="true">/</span>
+                    <span>Ticket details</span>
+                </div>
+                <div className="detail-title-row">
+                    <InlineTicketField
+                        key={current.title}
+                        value={current.title}
+                        label="Ticket title"
+                        className="detail-title-input"
+                        maxLength={450}
+                        disabled={!current.canEdit}
+                        onCommit={(value) => {
+                            const title = value.trim();
+                            if (!title) {
+                                setError("Ticket title is required.");
+                                return Promise.resolve(false);
+                            }
+                            return title === current.title
+                                ? Promise.resolve(true)
+                                : save({ title });
+                        }}
+                    />
+                    {!commentsOpen && (
+                        <Button
+                            icon={<MessageOutlined />}
+                            aria-label="Open comments"
+                            onClick={() => setCommentsOpen(true)}
+                        >
+                            Comments
+                        </Button>
+                    )}
+                </div>
+                <Space wrap className="tm-detail-actions">
+                    {current.canDelete && (
+                        <ShareButton kind="tickets" id={current.id} spaceId={current.workspaceId} />
+                    )}
+                    {current.canDelete && (
+                        <Button
+                            danger
+                            icon={<DeleteOutlined />}
+                            disabled={pending > 0}
+                            onClick={() =>
+                                modal.confirm({
+                                    title: "Delete ticket?",
+                                    content: current.title,
+                                    okButtonProps: { danger: true },
+                                    okText: "Delete",
+                                    onOk: async () => {
+                                        try {
+                                            await ticketApi.remove(current.id);
+                                            navigate(
+                                                path.split("/tickets/")[0] +
+                                                    (path.startsWith("/schedule/") ? search : ""),
+                                                { replace: true },
+                                            );
+                                        } catch (e) {
+                                            setError(ticketError(e));
+                                        }
+                                    },
+                                })
+                            }
+                        >
+                            Delete ticket
+                        </Button>
+                    )}
+                </Space>
+                <div className="detail-save-state" role="status">
+                    {pending > 0 ? "Saving…" : !current.canMove ? <Tag>Read only</Tag> : null}
+                </div>
+                {error && (
+                    <Alert
+                        type="error"
+                        showIcon
+                        title={error}
+                        closable
+                        onClose={() => setError("")}
+                    />
+                )}
+                <div className="detail-fields">
+                    <Field label="Status" icon={<ClockCircleOutlined />}>
+                        <div className="detail-status-controls">
+                            <div className="detail-stage" style={{ backgroundColor: stage.color }}>
+                                <Dropdown
+                                    trigger={["click"]}
+                                    disabled={disabled}
+                                    menu={{
+                                        items: boardStatuses.map((s) => ({
+                                            key: s.value,
+                                            label: s.label,
+                                        })),
+                                        selectedKeys: [current.status],
+                                        selectable: true,
+                                        onClick: ({ key }) => void save({ status: key as Status }),
+                                    }}
+                                >
+                                    <button
+                                        className="detail-stage-label"
+                                        type="button"
+                                        disabled={disabled}
+                                        aria-label="Change status"
+                                    >
+                                        {stage.label.toUpperCase()}
+                                    </button>
+                                </Dropdown>
+                                <Tooltip
+                                    title={
+                                        next ? `Move to next stage: ${next.label}` : "Final stage"
+                                    }
+                                >
+                                    <button
+                                        className="detail-next"
+                                        type="button"
+                                        disabled={disabled || !next}
+                                        aria-label="Move to next stage"
+                                        onClick={() => next && void save({ status: next.value })}
+                                    >
+                                        <RightOutlined />
+                                    </button>
+                                </Tooltip>
+                            </div>
+                            <Tooltip title="Mark completed">
+                                <Button
+                                    icon={<CheckOutlined />}
+                                    size="small"
+                                    aria-label="Mark completed"
+                                    type={current.status === "completed" ? "primary" : "default"}
+                                    disabled={disabled || current.status === "completed"}
+                                    onClick={() => void save({ status: "completed" })}
+                                />
+                            </Tooltip>
+                        </div>
+                    </Field>
+                    <Field label="Assignees" icon={<UserOutlined />}>
+                        <AssigneeSelect
+                            members={selectedMembers}
+                            value={current.assignees}
+                            showSingleName
+                            disabled={!current.canEdit || pending > 0}
+                            onChange={(assignees) => void save({ assignees })}
+                        />
+                    </Field>
+                    <Field label="Estimate" icon={<HourglassOutlined />}>
+                        <InlineTicketField
+                            key={estimateText(current.estimate)}
+                            label="Estimate"
+                            value={estimateText(current.estimate)}
+                            placeholder="Set estimate"
+                            disabled={!current.canEdit}
+                            maxLength={18}
+                            onCommit={(value) => {
+                                try {
+                                    return save({ estimate: parseEstimate(value) });
+                                } catch (err) {
+                                    setError(ticketError(err));
+                                    return Promise.resolve(false);
+                                }
+                            }}
+                        />
+                    </Field>
+                    <Field label="Priority" icon={<FlagOutlined />}>
+                        <Dropdown
+                            trigger={["click"]}
+                            disabled={!current.canEdit || pending > 0}
+                            menu={{
+                                items: priorities.map((p) => ({
+                                    key: p.value,
+                                    label: (
+                                        <span className="detail-priority-item">
+                                            <FlagFilled style={{ color: p.color }} />
+                                            {p.label}
+                                        </span>
+                                    ),
+                                })),
+                                selectable: true,
+                                selectedKeys: [current.priority],
+                                onClick: ({ key }) => void save({ priority: key as Priority }),
+                            }}
+                        >
+                            <Button
+                                type="text"
+                                aria-label="Priority"
+                                disabled={!current.canEdit || pending > 0}
+                            >
+                                <FlagFilled style={{ color: priority.color }} />
+                                {priority.label}
+                            </Button>
+                        </Dropdown>
+                    </Field>
+                    <Field label="Dates" icon={<CalendarOutlined />}>
+                        <DateEditor
+                            ticket={current}
+                            disabled={!current.canEdit || pending > 0}
+                            onSave={save}
+                        />
+                    </Field>
+                    <Field label="Space" icon={<FolderOutlined />}>
+                        <span className="detail-space-name">{current.workspaceName}</span>
+                    </Field>
+                </div>
+                <Field label="Tags" icon={<TagsOutlined />}>
+                    {current.canEdit ? (
+                        <Select
+                            mode="tags"
+                            aria-label="Ticket tags"
+                            placeholder="Add tags"
+                            value={current.tags}
+                            tokenSeparators={[","]}
+                            maxCount={12}
+                            style={{ width: "100%" }}
+                            disabled={pending > 0}
+                            onChange={(tags) => void save({ tags })}
+                        />
+                    ) : (
+                        <div className="tm-tag-list">
+                            {current.tags.map((t) => (
+                                <Tag key={t}>{t}</Tag>
+                            ))}
+                        </div>
+                    )}
+                </Field>
+                <div className="detail-description">
+                    <h2>Description</h2>
+                    <InlineTicketField
+                        key={current.description ?? ""}
+                        value={current.description ?? ""}
+                        label="Description"
+                        placeholder="Description..."
+                        multiline
+                        maxLength={12000}
+                        disabled={!current.canEdit}
+                        onCommit={(value) => save({ description: value.trim() || null })}
+                    />
+                </div>
+                <TicketExecutionPanel key={current.id} ticket={current} />
+            </div>
+            {commentsOpen && (
+                <TicketComments
+                    ticketId={current.id}
+                    canComment={current.canComment}
+                    participants={participants}
+                    revision={revision}
+                    onClose={() => setCommentsOpen(false)}
+                />
+            )}
+        </section>
+    );
+}
+
+export default function TicketDetailPage() {
+    const { id, spaceId } = useParams();
+    const [data, setData] = useState<{ ticket: Ticket; members: WorkspaceMember[] } | null>(null);
+    const [error, setError] = useState("");
+    const [retry, setRetry] = useState(0);
+    useEffect(() => {
+        if (!id) return;
+        const controller = new AbortController();
+        ticketApi
+            .get(id, controller.signal)
+            .then(async (ticket) => {
+                if (spaceId && ticket.workspaceId !== spaceId)
+                    throw new Error("Ticket not found in this space");
+                const members =
+                    ticket.canEdit || ticket.canComment || ticket.canMove
+                        ? await ticketApi.members(ticket.workspaceId, controller.signal)
+                        : ticket.assigneeMembers;
+                if (!controller.signal.aborted) {
+                    setData({ ticket, members });
+                    setError("");
+                }
+            })
+            .catch((err) => {
+                if (!controller.signal.aborted) setError(ticketError(err));
+            });
+        return () => controller.abort();
+    }, [id, spaceId, retry]);
+    return error ? (
+        <div className="tasks-page">
+            <Alert
+                type="error"
+                showIcon
+                title={error}
+                action={<Button onClick={() => setRetry((n) => n + 1)}>Retry</Button>}
+            />
+        </div>
+    ) : data && data.ticket.id === id && (!spaceId || data.ticket.workspaceId === spaceId) ? (
+        <TicketEditor
+            key={(spaceId ?? "tasks") + "/" + data.ticket.id}
+            ticket={data.ticket}
+            members={data.members}
+        />
+    ) : (
+        <Spin className="tasks-loading" />
+    );
+}

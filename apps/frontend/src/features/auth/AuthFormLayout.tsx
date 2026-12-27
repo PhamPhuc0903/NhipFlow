@@ -1,0 +1,86 @@
+import { Alert, Button, Tooltip, Typography } from "antd";
+import { CheckSquareFilled, GoogleOutlined } from "@ant-design/icons";
+import { useId, useState, type ReactNode } from "react";
+import "./LoginPage.css";
+import { useSearchParams } from "react-router-dom";
+import { openGoogle, useGoogleEnabled } from "../google/GoogleApi";
+
+interface AuthFormLayoutProps {
+    title: string;
+    subtitle: ReactNode;
+    children: ReactNode;
+}
+
+export function AuthFormLayout({ title, subtitle, children }: AuthFormLayoutProps) {
+    const headingId = useId();
+    const [params] = useSearchParams();
+    const google = params.get("google");
+
+    return (
+        <main className="login-shell">
+            <section className="login-section" aria-labelledby={headingId}>
+                <div className="login-brand">
+                    <span className="workspace-image">
+                        <CheckSquareFilled />
+                    </span>{" "}
+                    Ticket Management
+                </div>
+                <header className="login-heading">
+                    <Typography.Title id={headingId} level={1}>
+                        {title}
+                    </Typography.Title>
+                    <p>{subtitle}</p>
+                </header>
+                {google && (
+                    <Alert
+                        showIcon
+                        type={google === "cancelled" ? "info" : "warning"}
+                        title={
+                            google === "conflict"
+                                ? "An account already uses this email. Sign in with your password."
+                                : google === "cancelled"
+                                  ? "Google sign-in was cancelled."
+                                  : "Google sign-in could not be completed. Try again or use your password."
+                        }
+                    />
+                )}
+                {children}
+            </section>
+        </main>
+    );
+}
+
+export function GoogleSignInButton() {
+    const enabled = useGoogleEnabled();
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState("");
+    async function start() {
+        setBusy(true);
+        setError("");
+        try {
+            await openGoogle("login");
+        } catch (e) {
+            setError(e instanceof Error ? e.message : "Unable to connect to Google.");
+            setBusy(false);
+        }
+    }
+    return (
+        <>
+            {error && <Alert type="error" showIcon title={error} />}
+            <Tooltip title={enabled === false ? "Google sign-in is not configured yet" : undefined}>
+                <span className="login-google">
+                    <Button
+                        icon={<GoogleOutlined />}
+                        htmlType="button"
+                        block
+                        disabled={!enabled}
+                        loading={busy || enabled === null}
+                        onClick={() => void start()}
+                    >
+                        Continue with Google
+                    </Button>
+                </span>
+            </Tooltip>
+        </>
+    );
+}

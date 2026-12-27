@@ -1,0 +1,159 @@
+import {
+    ExpandAltOutlined,
+    FlagFilled,
+    CalendarOutlined,
+    ClockCircleOutlined,
+    CheckSquareOutlined,
+    LinkOutlined,
+    RocketOutlined,
+} from "@ant-design/icons";
+import { Button, Tag, Tooltip } from "antd";
+import type { Status, Ticket, UpdateTicketInput, WorkspaceMember } from "@ticket/shared";
+import dayjs from "dayjs";
+import { Link } from "react-router-dom";
+import { AssigneeSelect } from "./AssigneeSelect";
+import { StatusDot, TicketStatus } from "./TicketStatus";
+import "../agile/Agile.css";
+
+export function TicketCard({
+    ticket,
+    members,
+    busy,
+    onUpdate,
+    onDrag,
+    showSpace,
+    detailPath,
+}: {
+    ticket: Ticket;
+    members: WorkspaceMember[];
+    busy: boolean;
+    showSpace: boolean;
+    detailPath: string;
+    onUpdate: (ticket: Ticket, patch: UpdateTicketInput) => void;
+    onDrag: (id: string | null) => void;
+}) {
+    const overdue = Boolean(
+        ticket.endDate &&
+        ticket.status !== "completed" &&
+        dayjs(ticket.endDate).isBefore(dayjs(), "day"),
+    );
+    return (
+        <article
+            className="ticket-card"
+            draggable={ticket.canMove && !busy}
+            onDragStart={(event) => {
+                if (!ticket.canMove || busy) {
+                    event.preventDefault();
+                    return;
+                }
+                event.dataTransfer.setData("application/x-tm-ticket", ticket.id);
+                event.dataTransfer.effectAllowed = "move";
+                onDrag(ticket.id);
+            }}
+            onDragEnd={() => onDrag(null)}
+        >
+            <div className="ticket-card-top">
+                <div className="ticket-card-meta">
+                    <StatusDot status={ticket.status} />
+                    {showSpace && (
+                        <span className="ticket-space-label" title={ticket.workspaceName}>
+                            {ticket.workspaceName}
+                        </span>
+                    )}
+                </div>
+                <Link to={detailPath} aria-label={`Expand ${ticket.title}`} title="Ticket detail">
+                    <ExpandAltOutlined />
+                </Link>
+            </div>
+            <Link className="ticket-title" to={detailPath}>
+                {ticket.title}
+            </Link>
+            {ticket.description && <p className="ticket-description">{ticket.description}</p>}
+            {!!ticket.tags.length && (
+                <div className="tm-tag-list">
+                    {ticket.tags.map((t) => (
+                        <Tag key={t}>{t}</Tag>
+                    ))}
+                </div>
+            )}
+            {(ticket.sprintName ||
+                ticket.checklistTotal > 0 ||
+                ticket.loggedMinutes > 0 ||
+                ticket.blocked) && (
+                <div className="ticket-extra-metrics">
+                    {ticket.sprintName && (
+                        <span title={ticket.sprintName}>
+                            <RocketOutlined />
+                            {ticket.sprintName}
+                        </span>
+                    )}
+                    {ticket.checklistTotal > 0 && (
+                        <span title="Checklist completion">
+                            <CheckSquareOutlined />
+                            {ticket.checklistDone}/{ticket.checklistTotal}
+                        </span>
+                    )}
+                    {ticket.loggedMinutes > 0 && (
+                        <span title="Logged minutes">
+                            <ClockCircleOutlined />
+                            {Math.round((ticket.loggedMinutes / 60) * 100) / 100}h logged
+                        </span>
+                    )}
+                    {ticket.blocked && (
+                        <span className="ticket-blocked">
+                            <LinkOutlined />
+                            Blocked
+                        </span>
+                    )}
+                </div>
+            )}
+            <div className="ticket-card-footer">
+                <AssigneeSelect
+                    members={members}
+                    value={ticket.assignees}
+                    disabled={busy || !ticket.canEdit}
+                    onChange={(assignees) => onUpdate(ticket, { assignees })}
+                />
+                <div className="ticket-metadata">
+                    <Tooltip title={`Priority: ${ticket.priority}`}>
+                        <span
+                            className="ticket-priority"
+                            data-priority={ticket.priority}
+                            aria-label={`Priority: ${ticket.priority}`}
+                        >
+                            <FlagFilled /> <span>{ticket.priority}</span>
+                        </span>
+                    </Tooltip>
+                    {ticket.estimate != null && (
+                        <span className="ticket-muted">
+                            <ClockCircleOutlined /> {ticket.estimate}h
+                        </span>
+                    )}
+                    {ticket.endDate && (
+                        <Tooltip title={`Due ${ticket.endDate}${overdue ? " · Overdue" : ""}`}>
+                            <span
+                                className={`ticket-muted ticket-due ${overdue ? "overdue" : ""}`}
+                                aria-label={`Due ${ticket.endDate}${overdue ? " · Overdue" : ""}`}
+                            >
+                                <CalendarOutlined /> {dayjs(ticket.endDate).format("MMM D")}
+                            </span>
+                        </Tooltip>
+                    )}
+                </div>
+            </div>
+            <div className="ticket-move">
+                {ticket.canMove ? (
+                    <TicketStatus
+                        value={ticket.status}
+                        disabled={busy}
+                        onChange={(status: Status) => onUpdate(ticket, { status })}
+                    />
+                ) : (
+                    <Button type="text" size="small" disabled>
+                        Read only
+                    </Button>
+                )}
+            </div>
+        </article>
+    );
+}

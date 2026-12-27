@@ -159,3 +159,11 @@ Do not run it against production. Login, registration and reset throttling
 are process-local; use centralized limits and durable mail delivery before
 multi-instance production. Email address editing and verification, OAuth,
 and global Admin Console authorization are not implemented in this feature.
+
+On the Register page, **Remember me** is selected by default. A selected box
+creates the existing seven-day persistent session; clearing the box creates a
+browser-session cookie (no `Max-Age` or `Expires`) and a maximum lifetime of
+12 hours in MySQL. Browser session-restore settings may retain session cookies on
+restart, but the server still enforces expiration. Changing the password
+preserves the current session's persistence policy. The Login page retains its
+existing seven-day behavior.

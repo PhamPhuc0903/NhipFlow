@@ -3,6 +3,7 @@ import { once } from "node:events";
 import { after, before, test } from "node:test";
 import { app } from "../dist/App.js";
 import { parseCreate } from "../dist/modules/tickets/TicketValidation.js";
+import { mapGoogleEvent, monthRange } from "../dist/modules/google/GoogleEvents.js";
 
 let server;
 let baseUrl;
@@ -90,16 +91,27 @@ test("unknown API path returns a JSON 404", async () => {
 
 const input = { workspaceId: "c5830cae-8224-4134-b933-e43aa3117ee7", title: "  Fix layout  " };
 test("ticket defaults and date conversion follow the MySQL schema", () => {
-    const ticket = parseCreate({ ...input, endDate: "2028-02-29", estimate: 1.5 });
+    const ticket = parseCreate({
+        ...input,
+        startDate: "2028-02-01",
+        endDate: "2028-02-29",
+        estimate: 1.5,
+    });
     assert.equal(ticket.title, "Fix layout");
     assert.equal(ticket.status, "open");
     assert.equal(ticket.priority, "normal");
     assert.equal(ticket.minutes, 90);
+    assert.equal(ticket.startDate, "2028-02-01");
     assert.equal(ticket.deadline, "2028-02-29 23:59:59.999");
 });
 
 test("invalid dates and negative estimates are rejected before creating a ticket", () => {
-    for (const invalid of [{ endDate: "2026-02-29" }, { estimate: -1 }, { title: "  " }]) {
+    for (const invalid of [
+        { endDate: "2026-02-29" },
+        { startDate: "2028-03-01", endDate: "2028-02-29" },
+        { estimate: -1 },
+        { title: "  " },
+    ]) {
         assert.throws(() => parseCreate({ ...input, ...invalid }), { status: 400 });
     }
 });
@@ -151,4 +163,96 @@ test("auth validates registration and profile mutations before DB", async () => 
         body: "{}",
     });
     assert.equal(profile.status, 401);
+});
+
+test("Google OAuth uses a one-time browser-bound state and PKCE", async () => {
+    const previous = [process.env.GOOGLE_CLIENT_ID, process.env.GOOGLE_CLIENT_SECRET];
+    try {
+        delete process.env.GOOGLE_CLIENT_ID;
+        delete process.env.GOOGLE_CLIENT_SECRET;
+        const headers = {
+            Origin: process.env.APP_PUBLIC_URL ?? "http://localhost:5173",
+            "Content-Type": "application/json",
+            "X-TM-Request": "auth",
+        };
+        assert.deepEqual(await (await fetch(baseUrl + "/google/status")).json(), {
+            enabled: false,
+        });
+        assert.equal(
+            (await fetch(baseUrl + "/google/login", { method: "POST", headers, body: "{}" }))
+                .status,
+            503,
+        );
+        process.env.GOOGLE_CLIENT_ID = "test-client";
+        process.env.GOOGLE_CLIENT_SECRET = "test-secret";
+        const start = await fetch(baseUrl + "/google/login", {
+            method: "POST",
+            headers,
+            body: "{}",
+        });
+        assert.equal(start.status, 200);
+        const url = new URL((await start.json()).url);
+        assert.equal(url.origin, "https://accounts.google.com");
+        assert.equal(url.searchParams.get("code_challenge_method"), "S256");
+        assert.ok(url.searchParams.get("code_challenge"));
+        const state = url.searchParams.get("state");
+        assert.ok(state);
+        const browser = start.headers.getSetCookie()[0].split(";")[0];
+        const callback = baseUrl + "/google/callback?error=access_denied&state=" + state;
+        assert.equal((await fetch(callback, { redirect: "manual" })).status, 400);
+        const cancelled = await fetch(callback, {
+            headers: { Cookie: browser },
+            redirect: "manual",
+        });
+        assert.equal(cancelled.status, 303);
+        assert.equal(
+            new URL(cancelled.headers.get("location")).searchParams.get("google"),
+            "cancelled",
+        );
+        assert.equal(
+            (await fetch(callback, { headers: { Cookie: browser }, redirect: "manual" })).status,
+            400,
+        );
+        assert.equal(
+            (
+                await fetch(baseUrl + "/google/calendar", {
+                    method: "POST",
+                    headers,
+                    body: '{"month":"2028-02"}',
+                })
+            ).status,
+            401,
+        );
+    } finally {
+        for (const [i, key] of ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"].entries()) {
+            if (previous[i] === undefined) delete process.env[key];
+            else process.env[key] = previous[i];
+        }
+    }
+});
+
+test("Google event conversion handles exclusive all-day end, local timezone and identity", () => {
+    const item = {
+        id: "a",
+        summary: "Test",
+        start: { date: "2028-02-28" },
+        end: { date: "2028-03-01" },
+    };
+    const allDay = mapGoogleEvent(item, "subject");
+    assert.equal(allDay.startsAt, "2028-02-28 00:00:00");
+    assert.equal(allDay.endsAt, "2028-02-29 23:59:59");
+    assert.notEqual(allDay.externalId, mapGoogleEvent(item, "other").externalId);
+    assert.equal(mapGoogleEvent({ ...item, status: "cancelled" }, "subject"), null);
+    const timed = mapGoogleEvent(
+        {
+            id: "b",
+            start: { dateTime: "2028-02-28T20:00:00Z" },
+            end: { dateTime: "2028-02-28T21:00:00Z" },
+        },
+        "subject",
+    );
+    assert.equal(timed.startsAt, "2028-02-29 03:00:00");
+    assert.equal(timed.endsAt, "2028-02-29 04:00:00");
+    assert.equal(monthRange("2028-12").timeMax, "2029-01-01T00:00:00+07:00");
+    assert.throws(() => monthRange("2028-13"));
 });

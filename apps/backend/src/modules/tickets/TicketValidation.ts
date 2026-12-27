@@ -25,6 +25,18 @@ export function parseCreate(body: unknown) {
     const priority = PRIORITIES.find((p) => p === (data.priority ?? "normal"));
     if (!status || !priority) throw new HttpError(400, "Invalid status or priority");
 
+    const rawTags = data.tags ?? [];
+    if (
+        !Array.isArray(rawTags) ||
+        rawTags.length > 12 ||
+        rawTags.some((t) => typeof t !== "string" || !t.trim() || [...t.trim()].length > 100)
+    )
+        throw new HttpError(400, "Tags must contain 1 to 100 characters (maximum 12)");
+    const tags = [
+        ...new Map(
+            (rawTags as string[]).map((t) => [t.trim().toLocaleLowerCase(), t.trim()]),
+        ).values(),
+    ];
     const ids = data.assignees ?? [];
     if (!Array.isArray(ids)) throw new HttpError(400, "Assignees must be an array");
     const assignees = [...new Set(ids.map((id) => uuid(id, "assignee")))];
@@ -41,8 +53,9 @@ export function parseCreate(body: unknown) {
         minutes = Math.round(data.estimate * 60);
     }
     const endDate = data.endDate == null ? null : day(data.endDate, "endDate");
-    if (data.startDate != null && day(data.startDate, "startDate") !== endDate) {
-        throw new HttpError(400, "Only a single deadline is supported. Use endDate.");
+    const startDate = data.startDate == null ? null : day(data.startDate, "startDate");
+    if (startDate && endDate && startDate > endDate) {
+        throw new HttpError(400, "Start date cannot be after due date");
     }
     return {
         title: data.title.trim(),
@@ -51,7 +64,35 @@ export function parseCreate(body: unknown) {
         status,
         priority,
         assignees,
+        tags,
         minutes,
+        startDate,
         deadline: endDate ? endDate + " 23:59:59.999" : null,
     };
+}
+
+export function parseUpdate(body: unknown) {
+    if (!body || typeof body !== "object" || Array.isArray(body))
+        throw new HttpError(400, "Expected ticket changes");
+    const data = body as Record<string, unknown>;
+    const allowed = [
+        "title",
+        "tags",
+        "description",
+        "status",
+        "priority",
+        "assignees",
+        "estimate",
+        "startDate",
+        "endDate",
+    ];
+    if (!Object.keys(data).length || Object.keys(data).some((key) => !allowed.includes(key)))
+        throw new HttpError(400, "Unsupported ticket changes");
+    if ("status" in data && !STATUSES.some((status) => status === data.status))
+        throw new HttpError(400, "Invalid status");
+    if ("priority" in data && !PRIORITIES.some((priority) => priority === data.priority))
+        throw new HttpError(400, "Invalid priority");
+    if ("assignees" in data && !Array.isArray(data.assignees))
+        throw new HttpError(400, "Assignees must be an array");
+    return data;
 }

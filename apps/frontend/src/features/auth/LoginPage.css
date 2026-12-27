@@ -1,0 +1,119 @@
+.login-shell {
+    min-height: 100dvh;
+    display: grid;
+    place-items: center;
+    background: #f5f7fb;
+    color: var(--tm-ink);
+    padding: 30px 16px;
+}
+.login-section {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    width: 100%;
+    max-width: 460px;
+    padding: 32px;
+    background: white;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    box-shadow: 0 5px 25px #2234540b;
+}
+.login-brand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    color: var(--tm-ink);
+    font-weight: 650;
+    font-size: 15px;
+}
+.login-brand .workspace-image {
+    width: 32px;
+    height: 32px;
+    flex: 0 0 32px;
+    border-radius: 8px;
+    background: var(--tm-brand);
+    color: white;
+    display: grid;
+    place-items: center;
+    font-size: 17px;
+}
+.login-heading {
+    text-align: center;
+}
+.login-heading h1.ant-typography {
+    margin: 0 0 7px;
+    font-size: clamp(26px, 6vw, 32px);
+    font-weight: 650;
+    line-height: 1.2;
+    letter-spacing: -0.7px;
+    color: var(--tm-ink);
+}
+.login-heading p {
+    font-size: 13px;
+    color: var(--tm-muted);
+    line-height: 1.5;
+}
+.login-heading a,
+.login-forgot {
+    color: var(--tm-brand);
+    font-weight: 550;
+}
+.login-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+}
+.login-form .ant-form-item {
+    margin-bottom: 0;
+}
+.login-form .ant-form-item-label {
+    padding-bottom: 6px;
+}
+.login-form .ant-input,
+.login-form .ant-input-affix-wrapper {
+    min-height: 42px;
+    padding-inline: 12px;
+}
+.login-form .ant-input-affix-wrapper .ant-input {
+    min-height: 0;
+    padding-inline: 0;
+}
+.login-form .ant-btn {
+    height: 42px;
+}
+.login-google {
+    display: block;
+    width: 100%;
+}
+.login-forgot {
+    align-self: center;
+    font-size: 13px;
+    text-decoration: none;
+}
+.login-forgot:hover {
+    text-decoration: underline;
+}
+.login-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+.register-form .register-remember .ant-form-item-control-input {
+    min-height: 0;
+}
+.register-form .ant-checkbox-wrapper {
+    line-height: 1.4;
+}
+@media (max-width: 600px) {
+    .login-section {
+        padding: 23px 18px;
+        gap: 17px;
+    }
+}

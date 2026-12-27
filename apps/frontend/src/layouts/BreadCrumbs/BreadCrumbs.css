@@ -2,37 +2,62 @@
     display: flex;
     flex-shrink: 0;
     align-items: center;
-    height: 40px;
-    padding: 4px 16px;
+    height: 43px;
+    padding: 0 20px;
     gap: 8px;
     border-bottom: 1px solid var(--border-color);
+    background: var(--tm-surface);
 }
-
 .breadcrumb .ant-breadcrumb {
     min-width: 0;
     overflow-x: auto;
+    scrollbar-width: thin;
 }
-
 .breadcrumb .ant-breadcrumb ol {
     flex-wrap: nowrap;
     gap: 4px;
 }
-
+.breadcrumb .ant-breadcrumb ol > li {
+    flex-shrink: 0;
+}
 .breadcrumb .ant-breadcrumb-link a {
     display: block;
     height: auto;
     margin: 0;
-    padding: 4px 12px;
-    color: #4b5563;
+    padding: 8px 12px;
+    color: var(--tm-muted);
+    white-space: nowrap;
+    font-size: 12px;
+    border-bottom: 2px solid transparent;
 }
-
+.breadcrumb .ant-breadcrumb-link a:hover {
+    background: var(--tm-canvas);
+    color: var(--tm-brand);
+}
 .breadcrumb .ant-breadcrumb-link a[aria-current="page"] {
-    background: var(--active-background);
+    background: #f3f6fd;
+    color: #2b4da9;
+    border-bottom-color: var(--tm-brand);
+    font-weight: 650;
+    border-radius: 5px 5px 0 0;
 }
-
 button.breadcrumb-back {
-    width: 40px;
+    width: 30px;
     flex-shrink: 0;
-    border-radius: 0;
-    border-right: 2px solid var(--border-color);
+    color: var(--tm-muted);
+}
+.breadcrumb .ant-breadcrumb-link a.ticket-tab {
+    max-width: min(66vw, 900px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.breadcrumb .ant-breadcrumb-link a.space-tab {
+    max-width: min(48vw, 320px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+@media (max-width: 767px) {
+    .breadcrumb {
+        padding: 0 8px;
+    }
 }
