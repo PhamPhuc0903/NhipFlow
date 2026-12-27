@@ -9,6 +9,7 @@ import {
 } from "./http";
 import { accountStatsRoutes } from "./modules/auth/AccountStatsRoutes";
 import { authRoutes } from "./modules/auth/AuthRoutes";
+import { agileRoutes } from "./modules/agile/AgileRoutes";
 import { googleRoutes } from "./modules/google/GoogleRoutes";
 import { notificationRoutes } from "./modules/notifications/NotificationRoutes";
 import { eventRoutes } from "./modules/schedule/EventRoutes";
@@ -39,6 +40,11 @@ app.get("/api/ready", async (_req, res) => {
             timeout: 3000,
         });
         await pool.query({ sql: "SELECT start_date FROM tickets LIMIT 0", timeout: 3000 });
+        await pool.query({ sql: "SELECT id FROM agile_sprints LIMIT 0", timeout: 3000 });
+        await pool.query({
+            sql: "SELECT ticket_id FROM agile_dependencies LIMIT 0",
+            timeout: 3000,
+        });
         res.json({ status: "ready" });
     } catch {
         res.status(503).json({ status: "unavailable" });
@@ -48,6 +54,7 @@ app.get("/api/ready", async (_req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/google", googleRoutes);
 app.use("/api/account-stats", requireTicketSession, accountStatsRoutes);
+app.use("/api/agile", requireTicketSession, agileRoutes);
 app.use("/api/tickets", requireTicketSession, ticketRoutes);
 app.use("/api/workspaces", requireTicketSession, workspaceRoutes);
 app.use("/api/pages", requireTicketSession, pageRoutes);

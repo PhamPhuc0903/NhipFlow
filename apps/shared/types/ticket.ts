@@ -33,6 +33,12 @@ export interface Ticket extends CreateTicketInput {
     workspaceName: string;
     assigneeMembers: WorkspaceMember[];
     deadline: string | null; // MySQL DATETIME in the database's local time
+    sprintId: string | null;
+    sprintName: string | null;
+    checklistTotal: number;
+    checklistDone: number;
+    loggedMinutes: number;
+    blocked: boolean;
 }
 
 export interface ScheduleItem {

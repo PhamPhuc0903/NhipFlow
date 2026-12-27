@@ -3,6 +3,9 @@ import {
     FlagFilled,
     CalendarOutlined,
     ClockCircleOutlined,
+    CheckSquareOutlined,
+    LinkOutlined,
+    RocketOutlined,
 } from "@ant-design/icons";
 import { Button, Tag, Tooltip } from "antd";
 import type { Status, Ticket, UpdateTicketInput, WorkspaceMember } from "@ticket/shared";
@@ -10,6 +13,7 @@ import dayjs from "dayjs";
 import { Link } from "react-router-dom";
 import { AssigneeSelect } from "./AssigneeSelect";
 import { StatusDot, TicketStatus } from "./TicketStatus";
+import "../agile/Agile.css";
 
 export function TicketCard({
     ticket,
@@ -70,6 +74,37 @@ export function TicketCard({
                     {ticket.tags.map((t) => (
                         <Tag key={t}>{t}</Tag>
                     ))}
+                </div>
+            )}
+            {(ticket.sprintName ||
+                ticket.checklistTotal > 0 ||
+                ticket.loggedMinutes > 0 ||
+                ticket.blocked) && (
+                <div className="ticket-extra-metrics">
+                    {ticket.sprintName && (
+                        <span title={ticket.sprintName}>
+                            <RocketOutlined />
+                            {ticket.sprintName}
+                        </span>
+                    )}
+                    {ticket.checklistTotal > 0 && (
+                        <span title="Checklist completion">
+                            <CheckSquareOutlined />
+                            {ticket.checklistDone}/{ticket.checklistTotal}
+                        </span>
+                    )}
+                    {ticket.loggedMinutes > 0 && (
+                        <span title="Logged minutes">
+                            <ClockCircleOutlined />
+                            {Math.round((ticket.loggedMinutes / 60) * 100) / 100}h logged
+                        </span>
+                    )}
+                    {ticket.blocked && (
+                        <span className="ticket-blocked">
+                            <LinkOutlined />
+                            Blocked
+                        </span>
+                    )}
                 </div>
             )}
             <div className="ticket-card-footer">

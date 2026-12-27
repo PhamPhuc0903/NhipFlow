@@ -35,6 +35,7 @@ import { AssigneeSelect } from "./AssigneeSelect";
 import { InlineTicketField } from "./InlineTicketField";
 import { estimateText, parseEstimate } from "./TicketEstimate";
 import { ticketApi, ticketError } from "./TicketApi";
+import { TicketExecutionPanel } from "../agile/TicketExecutionPanel";
 import { TicketComments } from "./TicketComments";
 import { boardStatuses } from "./TicketStatuses";
 import { ShareButton } from "../resources/ShareButton";
@@ -439,6 +440,7 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
                         onCommit={(value) => save({ description: value.trim() || null })}
                     />
                 </div>
+                <TicketExecutionPanel key={current.id} ticket={current} />
             </div>
             {commentsOpen && (
                 <TicketComments

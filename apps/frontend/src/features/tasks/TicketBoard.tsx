@@ -18,6 +18,7 @@ import type {
 } from "@ticket/shared";
 import { useEffect, useState, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
+import { agileApi } from "../agile/AgileApi";
 import { NewSpaceButton } from "../spaces/NewSpaceButton";
 import { ticketApi, ticketError } from "../tickets/TicketApi";
 import { TicketCard } from "../tickets/TicketCard";
@@ -62,6 +63,7 @@ export function TicketBoard({
             ? rawPriority
             : "all";
     const rawSpace = params.get("space");
+    const sprintFilter = params.get("sprint") ?? "all";
     const spaceFilter =
         !workspaceId && workspaces.some((space) => space.id === rawSpace) ? rawSpace! : "all";
     const setFilter = (key: string, value: string, fallback: string) =>
@@ -145,6 +147,9 @@ export function TicketBoard({
                         tickets: current.tickets.map((t) => (t.id === saved.id ? saved : t)),
                     },
             );
+            // The change can also unblock dependent tickets elsewhere on this board.
+            const refreshed = await ticketApi.list(workspaceId);
+            setData((current) => current && { ...current, tickets: refreshed });
         });
     }
 
@@ -153,13 +158,46 @@ export function TicketBoard({
             const saved = await ticketApi.create(input);
             setData((current) => current && { ...current, tickets: [saved, ...current.tickets] });
             setCreating(null);
-            clearFilters();
+            if (workspaceId && sprintFilter !== "all" && sprintFilter !== "backlog") {
+                // Create first so a closed sprint or network error never discards the new ticket.
+                try {
+                    const result = await agileApi.move(workspaceId, saved.id, sprintFilter);
+                    setData((current) => current && { ...current, tickets: result.tickets });
+                    setParams(new URLSearchParams({ sprint: sprintFilter }), { replace: true });
+                } catch (err) {
+                    clearFilters();
+                    throw new Error(
+                        "Ticket was created. Could not assign it to the sprint: " +
+                            ticketError(err),
+                        { cause: err },
+                    );
+                }
+            } else {
+                clearFilters();
+            }
         });
     }
 
+    const sprintOptions = [
+        ...new Map(
+            (data?.tickets ?? [])
+                .filter((t) => t.sprintId)
+                .map((t) => [t.sprintId!, t.sprintName ?? "Sprint"]),
+        ).entries(),
+    ].map(([value, label]) => ({ value, label }));
+    if (
+        sprintFilter !== "all" &&
+        sprintFilter !== "backlog" &&
+        !sprintOptions.some((s) => s.value === sprintFilter)
+    )
+        sprintOptions.push({ value: sprintFilter, label: "Selected sprint" });
     const tickets = (data?.tickets ?? []).filter(
         (ticket) =>
             (priority === "all" || ticket.priority === priority) &&
+            (sprintFilter === "all" ||
+                (sprintFilter === "backlog"
+                    ? !ticket.sprintId && ticket.status !== "completed"
+                    : ticket.sprintId === sprintFilter)) &&
             (spaceFilter === "all" || ticket.workspaceId === spaceFilter) &&
             (scope === "assigned"
                 ? ticket.assignees.includes(accountId)
@@ -179,7 +217,11 @@ export function TicketBoard({
                 .includes(query.toLowerCase().trim()),
     );
     const filtered =
-        scope !== "all" || priority !== "all" || spaceFilter !== "all" || !!query.trim();
+        scope !== "all" ||
+        priority !== "all" ||
+        spaceFilter !== "all" ||
+        sprintFilter !== "all" ||
+        !!query.trim();
     const renderCard = (t: Ticket) => (
         <TicketCard
             key={t.id}
@@ -274,6 +316,16 @@ export function TicketBoard({
                             { value: "high", label: "High" },
                             { value: "normal", label: "Normal" },
                             { value: "low", label: "Low" },
+                        ]}
+                    />
+                    <Select
+                        aria-label="Filter sprint"
+                        value={sprintFilter}
+                        onChange={(value) => setFilter("sprint", value, "all")}
+                        options={[
+                            { value: "all", label: "All sprints" },
+                            { value: "backlog", label: "Backlog" },
+                            ...sprintOptions,
                         ]}
                     />
                     {!workspaceId && (

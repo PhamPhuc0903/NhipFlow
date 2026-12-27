@@ -37,7 +37,7 @@ export const MainLayout = () => {
             ),
         [],
     );
-    if (/^\/spaces\/[^/]+(?:\/pages)?$/.test(pathname) && recents[0] !== pathname) {
+    if (/^\/spaces\/[^/]+(?:\/(?:pages|plan))?$/.test(pathname) && recents[0] !== pathname) {
         setRecents([pathname, ...recents.filter((p) => p !== pathname)].slice(0, 20));
     }
     useEffect(() => {

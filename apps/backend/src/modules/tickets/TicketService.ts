@@ -8,7 +8,14 @@ import { parseCreate, parseUpdate } from "./TicketValidation";
 
 const selectTickets = `
     SELECT t.id, t.workspace_id, t.created_by, t.title, t.description, t.status, t.priority,
-           t.visibility, t.estimate_minutes, w.name AS workspace_name, DATE_FORMAT(t.start_date, '%Y-%m-%d') AS start_date,
+           t.visibility, t.estimate_minutes, w.name AS workspace_name,
+           (SELECT m.sprint_id FROM agile_sprint_tickets m WHERE m.active_ticket=t.id) AS sprint_id,
+           (SELECT s.name FROM agile_sprint_tickets m JOIN agile_sprints s ON s.id=m.sprint_id WHERE m.active_ticket=t.id) AS sprint_name,
+           (SELECT COUNT(*) FROM agile_checklist_items c WHERE c.ticket_id=t.id) AS checklist_total,
+           (SELECT COUNT(*) FROM agile_checklist_items c WHERE c.ticket_id=t.id AND c.is_done=1) AS checklist_done,
+           (SELECT COALESCE(SUM(l.minutes),0) FROM agile_worklogs l WHERE l.ticket_id=t.id) AS logged_minutes,
+           EXISTS (SELECT 1 FROM agile_dependencies d JOIN tickets b ON b.id=d.blocker_id AND b.deleted_at IS NULL
+                   WHERE d.ticket_id=t.id AND b.status<>'completed' AND can_view_ticket(b.id,?)=1) AS blocked, DATE_FORMAT(t.start_date, '%Y-%m-%d') AS start_date,
            DATE_FORMAT(t.created_at, '%Y-%m-%d %H:%i:%s.%f') AS created_at,
            (m.role IN ('owner','admin','member') AND t.created_by=m.user_id) AS can_delete,
            (m.role IN ('owner','admin','member') AND (
@@ -67,6 +74,12 @@ function toTicket(row: RowDataPacket): Ticket {
         assignees: row.assignees ?? [],
         estimate: row.estimate_minutes === null ? null : row.estimate_minutes / 60,
         deadline: row.deadline?.slice(0, 23) ?? null,
+        sprintId: row.sprint_id ?? null,
+        sprintName: row.sprint_name ?? null,
+        checklistTotal: Number(row.checklist_total ?? 0),
+        checklistDone: Number(row.checklist_done ?? 0),
+        loggedMinutes: Number(row.logged_minutes ?? 0),
+        blocked: Boolean(row.blocked),
         endDate: row.deadline?.slice(0, 10) ?? null,
     };
 }
@@ -75,7 +88,7 @@ export async function listTickets(userId: string, workspaceId?: string) {
     const filter = workspaceId ? " AND t.workspace_id = ?" : "";
     const [rows] = await pool.execute<RowDataPacket[]>(
         selectTickets + filter + " ORDER BY t.created_at DESC, t.id",
-        workspaceId ? [userId, userId, workspaceId] : [userId, userId],
+        workspaceId ? [userId, userId, userId, workspaceId] : [userId, userId, userId],
     );
     return rows.map(toTicket);
 }
@@ -86,6 +99,7 @@ export async function getTicket(
     db: PoolConnection | typeof pool = pool,
 ) {
     const [rows] = await db.execute<RowDataPacket[]>(selectTickets + " AND t.id = ?", [
+        userId,
         userId,
         userId,
         id,
@@ -136,8 +150,8 @@ export async function createTicket(userId: string, body: unknown) {
     return inTransaction(async (db) => {
         const [members] = await db.query<RowDataPacket[]>(
             `SELECT m.user_id, m.role FROM workspace_members m
-             JOIN workspaces w ON w.id = m.workspace_id AND w.deleted_at IS NULL
-             JOIN users u ON u.id = m.user_id AND u.is_active = 1 AND u.deleted_at IS NULL
+                                               JOIN workspaces w ON w.id = m.workspace_id AND w.deleted_at IS NULL
+                                               JOIN users u ON u.id = m.user_id AND u.is_active = 1 AND u.deleted_at IS NULL
              WHERE m.workspace_id = ? AND m.deleted_at IS NULL AND m.user_id IN (?) FOR SHARE`,
             [workspaceId, [userId, ...assignees]],
         );
@@ -151,8 +165,8 @@ export async function createTicket(userId: string, body: unknown) {
         const id = randomUUID();
         await db.execute(
             `INSERT INTO tickets
-                (id, workspace_id, title, description, status, priority, estimate_minutes, start_date, deadline,
-                 created_by, updated_by)
+             (id, workspace_id, title, description, status, priority, estimate_minutes, start_date, deadline,
+              created_by, updated_by)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
                 id,
@@ -218,8 +232,8 @@ export async function updateTicket(userId: string, id: string, body: unknown) {
             if (updated.assignees.length) {
                 const [members] = await db.query<RowDataPacket[]>(
                     `SELECT m.user_id FROM workspace_members m
-                    JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL AND u.is_active = 1
-                    WHERE m.workspace_id = ? AND m.deleted_at IS NULL AND m.user_id IN (?) FOR SHARE`,
+                                               JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL AND u.is_active = 1
+                     WHERE m.workspace_id = ? AND m.deleted_at IS NULL AND m.user_id IN (?) FOR SHARE`,
                     [ticket.workspaceId, updated.assignees],
                 );
                 if (members.length !== updated.assignees.length)

@@ -53,7 +53,11 @@ services:
         image: ticket-management-migrate:local
         environment: *database-env
         command:
-            ["sh", "-c", "node scripts/SetupNotifications.mjs && node scripts/SetupTicketDates.mjs"]
+            [
+                "sh",
+                "-c",
+                "node scripts/SetupNotifications.mjs && node scripts/SetupTicketDates.mjs && node scripts/SetupAgile.mjs",
+            ]
         depends_on:
             db:
                 condition: service_healthy
