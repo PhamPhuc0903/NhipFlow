@@ -508,3 +508,18 @@
         justify-self: start;
     }
 }
+
+.ticket-create-details {
+    display: grid;
+    gap: 8px;
+}
+.ticket-create-details label {
+    display: grid;
+    gap: 4px;
+    color: var(--tm-muted);
+    font-size: 12px;
+}
+.ticket-create-details .ant-select,
+.ticket-create-details .ant-input-number {
+    width: 100%;
+}

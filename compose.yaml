@@ -78,6 +78,8 @@ services:
             NODE_ENV: production
             PORT: "3000"
             APP_PUBLIC_URL: ${APP_PUBLIC_URL:-http://localhost:${APP_PORT:-5173}}
+            GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+            GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
             FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-}
             TRUST_PROXY: "1"
             EMAIL_WORKER_ENABLED: ${EMAIL_WORKER_ENABLED:-true}

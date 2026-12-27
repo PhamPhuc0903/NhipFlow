@@ -11,6 +11,7 @@ import { RegisterPage } from "./features/auth/RegisterPage";
 import ProfilePage from "./features/auth/ProfilePage";
 import { MainLayout } from "./layouts/MainLayout/MainLayout";
 
+const DashboardPage = lazy(() => import("./features/dashboard/DashboardPage"));
 const NotificationsPage = lazy(() => import("./features/notifications/NotificationsPage"));
 const TasksPage = lazy(() => import("./features/tasks/TasksPage"));
 const TicketDetailPage = lazy(() => import("./features/tickets/TicketDetailPage"));
@@ -69,7 +70,15 @@ function App() {
                             }
                         />
                         <Route path="/profile" element={<ProfilePage />} />
-                        <Route path="/" element={<Navigate to="/schedule" replace />} />
+                        <Route path="/" element={<Navigate to="/dashboard" replace />} />
+                        <Route
+                            path="/dashboard"
+                            element={
+                                <Suspense fallback={<Spin className="page-empty" />}>
+                                    <DashboardPage />
+                                </Suspense>
+                            }
+                        />
                         <Route
                             path="/schedule"
                             element={

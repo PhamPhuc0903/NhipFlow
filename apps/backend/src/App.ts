@@ -9,6 +9,7 @@ import {
 } from "./http";
 import { accountStatsRoutes } from "./modules/auth/AccountStatsRoutes";
 import { authRoutes } from "./modules/auth/AuthRoutes";
+import { googleRoutes } from "./modules/google/GoogleRoutes";
 import { notificationRoutes } from "./modules/notifications/NotificationRoutes";
 import { eventRoutes } from "./modules/schedule/EventRoutes";
 import { scheduleRoutes } from "./modules/schedule/ScheduleRoutes";
@@ -45,6 +46,7 @@ app.get("/api/ready", async (_req, res) => {
 });
 
 app.use("/api/auth", authRoutes);
+app.use("/api/google", googleRoutes);
 app.use("/api/account-stats", requireTicketSession, accountStatsRoutes);
 app.use("/api/tickets", requireTicketSession, ticketRoutes);
 app.use("/api/workspaces", requireTicketSession, workspaceRoutes);

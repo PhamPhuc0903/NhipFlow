@@ -1,5 +1,12 @@
-import { Button, Input, Select } from "antd";
-import type { CreateTicketInput, Status, TaskWorkspace, WorkspaceMember } from "@ticket/shared";
+import { Button, Input, InputNumber, Select } from "antd";
+import {
+    PRIORITIES,
+    type Priority,
+    type CreateTicketInput,
+    type Status,
+    type TaskWorkspace,
+    type WorkspaceMember,
+} from "@ticket/shared";
 import { useState } from "react";
 import { AssigneeSelect } from "../tickets/AssigneeSelect";
 import { StatusDot } from "../tickets/TicketStatus";
@@ -29,12 +36,18 @@ export function CreateTicketCard({
     const [description, setDescription] = useState("");
     const [tags, setTags] = useState<string[]>([]);
     const [assignees, setAssignees] = useState<string[]>([]);
+    const [details, setDetails] = useState(false);
+    const [priority, setPriority] = useState<Priority>("normal");
+    const [estimate, setEstimate] = useState<number | null>(null);
+    const [startDate, setStartDate] = useState("");
+    const [endDate, setEndDate] = useState("");
+    const invalidDates = Boolean(startDate && endDate && startDate > endDate);
     return (
         <form
             className="ticket-card ticket-create"
             onSubmit={(event) => {
                 event.preventDefault();
-                if (title.trim() && !busy && selectedSpace)
+                if (title.trim() && !busy && selectedSpace && !invalidDates)
                     void onCreate({
                         workspaceId: selectedSpace.id,
                         title: title.trim(),
@@ -42,6 +55,10 @@ export function CreateTicketCard({
                         status,
                         assignees,
                         tags,
+                        priority,
+                        estimate,
+                        startDate: startDate || null,
+                        endDate: endDate || null,
                     });
             }}
         >
@@ -89,6 +106,68 @@ export function CreateTicketCard({
                 maxCount={12}
                 tokenSeparators={[","]}
             />
+            <Button
+                type="text"
+                size="small"
+                aria-expanded={details}
+                onClick={() => setDetails(!details)}
+            >
+                {details ? "Hide details" : "More details"}
+            </Button>
+            {details && (
+                <div className="ticket-create-details">
+                    <label>
+                        Priority
+                        <Select<Priority>
+                            size="small"
+                            aria-label="New ticket priority"
+                            value={priority}
+                            onChange={setPriority}
+                            options={PRIORITIES.map((value) => ({
+                                value,
+                                label: value[0].toUpperCase() + value.slice(1),
+                            }))}
+                        />
+                    </label>
+                    <label>
+                        Estimate (hours)
+                        <InputNumber
+                            size="small"
+                            aria-label="New ticket estimate"
+                            min={0}
+                            max={9999}
+                            precision={2}
+                            value={estimate}
+                            onChange={setEstimate}
+                        />
+                    </label>
+                    <label>
+                        Start date
+                        <Input
+                            type="date"
+                            size="small"
+                            aria-label="New ticket start"
+                            value={startDate}
+                            onChange={(e) => setStartDate(e.target.value)}
+                        />
+                    </label>
+                    <label>
+                        Due date
+                        <Input
+                            type="date"
+                            size="small"
+                            aria-label="New ticket due"
+                            value={endDate}
+                            onChange={(e) => setEndDate(e.target.value)}
+                        />
+                    </label>
+                    {invalidDates && (
+                        <span role="alert" style={{ color: "#b91c1c" }}>
+                            Due date must be on or after start.
+                        </span>
+                    )}
+                </div>
+            )}
             <div className="ticket-card-footer">
                 <AssigneeSelect
                     members={membersBySpace[chosenSpace] ?? []}
@@ -105,7 +184,7 @@ export function CreateTicketCard({
                         size="small"
                         htmlType="submit"
                         loading={busy}
-                        disabled={!title.trim() || !selectedSpace}
+                        disabled={!title.trim() || !selectedSpace || invalidDates}
                     >
                         Add
                     </Button>

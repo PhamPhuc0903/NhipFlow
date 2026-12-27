@@ -63,7 +63,12 @@ async function account(
     };
 }
 
-async function issueSession(db: PoolConnection, id: string, req: Request, rememberMe = true) {
+export async function issueSession(
+    db: PoolConnection,
+    id: string,
+    req: Request,
+    rememberMe = true,
+) {
     const token = newToken();
     await db.execute(
         `INSERT INTO user_sessions (user_id, token_hash, user_agent, ip_address, expires_at)

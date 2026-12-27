@@ -23,7 +23,7 @@ export function RegisterPage() {
         try {
             const { email, username, fullName, password, rememberMe } = values;
             await register({ email, username, fullName, password, rememberMe });
-            navigate("/schedule", { replace: true });
+            navigate("/dashboard", { replace: true });
         } catch (error) {
             setError(errorMessage(error));
         } finally {

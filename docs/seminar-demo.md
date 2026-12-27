@@ -53,7 +53,7 @@ docker compose -f compose.yaml -f compose.dev.yaml up --build --watch
 - Không thay database provider; các bảng tags, pages, calendar, email outbox và
   user_ticket_stats đã có sẵn. Không cần xóa volume hoặc thay procedure do root tạo.
 - Google sign-in và Google Calendar import cần dự án OAuth, consent screen, redirect URI
-  và quyền truy cập calendar. Chưa kết nối Google thật; lịch nội bộ hoạt động độc lập.
+  và quyền truy cập calendar. Luồng tích hợp được triển khai; chưa test consent thật, lịch nội bộ hoạt động độc lập.
 - Pages là editor theo block (không phải rich-text từng đoạn ký tự hoặc page lồng nhau);
   lưu có kiểm tra xung đột. Recents dùng sessionStorage theo tài khoản, không đồng bộ thiết bị.
 - Mailpit là inbox thử nghiệm, không gửi mail ra Internet. Để gửi thật, cấu hình
@@ -66,7 +66,51 @@ npm ci --include=optional
 npm run check
 docker compose config --quiet
 docker compose run --rm demo node --test scripts/TestSeminar.mjs
+docker compose run --rm demo node scripts/TestGoogle.mjs
 ```
 
 CI kiểm tra format, lint, typecheck, frontend/backend build và integration test trên
 MySQL + Mailpit. Chỉ chạy seed/test integration trên database development.
+
+## Tích hợp Google (tùy chọn)
+
+Bản nâng cấp triển khai OAuth 2.0 Authorization Code + PKCE phía Node.js.
+Tạo OAuth client loại **Web application** trong Google Cloud, bật Google Calendar API,
+cấu hình consent screen và thêm email thử nghiệm nếu app đang ở chế độ Testing.
+Trong phần Authorized redirect URIs, thêm chính xác:
+
+```text
+http://localhost:5173/api/google/callback
+```
+
+Nếu đổi cổng hoặc domain, đổi cả `APP_PUBLIC_URL` và URI trên Google. Thêm vào
+file `.env` ở root (không commit secret):
+
+```dotenv
+GOOGLE_CLIENT_ID=<client-id>
+GOOGLE_CLIENT_SECRET=<client-secret>
+```
+
+Chạy lại `docker compose up -d --build --wait`. Nút Google sẽ được bật.
+Login/Register dùng Google tạo tài khoản có email đã xác minh; nếu email đã được
+đăng ký local thì không tự liên kết tài khoản vì lý do bảo mật. Người dùng Google
+chỉ cần đăng nhập Google. Calendar yêu cầu consent riêng, chỉ đọc primary calendar
+trong tháng đang hiển thị (timezone Asia/Ho_Chi_Minh). Các sự kiện được sao chép vào
+lịch cá nhân MySQL; không lưu access/refresh token, không đồng bộ hai chiều, không
+ghi vào lịch Google, không ghi đè bản đã sửa và không import lại sự kiện đã xóa.
+Giới hạn 2500 event/lần, vượt giới hạn thì không import dở dang.
+
+Tài liệu: [Google OAuth web server](https://developers.google.com/identity/protocols/oauth2/web-server),
+[OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect),
+[Calendar events.list](https://developers.google.com/workspace/calendar/api/v3/reference/events/list).
+Để dùng trong production cần OAuth consent/publishing phù hợp, HTTPS và quản lý secret.
+Test tự động kiểm tra flow với Google responses giả lập; test consent thật cần credentials.
+
+## Demo nâng cấp
+
+- Overview dùng dữ liệu MySQL hiện tại: số ticket, hoàn thành, quá hạn, phân bố
+  status, deadline, tickets được assign và Spaces.
+- Tạo ticket trực tiếp trên Kanban: mở More details để nhập priority, estimate,
+  start/due; ngày đến hạn không được trước ngày bắt đầu.
+- Pages: Undo/Redo (Ctrl+Z, Ctrl+Shift+Z/Ctrl+Y) và Ctrl+S để lưu.
+- Recents nhận diện cả trang Space / Pages; chỉ hiển thị tài nguyên còn truy cập được.

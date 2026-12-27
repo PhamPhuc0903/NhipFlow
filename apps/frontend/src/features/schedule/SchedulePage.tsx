@@ -8,12 +8,16 @@ import { ScheduleCalendar } from "./ScheduleCalendar";
 import { ScheduleDayDrawer } from "./ScheduleDayDrawer";
 import { ScheduleTicketModal } from "./ScheduleTicketModal";
 import { eventsOnDay, parseCalendarDay, scheduleTicketPath } from "./ScheduleModel";
+import { GoogleImportButton } from "./GoogleImportButton";
 import { useSchedule } from "./useSchedule";
 
 export default function SchedulePage() {
     const [params, setParams] = useSearchParams();
     const selectedDay = parseCalendarDay(params.get("day"));
-    const [monthDate, setMonthDate] = useState(() => selectedDay ?? dayjs());
+    const [monthDate, setMonthDate] = useState(
+        () => selectedDay ?? parseCalendarDay((params.get("month") ?? "") + "-01") ?? dayjs(),
+    );
+    const google = params.get("google");
     const date = selectedDay ?? monthDate;
     const [view, setView] = useState<"month" | "week" | "day">("month");
     const [eventDraft, setEventDraft] = useState<{ day: string; event?: PersonalEvent } | null>(
@@ -74,6 +78,27 @@ export default function SchedulePage() {
                     <p className="tm-page-subtitle">Plan deadlines and personal events.</p>
                 </div>
             </div>
+            {google && (
+                <Alert
+                    showIcon
+                    closable
+                    type={google === "imported" ? "success" : "warning"}
+                    title={
+                        google === "imported"
+                            ? `${Math.max(0, Number(params.get("count")) || 0)} new Google events imported. Existing copies were kept.`
+                            : google === "cancelled"
+                              ? "Calendar import was cancelled."
+                              : "Calendar import could not be completed. Please try again."
+                    }
+                    onClose={() => {
+                        const next = new URLSearchParams(params);
+                        next.delete("google");
+                        next.delete("month");
+                        next.delete("count");
+                        setParams(next, { replace: true });
+                    }}
+                />
+            )}
             {error && (
                 <Alert
                     type="warning"
@@ -100,12 +125,15 @@ export default function SchedulePage() {
                         { label: "Day", value: "day" },
                     ]}
                 />
-                <Button
-                    type="primary"
-                    onClick={() => setEventDraft({ day: date.format("YYYY-MM-DD") })}
-                >
-                    New event
-                </Button>
+                <Space wrap>
+                    <GoogleImportButton month={date.format("YYYY-MM")} />
+                    <Button
+                        type="primary"
+                        onClick={() => setEventDraft({ day: date.format("YYYY-MM-DD") })}
+                    >
+                        New event
+                    </Button>
+                </Space>
             </div>
             {view === "month" ? (
                 <ScheduleCalendar
