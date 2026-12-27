@@ -23,7 +23,7 @@ export function LoginPage() {
         try {
             await login(values.identifier, values.password);
             const from = location.state?.from;
-            navigate(typeof from === "string" && /^\/(?![/\\])/.test(from) ? from : "/schedule", {
+            navigate(typeof from === "string" && /^\/(?![/\\])/.test(from) ? from : "/dashboard", {
                 replace: true,
             });
         } catch (error) {

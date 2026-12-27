@@ -26,7 +26,9 @@ export default function RecentsPage() {
                 const found: Item[] = [];
                 const seen = new Set<string>();
                 for (const path of recents) {
-                    const id = path.split("/").at(-1);
+                    const id = /^\/spaces\/[^/]+\/pages$/.test(path)
+                        ? path.split("/")[2]
+                        : path.split("/").at(-1);
                     if (!id || seen.has(id)) continue;
                     const t = path.includes("/tickets/")
                         ? tickets.find((t) => t.id === id)

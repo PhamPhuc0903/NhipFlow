@@ -2,6 +2,7 @@ import { Badge } from "antd";
 import { useEffect, useState } from "react";
 import { unreadCount } from "../../features/notifications/NotificationApi";
 import {
+    DashboardOutlined,
     FolderOpenOutlined,
     FileTextOutlined,
     ClockCircleOutlined,
@@ -57,7 +58,9 @@ export function NavigationMenu({ collapsed = false, onNavigate }: Props) {
                                     aria-label={item.label}
                                     title={item.label}
                                 >
-                                    {item.href === "/pages" ? (
+                                    {item.href === "/dashboard" ? (
+                                        <DashboardOutlined />
+                                    ) : item.href === "/pages" ? (
                                         <FileTextOutlined />
                                     ) : item.href === "/recents" ? (
                                         <ClockCircleOutlined />

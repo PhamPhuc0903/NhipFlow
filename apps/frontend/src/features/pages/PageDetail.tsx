@@ -4,6 +4,8 @@ import {
     ItalicOutlined,
     PlusOutlined,
     SaveOutlined,
+    UndoOutlined,
+    RedoOutlined,
     UnderlineOutlined,
 } from "@ant-design/icons";
 import { Alert, Button, Input, Modal, Select, Space, Spin, Tag, Tooltip } from "antd";
@@ -33,6 +35,8 @@ const blockTypes = [
     { value: "bulleted_list_item", label: "Bullet" },
     { value: "numbered_list_item", label: "Numbered" },
 ];
+type NoteSnapshot = { title: string; blocks: NoteBlock[]; active: number };
+
 function Editor({ initial, reload }: { initial: NoteDetail; reload: () => void }) {
     const [page, setPage] = useState(initial),
         [title, setTitle] = useState(initial.title),
@@ -40,6 +44,8 @@ function Editor({ initial, reload }: { initial: NoteDetail; reload: () => void }
         [busy, setBusy] = useState(false),
         [error, setError] = useState(""),
         [active, setActive] = useState(0);
+    const [past, setPast] = useState<NoteSnapshot[]>([]);
+    const [future, setFuture] = useState<NoteSnapshot[]>([]);
     const { remember } = useTicketTabs(),
         { pathname } = useLocation(),
         navigate = useNavigate(),
@@ -58,7 +64,34 @@ function Editor({ initial, reload }: { initial: NoteDetail; reload: () => void }
         window.addEventListener("beforeunload", fn);
         return () => window.removeEventListener("beforeunload", fn);
     }, [dirty]);
+    function snapshot() {
+        return { title, blocks, active };
+    }
+    function record() {
+        setPast((old) => [...old.slice(-49), snapshot()]);
+        setFuture([]);
+    }
+    function restore(value: NoteSnapshot) {
+        setTitle(value.title);
+        setBlocks(value.blocks);
+        setActive(Math.min(value.active, value.blocks.length - 1));
+    }
+    function undo() {
+        const value = past.at(-1);
+        if (!value) return;
+        setFuture((old) => [...old.slice(-49), snapshot()]);
+        setPast((old) => old.slice(0, -1));
+        restore(value);
+    }
+    function redo() {
+        const value = future.at(-1);
+        if (!value) return;
+        setPast((old) => [...old.slice(-49), snapshot()]);
+        setFuture((old) => old.slice(0, -1));
+        restore(value);
+    }
     function patch(index: number, value: Partial<NoteBlock>) {
+        record();
         setBlocks((old) => old.map((b, i) => (i === index ? { ...b, ...value } : b)));
     }
     const disabled = !page.canEdit || busy;
@@ -77,7 +110,21 @@ function Editor({ initial, reload }: { initial: NoteDetail; reload: () => void }
         }
     }
     return (
-        <section className="tm-feature-page tm-page-editor">
+        <section
+            className="tm-feature-page tm-page-editor"
+            onKeyDown={(e) => {
+                if (disabled || !(e.ctrlKey || e.metaKey)) return;
+                const key = e.key.toLowerCase();
+                if (key === "s") {
+                    e.preventDefault();
+                    if (dirty && title.trim()) void save();
+                } else if (key === "z" || key === "y") {
+                    e.preventDefault();
+                    if (key === "y" || e.shiftKey) redo();
+                    else undo();
+                }
+            }}
+        >
             {holder}
             <div className="tm-page-toolbar">
                 <Link to={"/spaces/" + page.spaceId + "/pages"}>{page.spaceName} / Pages</Link>
@@ -135,11 +182,28 @@ function Editor({ initial, reload }: { initial: NoteDetail; reload: () => void }
                     value={title}
                     readOnly={disabled}
                     maxLength={500}
-                    onChange={(e) => setTitle(e.target.value)}
+                    onChange={(e) => {
+                        record();
+                        setTitle(e.target.value);
+                    }}
                 />
                 <Tag>{page.canEdit ? (dirty ? "Unsaved changes" : "Saved") : "Read only"}</Tag>
                 {!disabled && selected && (
                     <div className="tm-editor-tools">
+                        <Button
+                            icon={<UndoOutlined />}
+                            aria-label="Undo"
+                            title="Undo (Ctrl+Z)"
+                            disabled={!past.length}
+                            onClick={undo}
+                        />
+                        <Button
+                            icon={<RedoOutlined />}
+                            aria-label="Redo"
+                            title="Redo (Ctrl+Shift+Z)"
+                            disabled={!future.length}
+                            onClick={redo}
+                        />
                         <Select
                             aria-label="Block type"
                             value={selected.type}
@@ -263,6 +327,7 @@ function Editor({ initial, reload }: { initial: NoteDetail; reload: () => void }
                                 aria-label={"Remove block " + (i + 1)}
                                 disabled={blocks.length <= 1}
                                 onClick={() => {
+                                    record();
                                     setBlocks((old) => old.filter((_, j) => i !== j));
                                     setActive(0);
                                 }}
@@ -276,6 +341,7 @@ function Editor({ initial, reload }: { initial: NoteDetail; reload: () => void }
                         icon={<PlusOutlined />}
                         disabled={blocks.length >= 100}
                         onClick={() => {
+                            record();
                             setActive(blocks.length);
                             setBlocks((old) => [...old, newBlock()]);
                         }}
