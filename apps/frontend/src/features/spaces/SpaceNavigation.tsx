@@ -1,5 +1,5 @@
 import { Button, Space } from "antd";
-import { FileTextOutlined, AppstoreOutlined } from "@ant-design/icons";
+import { FileTextOutlined, AppstoreOutlined, RocketOutlined } from "@ant-design/icons";
 import { Link } from "react-router-dom";
 import type { TaskWorkspace } from "@ticket/shared";
 import { SpaceSettings } from "./SpaceSettings";
@@ -8,7 +8,7 @@ export function SpaceNavigation({
     active,
 }: {
     space: TaskWorkspace;
-    active: "tasks" | "pages";
+    active: "tasks" | "pages" | "plan";
 }) {
     return (
         <div className="tm-space-navigation">
@@ -19,6 +19,14 @@ export function SpaceNavigation({
                         icon={<AppstoreOutlined />}
                     >
                         Tasks
+                    </Button>
+                </Link>
+                <Link to={"/spaces/" + space.id + "/plan"}>
+                    <Button
+                        type={active === "plan" ? "primary" : "default"}
+                        icon={<RocketOutlined />}
+                    >
+                        Planning
                     </Button>
                 </Link>
                 <Link to={"/spaces/" + space.id + "/pages"}>

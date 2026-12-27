@@ -1,0 +1,298 @@
+.tm-feature-page.agile-planning {
+    max-width: 1500px;
+    width: 100%;
+    box-sizing: border-box;
+    margin: auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    min-width: 0;
+}
+.agile-planning > * {
+    min-width: 0;
+}
+.agile-planning .tm-page-heading > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.agile-planning .ant-card,
+.agile-planning .ant-card-body {
+    min-width: 0;
+}
+.agile-plan-metrics {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+.agile-plan-metrics .ant-card-body {
+    padding: 15px 18px;
+}
+.agile-plan-metrics small,
+.execution-time-stats small {
+    display: block;
+    color: var(--tm-muted);
+    font-size: 12px;
+}
+.agile-plan-metrics strong {
+    display: block;
+    font-size: 20px;
+    overflow-wrap: anywhere;
+    line-height: 1.35;
+    margin-top: 7px;
+}
+.agile-sprint-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.agile-sprint-title .ant-tag {
+    text-transform: capitalize;
+}
+.agile-sprint-card .ant-card-head {
+    flex-wrap: wrap;
+}
+.agile-sprint-card .ant-card-head-title {
+    white-space: normal;
+}
+.agile-sprint-meta {
+    color: var(--tm-muted);
+    font-size: 13px;
+}
+.agile-goal {
+    margin: 9px 0;
+    overflow-wrap: anywhere;
+}
+.agile-sprint-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(90px, 1.4fr);
+    gap: 12px;
+    align-items: center;
+    padding: 13px 0;
+    border-bottom: 1px solid var(--border-color);
+    font-size: 12px;
+    color: var(--tm-muted);
+}
+.agile-sprint-summary strong {
+    color: var(--tm-ink);
+    font-size: 16px;
+}
+.agile-table-scroll {
+    overflow-x: auto;
+    max-width: 100%;
+}
+.agile-table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 13px;
+    min-width: 700px;
+    text-align: left;
+}
+.agile-table th {
+    font-size: 12px;
+    color: var(--tm-muted);
+    font-weight: 550;
+    white-space: nowrap;
+}
+.agile-table th,
+.agile-table td {
+    padding: 10px 9px;
+    border-bottom: 1px solid var(--border-color);
+    vertical-align: middle;
+}
+.agile-table tr:last-child td {
+    border-bottom: 0;
+}
+.agile-table td:first-child {
+    min-width: 180px;
+    max-width: 400px;
+}
+.agile-table td:first-child a {
+    display: block;
+    font-weight: 600;
+    color: var(--tm-ink);
+    overflow-wrap: anywhere;
+}
+.agile-table td:first-child a:hover {
+    color: var(--tm-brand);
+}
+.agile-table td:first-child .ant-tag {
+    margin-top: 4px;
+}
+.agile-table .ant-select {
+    min-width: 136px;
+    max-width: 180px;
+    width: 100%;
+}
+.agile-priority {
+    text-transform: capitalize;
+    white-space: nowrap;
+}
+.agile-priority[data-priority="urgent"] {
+    color: #b42318;
+}
+.agile-priority[data-priority="high"] {
+    color: #b36b0b;
+}
+.agile-help {
+    font-size: 12px;
+    color: var(--tm-muted);
+}
+.agile-form {
+    display: grid;
+    gap: 13px;
+}
+.agile-form label {
+    display: grid;
+    gap: 5px;
+    font-size: 13px;
+}
+.agile-form .ant-input-number {
+    width: 100%;
+}
+.agile-form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+.ticket-execution {
+    display: grid;
+    gap: 14px;
+    margin-top: 20px;
+    min-width: 0;
+}
+.execution-section {
+    padding: 14px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--tm-surface);
+    display: grid;
+    gap: 9px;
+    min-width: 0;
+}
+.execution-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.execution-heading h2 {
+    font-size: 15px;
+    font-weight: 650;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.execution-heading > span {
+    font-size: 12px;
+    color: var(--tm-muted);
+}
+.execution-check-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border-color);
+    padding: 3px 0;
+}
+.execution-check-row .ant-checkbox-wrapper {
+    min-width: 0;
+    flex: 1;
+    overflow-wrap: anywhere;
+}
+.execution-check-row .checked {
+    text-decoration: line-through;
+    color: var(--tm-muted);
+}
+.execution-inline-form {
+    display: flex;
+    gap: 8px;
+}
+.execution-dependency,
+.execution-log {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--border-color);
+    min-width: 0;
+}
+.execution-dependency a,
+.execution-log > div {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.execution-dependency .ant-tag {
+    margin: 0;
+    text-transform: capitalize;
+}
+.execution-subtitle {
+    font-size: 12px;
+    color: var(--tm-muted);
+}
+.execution-log small {
+    display: block;
+    color: var(--tm-muted);
+    font-size: 12px;
+}
+.execution-log > strong {
+    white-space: nowrap;
+    font-size: 12px;
+}
+.execution-time-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+.execution-time-stats > div {
+    background: var(--tm-canvas);
+    padding: 9px;
+    border-radius: 6px;
+}
+.execution-time-stats strong {
+    display: block;
+    font-size: 14px;
+    white-space: normal;
+}
+.ticket-extra-metrics {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    font-size: 11px;
+    color: var(--tm-muted);
+}
+.ticket-extra-metrics > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+.ticket-extra-metrics .ticket-blocked {
+    color: #a15c04;
+}
+@media (max-width: 900px) {
+    .agile-plan-metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .agile-sprint-summary {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+@media (max-width: 500px) {
+    .agile-form-row {
+        grid-template-columns: 1fr;
+    }
+    .agile-plan-metrics strong {
+        font-size: 17px;
+    }
+    .agile-sprint-card .ant-card-head {
+        padding: 12px;
+    }
+    .agile-sprint-card .ant-card-extra {
+        margin: 6px 0 0;
+    }
+    .agile-sprint-card .ant-card-body {
+        padding: 12px;
+    }
+}

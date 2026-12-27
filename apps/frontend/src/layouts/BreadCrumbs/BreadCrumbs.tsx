@@ -26,7 +26,7 @@ function isNote(path: string) {
     return /^\/pages\/[^/]+$/.test(path);
 }
 function isSpacePages(path: string) {
-    return /^\/spaces\/[^/]+\/pages$/.test(path);
+    return /^\/spaces\/[^/]+\/(pages|plan)$/.test(path);
 }
 function isDetail(path: string) {
     return isNote(path) || /^\/(tasks|schedule|spaces\/[^/]+)\/tickets\/[^/]+$/.test(path);
@@ -109,7 +109,7 @@ export const BreadCrumbs = () => {
         const title = detail
             ? (titles[path] ?? (isNote(path) ? "Page detail" : "Ticket detail"))
             : isSpacePages(path)
-              ? spaceName(path) + " / Pages"
+              ? spaceName(path) + (path.endsWith("/plan") ? " / Planning" : " / Pages")
               : isSpace(path)
                 ? spaceName(path)
                 : pageNames.get(path);

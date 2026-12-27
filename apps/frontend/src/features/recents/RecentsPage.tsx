@@ -26,7 +26,7 @@ export default function RecentsPage() {
                 const found: Item[] = [];
                 const seen = new Set<string>();
                 for (const path of recents) {
-                    const id = /^\/spaces\/[^/]+\/pages$/.test(path)
+                    const id = /^\/spaces\/[^/]+\/(pages|plan)$/.test(path)
                         ? path.split("/")[2]
                         : path.split("/").at(-1);
                     if (!id || seen.has(id)) continue;
@@ -37,7 +37,9 @@ export default function RecentsPage() {
                         ? pages.find((p) => p.id === id)
                         : undefined;
                     const s =
-                        path === "/spaces/" + id || path === "/spaces/" + id + "/pages"
+                        path === "/spaces/" + id ||
+                        path === "/spaces/" + id + "/pages" ||
+                        path === "/spaces/" + id + "/plan"
                             ? spaces.find((w) => w.id === id)
                             : undefined;
                     if (t)
