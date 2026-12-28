@@ -1,4 +1,4 @@
-import { CloseOutlined, SendOutlined, CheckOutlined } from "@ant-design/icons";
+import { CloseOutlined, SendOutlined, CheckOutlined, ThunderboltOutlined } from "@ant-design/icons";
 import { Alert, Button, Dropdown, Input, Spin, Avatar } from "antd";
 import type { TicketThread, TicketComment, WorkspaceMember } from "@ticket/shared";
 import dayjs from "dayjs";
@@ -74,6 +74,12 @@ export function TicketComments({
             id: comment.id,
             comment,
         })),
+        ...(thread?.workflowActivities ?? []).map((workflow) => ({
+            type: "workflow" as const,
+            time: workflow.createdAt,
+            id: workflow.id,
+            workflow,
+        })),
         ...(thread?.activities ?? []).map((activity) => ({
             type: "activity" as const,
             time: activity.createdAt,
@@ -131,6 +137,15 @@ export function TicketComments({
                                         boardStatuses.find((s) => s.value === entry.activity.status)
                                             ?.label
                                     }
+                                </div>
+                            ) : entry.type === "workflow" ? (
+                                <div className="detail-activity">
+                                    <ThunderboltOutlined />{" "}
+                                    {entry.workflow.kind === "recurring"
+                                        ? "Created by recurring schedule"
+                                        : entry.workflow.kind === "priority"
+                                          ? "Automation updated priority"
+                                          : "Automation assigned a deadline"}
                                 </div>
                             ) : (
                                 <div className="detail-comment">

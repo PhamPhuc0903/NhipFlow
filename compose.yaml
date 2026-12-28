@@ -56,7 +56,7 @@ services:
             [
                 "sh",
                 "-c",
-                "node scripts/SetupNotifications.mjs && node scripts/SetupTicketDates.mjs && node scripts/SetupAgile.mjs && node scripts/SetupViews.mjs",
+                "node scripts/SetupNotifications.mjs && node scripts/SetupTicketDates.mjs && node scripts/SetupAgile.mjs && node scripts/SetupViews.mjs && node scripts/SetupWorkflows.mjs",
             ]
         depends_on:
             db:
@@ -86,6 +86,7 @@ services:
             GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
             FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-}
             TRUST_PROXY: "1"
+            WORKFLOW_WORKER_ENABLED: ${WORKFLOW_WORKER_ENABLED:-true}
             EMAIL_WORKER_ENABLED: ${EMAIL_WORKER_ENABLED:-true}
             SMTP_HOST: ${SMTP_HOST:-mail}
             SMTP_PORT: ${SMTP_PORT:-1025}

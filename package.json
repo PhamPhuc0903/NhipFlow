@@ -22,6 +22,8 @@
         "check": "npm run check:env && npm run format:check && npm run lint && npm run typecheck && npm run build --workspace=apps/frontend && npm test",
         "check:env": "node scripts/CheckEnv.mjs",
         "db:notifications": "node --env-file-if-exists=apps/backend/.env scripts/SetupNotifications.mjs",
+        "db:workflows": "node --env-file-if-exists=apps/backend/.env scripts/SetupWorkflows.mjs",
+        "test:workflows": "npm run build --workspace=apps/backend && node --env-file-if-exists=apps/backend/.env --test scripts/TestWorkflows.mjs",
         "db:views": "node --env-file-if-exists=apps/backend/.env scripts/SetupViews.mjs",
         "test:productivity": "npm run build --workspace=apps/backend && node --env-file-if-exists=apps/backend/.env --test scripts/TestProductivity.mjs",
         "db:agile": "node --env-file-if-exists=apps/backend/.env scripts/SetupAgile.mjs",

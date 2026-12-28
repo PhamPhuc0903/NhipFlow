@@ -18,6 +18,7 @@ import { workspaceRoutes } from "./modules/tickets/WorkspaceRoutes";
 import { pageRoutes } from "./modules/pages/PageRoutes";
 import { shareRoutes } from "./modules/resources/ShareRoutes";
 import { savedViewRoutes } from "./modules/views/SavedViewRoutes";
+import { workflowRoutes } from "./modules/workflows/WorkflowRoutes";
 import { ticketRoutes } from "./modules/tickets/TicketRoutes";
 
 export const app = express();
@@ -47,6 +48,9 @@ app.get("/api/ready", async (_req, res) => {
             timeout: 3000,
         });
         await pool.query({ sql: "SELECT id FROM ticket_saved_views LIMIT 0", timeout: 3000 });
+        await pool.query({ sql: "SELECT id FROM workflow_templates LIMIT 0", timeout: 3000 });
+        await pool.query({ sql: "SELECT id FROM workflow_recurring LIMIT 0", timeout: 3000 });
+        await pool.query({ sql: "SELECT id FROM workflow_rules LIMIT 0", timeout: 3000 });
         res.json({ status: "ready" });
     } catch {
         res.status(503).json({ status: "unavailable" });
@@ -57,6 +61,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/google", googleRoutes);
 app.use("/api/account-stats", requireTicketSession, accountStatsRoutes);
 app.use("/api/agile", requireTicketSession, agileRoutes);
+app.use("/api/workflows", requireTicketSession, workflowRoutes);
 app.use("/api/views", requireTicketSession, savedViewRoutes);
 app.use("/api/tickets", requireTicketSession, ticketRoutes);
 app.use("/api/workspaces", requireTicketSession, workspaceRoutes);

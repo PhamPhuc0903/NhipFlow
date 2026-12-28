@@ -4,11 +4,13 @@ import {
     type Priority,
     type CreateTicketInput,
     type Status,
+    type TicketTemplate,
     type TaskWorkspace,
     type WorkspaceMember,
 } from "@ticket/shared";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AssigneeSelect } from "../tickets/AssigneeSelect";
+import { workflowApi } from "../workflows/WorkflowApi";
 import { StatusDot } from "../tickets/TicketStatus";
 
 export function CreateTicketCard({
@@ -41,13 +43,34 @@ export function CreateTicketCard({
     const [estimate, setEstimate] = useState<number | null>(null);
     const [startDate, setStartDate] = useState("");
     const [endDate, setEndDate] = useState("");
+    const [templateData, setTemplateData] = useState<{
+        space: string;
+        rows: TicketTemplate[];
+    } | null>(null);
+    useEffect(() => {
+        if (!chosenSpace) return;
+        const controller = new AbortController();
+        workflowApi
+            .templates(chosenSpace, controller.signal)
+            .then((rows) => {
+                if (!controller.signal.aborted) setTemplateData({ space: chosenSpace, rows });
+            })
+            .catch(() => {
+                if (!controller.signal.aborted) setTemplateData({ space: chosenSpace, rows: [] });
+            });
+        return () => controller.abort();
+    }, [chosenSpace]);
+    const templates = templateData?.space === chosenSpace ? templateData.rows : [];
+    const invalidAssignees = assignees.some(
+        (id) => !(membersBySpace[chosenSpace] ?? []).some((m) => m.id === id),
+    );
     const invalidDates = Boolean(startDate && endDate && startDate > endDate);
     return (
         <form
             className="ticket-card ticket-create"
             onSubmit={(event) => {
                 event.preventDefault();
-                if (title.trim() && !busy && selectedSpace && !invalidDates)
+                if (title.trim() && !busy && selectedSpace && !invalidDates && !invalidAssignees)
                     void onCreate({
                         workspaceId: selectedSpace.id,
                         title: title.trim(),
@@ -74,6 +97,28 @@ export function CreateTicketCard({
                     onChange={(id) => {
                         setChosenSpace(id);
                         setAssignees([]);
+                    }}
+                />
+            )}
+            {!!templates.length && (
+                <Select
+                    size="small"
+                    key={chosenSpace}
+                    aria-label="Use ticket template"
+                    placeholder="Use a template"
+                    options={templates.map((t) => ({ value: t.id, label: t.name }))}
+                    disabled={busy}
+                    onChange={(id) => {
+                        const selected = templates.find((t) => t.id === id);
+                        if (!selected) return;
+                        const d = selected.draft;
+                        setTitle(d.title);
+                        setDescription(d.description ?? "");
+                        setTags(d.tags);
+                        setPriority(d.priority);
+                        setEstimate(d.estimate);
+                        setAssignees(d.assignees);
+                        setDetails(true);
                     }}
                 />
             )}
@@ -168,6 +213,11 @@ export function CreateTicketCard({
                     )}
                 </div>
             )}
+            {invalidAssignees && (
+                <span role="alert" style={{ color: "#b91c1c" }}>
+                    Remove former members before creating this ticket.
+                </span>
+            )}
             <div className="ticket-card-footer">
                 <AssigneeSelect
                     members={membersBySpace[chosenSpace] ?? []}
@@ -184,7 +234,9 @@ export function CreateTicketCard({
                         size="small"
                         htmlType="submit"
                         loading={busy}
-                        disabled={!title.trim() || !selectedSpace || invalidDates}
+                        disabled={
+                            !title.trim() || !selectedSpace || invalidDates || invalidAssignees
+                        }
                     >
                         Add
                     </Button>
