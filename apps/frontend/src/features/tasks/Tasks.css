@@ -523,3 +523,78 @@
 .ticket-create-details .ant-input-number {
     width: 100%;
 }
+
+.saved-views {
+    display: grid;
+    gap: 8px;
+    padding-top: 9px;
+    border-top: 1px solid var(--border-color);
+}
+.saved-views-label {
+    color: var(--tm-muted);
+    font-size: 13px;
+    display: inline-flex;
+    gap: 7px;
+    align-items: center;
+}
+.saved-views .ant-select {
+    min-width: 180px;
+    max-width: 240px;
+}
+.saved-view-field {
+    display: grid;
+    gap: 6px;
+    margin-top: 12px;
+}
+.saved-view-help {
+    font-size: 12px;
+    color: var(--tm-muted);
+    margin: 8px 0;
+}
+.tasks-advanced {
+    background: var(--tm-canvas);
+    border-radius: 8px;
+    padding: 9px;
+}
+.bulk-toolbar {
+    padding: 12px;
+    background: var(--tm-accent);
+    border: 1px solid #dce5fc;
+    border-radius: 8px;
+    display: grid;
+    gap: 8px;
+}
+.bulk-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+.bulk-controls > .ant-select {
+    min-width: 190px;
+}
+.ticket-card.ticket-selected {
+    border-color: var(--tm-brand);
+    background: #f4f7ff;
+}
+@media (max-width: 767px) {
+    .saved-views .ant-select {
+        min-width: 140px;
+        max-width: 200px;
+    }
+    .bulk-controls > .ant-select {
+        min-width: 170px;
+    }
+}
+@media (min-width: 1151px) {
+    .tasks-list .ticket-card:not(.ticket-create) .ticket-extra-metrics {
+        grid-column: 1;
+        grid-row: 3;
+    }
+    .tasks-list .ticket-card:not(.ticket-create):has(.ticket-extra-metrics) .ticket-description,
+    .tasks-list .ticket-card:not(.ticket-create):has(.ticket-extra-metrics) .tm-tag-list,
+    .tasks-list .ticket-card:not(.ticket-create):has(.ticket-extra-metrics) .ticket-card-footer,
+    .tasks-list .ticket-card:not(.ticket-create):has(.ticket-extra-metrics) .ticket-move {
+        grid-row: 1 / 4;
+    }
+}

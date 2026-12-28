@@ -56,7 +56,7 @@ services:
             [
                 "sh",
                 "-c",
-                "node scripts/SetupNotifications.mjs && node scripts/SetupTicketDates.mjs && node scripts/SetupAgile.mjs",
+                "node scripts/SetupNotifications.mjs && node scripts/SetupTicketDates.mjs && node scripts/SetupAgile.mjs && node scripts/SetupViews.mjs",
             ]
         depends_on:
             db:

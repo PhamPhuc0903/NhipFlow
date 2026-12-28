@@ -1,4 +1,5 @@
 import type {
+    BulkTicketResult,
     CreateTicketInput,
     TaskWorkspace,
     Ticket,
@@ -66,6 +67,10 @@ export const ticketApi = {
         }).then((r) => r.data),
     create: (data: CreateTicketInput) => request<Ticket>("/tickets", "POST", data),
     remove: (id: string) => request<{ message: string }>(`/tickets/${id}`, "DELETE"),
+    bulk: (ids: string[], patch: UpdateTicketInput) =>
+        request<{ data: BulkTicketResult }>("/tickets/bulk", "POST", { ids, patch }).then(
+            (r) => r.data,
+        ),
     update: (id: string, data: UpdateTicketInput) =>
         request<{ data: Ticket }>(`/tickets/${id}`, "PATCH", data).then((r) => r.data),
 };
