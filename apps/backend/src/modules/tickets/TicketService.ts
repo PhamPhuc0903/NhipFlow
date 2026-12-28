@@ -5,6 +5,7 @@ import pool from "../../../../../lib/database.js";
 import { HttpError } from "../../http";
 import { apiPriority, apiStatus, priorities, statuses } from "./TicketLabels";
 import { parseCreate, parseUpdate } from "./TicketValidation";
+import { applyWorkflowRules } from "../workflows/WorkflowRules";
 
 const selectTickets = `
     SELECT t.id, t.workspace_id, t.created_by, t.title, t.description, t.status, t.priority,
@@ -145,56 +146,60 @@ async function replaceTags(db: PoolConnection, id: string, space: string, names:
 }
 
 export async function createTicket(userId: string, body: unknown) {
+    return inTransaction((db) => createTicketInTransaction(db, userId, body));
+}
+
+// Recurring occurrences use the same permission checks, notifications and activity
+// in the transaction that advances the schedule.
+export async function createTicketInTransaction(db: PoolConnection, userId: string, body: unknown) {
     const ticket = parseCreate(body);
     const { workspaceId, assignees } = ticket;
-    return inTransaction(async (db) => {
-        const [members] = await db.query<RowDataPacket[]>(
-            `SELECT m.user_id, m.role FROM workspace_members m
-                                               JOIN workspaces w ON w.id = m.workspace_id AND w.deleted_at IS NULL
-                                               JOIN users u ON u.id = m.user_id AND u.is_active = 1 AND u.deleted_at IS NULL
-             WHERE m.workspace_id = ? AND m.deleted_at IS NULL AND m.user_id IN (?) FOR SHARE`,
-            [workspaceId, [userId, ...assignees]],
-        );
-        const roles = new Map(members.map((m) => [m.user_id.toLowerCase(), m.role]));
-        if (!roles.has(userId.toLowerCase()) || roles.get(userId.toLowerCase()) === "viewer") {
-            throw new HttpError(403, "Workspace write permission required");
-        }
-        if (assignees.some((id) => !roles.has(id))) {
-            throw new HttpError(400, "Assignees must be active workspace members");
-        }
-        const id = randomUUID();
-        await db.execute(
-            `INSERT INTO tickets
-             (id, workspace_id, title, description, status, priority, estimate_minutes, start_date, deadline,
-              created_by, updated_by)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-            [
-                id,
-                workspaceId,
-                ticket.title,
-                ticket.description,
-                statuses[ticket.status],
-                priorities[ticket.priority],
-                ticket.minutes,
-                ticket.startDate,
-                ticket.deadline,
-                userId,
-                userId,
-            ],
-        );
-        await db.execute(
-            "INSERT INTO ticket_activity (ticket_id, actor_id, action, changes) VALUES (?, ?, 'created', JSON_OBJECT())",
-            [id, userId],
-        );
-        if (assignees.length) {
-            await db.query(
-                "INSERT INTO ticket_assignees (ticket_id, user_id, assigned_by) VALUES ?",
-                [assignees.map((user) => [id, user, userId])],
-            );
-        }
-        if (ticket.tags.length) await replaceTags(db, id, workspaceId, ticket.tags);
-        return getTicket(userId, id, db);
-    });
+    const [members] = await db.query<RowDataPacket[]>(
+        `SELECT m.user_id, m.role FROM workspace_members m
+         JOIN workspaces w ON w.id = m.workspace_id AND w.deleted_at IS NULL
+         JOIN users u ON u.id = m.user_id AND u.is_active = 1 AND u.deleted_at IS NULL
+         WHERE m.workspace_id = ? AND m.deleted_at IS NULL AND m.user_id IN (?) FOR SHARE`,
+        [workspaceId, [userId, ...assignees]],
+    );
+    const roles = new Map(members.map((m) => [m.user_id.toLowerCase(), m.role]));
+    if (!roles.has(userId.toLowerCase()) || roles.get(userId.toLowerCase()) === "viewer") {
+        throw new HttpError(403, "Workspace write permission required");
+    }
+    if (assignees.some((id) => !roles.has(id))) {
+        throw new HttpError(400, "Assignees must be active workspace members");
+    }
+    const id = randomUUID();
+    await db.execute(
+        `INSERT INTO tickets
+            (id, workspace_id, title, description, status, priority, estimate_minutes, start_date, deadline,
+             created_by, updated_by)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+            id,
+            workspaceId,
+            ticket.title,
+            ticket.description,
+            statuses[ticket.status],
+            priorities[ticket.priority],
+            ticket.minutes,
+            ticket.startDate,
+            ticket.deadline,
+            userId,
+            userId,
+        ],
+    );
+    await db.execute(
+        "INSERT INTO ticket_activity (ticket_id, actor_id, action, changes) VALUES (?, ?, 'created', JSON_OBJECT())",
+        [id, userId],
+    );
+    if (assignees.length) {
+        await db.query("INSERT INTO ticket_assignees (ticket_id, user_id, assigned_by) VALUES ?", [
+            assignees.map((user) => [id, user, userId]),
+        ]);
+    }
+    if (ticket.tags.length) await replaceTags(db, id, workspaceId, ticket.tags);
+    await applyWorkflowRules(db, id, workspaceId, userId, "created", ticket.status);
+    return getTicket(userId, id, db);
 }
 
 export async function deleteTicket(userId: string, id: string) {
@@ -321,6 +326,16 @@ export async function updateTicket(userId: string, id: string, body: unknown) {
                     [id, ticket.createdBy, userId, updated.title],
                 );
             }
+        }
+        if (ticket.canEdit && "status" in patch && ticket.status !== updated.status) {
+            await applyWorkflowRules(
+                db,
+                id,
+                ticket.workspaceId,
+                userId,
+                "status_changed",
+                updated.status,
+            );
         }
         return getTicket(userId, id, db);
     });

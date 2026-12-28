@@ -41,7 +41,19 @@ export async function getThread(userId: string, id: string): Promise<TicketThrea
              ORDER BY a.created_at, a.id`,
             [id],
         );
+        const [workflow] = await db.execute<RowDataPacket[]>(
+            `SELECT CAST(id AS CHAR) AS id,
+                    IF(action='recurring','recurring',JSON_UNQUOTE(JSON_EXTRACT(changes,'$.action'))) AS kind,
+                    DATE_FORMAT(created_at, '%Y-%m-%d %H:%i:%s.%f') AS created_at
+             FROM ticket_activity WHERE ticket_id=? AND deleted_at IS NULL AND action IN ('automation','recurring')
+             ORDER BY created_at,id`,
+            [id],
+        );
         return {
+            // Do not expose private schedule/rule names in a shared ticket.
+            workflowActivities: workflow
+                .filter((row) => ["recurring", "priority", "due"].includes(row.kind))
+                .map((row) => ({ id: row.id, kind: row.kind, createdAt: row.created_at })),
             comments: comments.map(toComment),
             activities: activity
                 .filter((row) => Object.values(statuses).includes(row.status))

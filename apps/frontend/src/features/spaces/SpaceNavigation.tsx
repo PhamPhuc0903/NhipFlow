@@ -1,5 +1,10 @@
 import { Button, Space } from "antd";
-import { FileTextOutlined, AppstoreOutlined, RocketOutlined } from "@ant-design/icons";
+import {
+    FileTextOutlined,
+    AppstoreOutlined,
+    RocketOutlined,
+    ThunderboltOutlined,
+} from "@ant-design/icons";
 import { Link } from "react-router-dom";
 import type { TaskWorkspace } from "@ticket/shared";
 import { SpaceSettings } from "./SpaceSettings";
@@ -36,6 +41,9 @@ export function SpaceNavigation({
                     >
                         Pages
                     </Button>
+                </Link>
+                <Link to={"/workflows?space=" + space.id}>
+                    <Button icon={<ThunderboltOutlined />}>Workflows</Button>
                 </Link>
             </Space>
             <SpaceSettings space={space} />
