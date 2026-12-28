@@ -5,6 +5,8 @@ import {
     DashboardOutlined,
     BarChartOutlined,
     ThunderboltOutlined,
+    SlidersOutlined,
+    BarsOutlined,
     FolderOpenOutlined,
     FileTextOutlined,
     ClockCircleOutlined,
@@ -62,6 +64,10 @@ export function NavigationMenu({ collapsed = false, onNavigate }: Props) {
                                 >
                                     {item.href === "/dashboard" ? (
                                         <DashboardOutlined />
+                                    ) : item.href === "/timeline" ? (
+                                        <BarsOutlined />
+                                    ) : item.href === "/fields" ? (
+                                        <SlidersOutlined />
                                     ) : item.href === "/workflows" ? (
                                         <ThunderboltOutlined />
                                     ) : item.href === "/reports" ? (
