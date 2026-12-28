@@ -12,6 +12,9 @@ import ProfilePage from "./features/auth/ProfilePage";
 import { MainLayout } from "./layouts/MainLayout/MainLayout";
 
 const AgilePlanPage = lazy(() => import("./features/agile/AgilePlanPage"));
+const FieldsPage = lazy(() => import("./features/fields/FieldsPage"));
+const TimelinePage = lazy(() => import("./features/timeline/TimelinePage"));
+const WorkflowsPage = lazy(() => import("./features/workflows/WorkflowsPage"));
 const ReportsPage = lazy(() => import("./features/reports/ReportsPage"));
 const DashboardPage = lazy(() => import("./features/dashboard/DashboardPage"));
 const NotificationsPage = lazy(() => import("./features/notifications/NotificationsPage"));
@@ -78,6 +81,30 @@ function App() {
                             element={
                                 <Suspense fallback={<Spin className="page-empty" />}>
                                     <DashboardPage />
+                                </Suspense>
+                            }
+                        />
+                        <Route
+                            path="/fields"
+                            element={
+                                <Suspense fallback={<Spin className="page-empty" />}>
+                                    <FieldsPage />
+                                </Suspense>
+                            }
+                        />
+                        <Route
+                            path="/timeline"
+                            element={
+                                <Suspense fallback={<Spin className="page-empty" />}>
+                                    <TimelinePage />
+                                </Suspense>
+                            }
+                        />
+                        <Route
+                            path="/workflows"
+                            element={
+                                <Suspense fallback={<Spin className="page-empty" />}>
+                                    <WorkflowsPage />
                                 </Suspense>
                             }
                         />

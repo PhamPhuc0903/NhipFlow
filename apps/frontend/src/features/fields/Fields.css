@@ -1,0 +1,100 @@
+.tm-feature-page.fields-page {
+    max-width: 1100px;
+    margin: auto;
+    width: 100%;
+    display: grid;
+    gap: 16px;
+    min-width: 0;
+}
+.fields-space-select {
+    width: 230px;
+    max-width: 100%;
+}
+.fields-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.fields-toolbar h2 {
+    font-size: 17px;
+    font-weight: 650;
+}
+.fields-muted {
+    color: var(--tm-muted);
+    font-size: 12px;
+}
+.fields-definition-list {
+    display: grid;
+    gap: 9px;
+}
+.fields-definition .ant-card-body {
+    padding: 15px;
+}
+.fields-definition-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+.fields-definition-info {
+    min-width: 0;
+    flex: 1;
+}
+.fields-definition-info h3 {
+    font-size: 15px;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+}
+.fields-options {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+    margin-block: 5px;
+}
+.fields-options .ant-tag {
+    margin: 0;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+.fields-options:empty {
+    display: none;
+}
+.ticket-field-list {
+    display: grid;
+    gap: 0;
+}
+.ticket-field-row {
+    display: grid;
+    grid-template-columns: minmax(95px, 0.9fr) minmax(0, 1.4fr) 32px;
+    min-width: 0;
+    gap: 8px;
+    align-items: center;
+    padding-block: 7px;
+    border-top: 1px solid var(--border-color);
+}
+.ticket-field-name {
+    font-size: 13px;
+    font-weight: 550;
+    overflow-wrap: anywhere;
+}
+.ticket-field-value {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-size: 13px;
+}
+.ticket-field-value .ant-tag {
+    white-space: normal;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+.custom-value-text {
+    white-space: pre-wrap;
+}
+.value-editor {
+    display: grid;
+    gap: 8px;
+    padding-block: 14px;
+}

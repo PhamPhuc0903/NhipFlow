@@ -3,6 +3,7 @@ import express, { type ErrorRequestHandler } from "express";
 import pool from "../../../lib/database.js";
 import {
     HttpError,
+    requireAttachmentSession,
     requireNotificationSession,
     requireSession,
     requireTicketSession,
@@ -19,6 +20,9 @@ import { pageRoutes } from "./modules/pages/PageRoutes";
 import { shareRoutes } from "./modules/resources/ShareRoutes";
 import { savedViewRoutes } from "./modules/views/SavedViewRoutes";
 import { workflowRoutes } from "./modules/workflows/WorkflowRoutes";
+import { attachmentRoutes } from "./modules/attachments/AttachmentRoutes";
+import { fieldRoutes } from "./modules/fields/FieldRoutes";
+import { timelineRoutes } from "./modules/timeline/TimelineRoutes";
 import { ticketRoutes } from "./modules/tickets/TicketRoutes";
 
 export const app = express();
@@ -51,6 +55,12 @@ app.get("/api/ready", async (_req, res) => {
         await pool.query({ sql: "SELECT id FROM workflow_templates LIMIT 0", timeout: 3000 });
         await pool.query({ sql: "SELECT id FROM workflow_recurring LIMIT 0", timeout: 3000 });
         await pool.query({ sql: "SELECT id FROM workflow_rules LIMIT 0", timeout: 3000 });
+        await pool.query({ sql: "SELECT id FROM ticket_attachments LIMIT 0", timeout: 3000 });
+        await pool.query({ sql: "SELECT id FROM workspace_custom_fields LIMIT 0", timeout: 3000 });
+        await pool.query({
+            sql: "SELECT field_id FROM ticket_custom_values LIMIT 0",
+            timeout: 3000,
+        });
         res.json({ status: "ready" });
     } catch {
         res.status(503).json({ status: "unavailable" });
@@ -63,6 +73,9 @@ app.use("/api/account-stats", requireTicketSession, accountStatsRoutes);
 app.use("/api/agile", requireTicketSession, agileRoutes);
 app.use("/api/workflows", requireTicketSession, workflowRoutes);
 app.use("/api/views", requireTicketSession, savedViewRoutes);
+app.use("/api/attachments", requireAttachmentSession, attachmentRoutes);
+app.use("/api/fields", requireTicketSession, fieldRoutes);
+app.use("/api/timeline", requireTicketSession, timelineRoutes);
 app.use("/api/tickets", requireTicketSession, ticketRoutes);
 app.use("/api/workspaces", requireTicketSession, workspaceRoutes);
 app.use("/api/pages", requireTicketSession, pageRoutes);
@@ -80,7 +93,11 @@ const handleError: ErrorRequestHandler = (err, _req, res, next) => {
         res.status(err.status).json({ message: err.message });
         return;
     }
-    if (err.type === "entity.parse.failed" || err.type === "entity.too.large") {
+    if (
+        err.type === "entity.parse.failed" ||
+        err.type === "entity.too.large" ||
+        err.type === "encoding.unsupported"
+    ) {
         res.status(err.status).json({ message: "Invalid request body" });
         return;
     }

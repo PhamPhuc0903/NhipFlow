@@ -4,6 +4,8 @@ import {
     AppstoreOutlined,
     RocketOutlined,
     ThunderboltOutlined,
+    BarsOutlined,
+    SlidersOutlined,
 } from "@ant-design/icons";
 import { Link } from "react-router-dom";
 import type { TaskWorkspace } from "@ticket/shared";
@@ -41,6 +43,12 @@ export function SpaceNavigation({
                     >
                         Pages
                     </Button>
+                </Link>
+                <Link to={"/timeline?space=" + space.id}>
+                    <Button icon={<BarsOutlined />}>Timeline</Button>
+                </Link>
+                <Link to={"/fields?space=" + space.id}>
+                    <Button icon={<SlidersOutlined />}>Fields</Button>
                 </Link>
                 <Link to={"/workflows?space=" + space.id}>
                     <Button icon={<ThunderboltOutlined />}>Workflows</Button>
