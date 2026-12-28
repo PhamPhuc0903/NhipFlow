@@ -17,6 +17,7 @@ import { scheduleRoutes } from "./modules/schedule/ScheduleRoutes";
 import { workspaceRoutes } from "./modules/tickets/WorkspaceRoutes";
 import { pageRoutes } from "./modules/pages/PageRoutes";
 import { shareRoutes } from "./modules/resources/ShareRoutes";
+import { savedViewRoutes } from "./modules/views/SavedViewRoutes";
 import { ticketRoutes } from "./modules/tickets/TicketRoutes";
 
 export const app = express();
@@ -45,6 +46,7 @@ app.get("/api/ready", async (_req, res) => {
             sql: "SELECT ticket_id FROM agile_dependencies LIMIT 0",
             timeout: 3000,
         });
+        await pool.query({ sql: "SELECT id FROM ticket_saved_views LIMIT 0", timeout: 3000 });
         res.json({ status: "ready" });
     } catch {
         res.status(503).json({ status: "unavailable" });
@@ -55,6 +57,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/google", googleRoutes);
 app.use("/api/account-stats", requireTicketSession, accountStatsRoutes);
 app.use("/api/agile", requireTicketSession, agileRoutes);
+app.use("/api/views", requireTicketSession, savedViewRoutes);
 app.use("/api/tickets", requireTicketSession, ticketRoutes);
 app.use("/api/workspaces", requireTicketSession, workspaceRoutes);
 app.use("/api/pages", requireTicketSession, pageRoutes);

@@ -5,9 +5,12 @@ import {
     SearchOutlined,
     FilterOutlined,
     ReloadOutlined,
+    CheckSquareOutlined,
+    SlidersOutlined,
 } from "@ant-design/icons";
 import { Alert, Button, Empty, Input, Segmented, Select, Spin } from "antd";
 import type {
+    BulkTicketResult,
     CreateTicketInput,
     Status,
     Priority,
@@ -16,6 +19,10 @@ import type {
     UpdateTicketInput,
     WorkspaceMember,
 } from "@ticket/shared";
+import { filterTicketView, normalizeViewQuery } from "@ticket/shared";
+import dayjs from "dayjs";
+import { SavedViews } from "./SavedViews";
+import { BulkToolbar } from "./BulkToolbar";
 import { useEffect, useState, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import { agileApi } from "../agile/AgileApi";
@@ -49,9 +56,21 @@ export function TicketBoard({
         snapshot?.workspaces === workspaces && snapshot.revision === reload ? snapshot : null;
     const [busy, setBusy] = useState(false);
     const pending = useRef(false);
-    const [view, setView] = useState<"board" | "list">("board");
-    const [params, setParams] = useSearchParams();
-    const query = params.get("q") ?? "";
+    const [rawParams, setParams] = useSearchParams();
+    const params = new URLSearchParams(normalizeViewQuery(rawParams.toString()));
+    // Keep the text draft local so a router navigation cannot drop fast keystrokes.
+    // Commit it to the shareable URL on Enter or blur.
+    const urlQuery = (rawParams.get("q") ?? "").slice(0, 200);
+    const [searchDraft, setSearchDraft] = useState({ source: urlQuery, value: urlQuery });
+    if (searchDraft.source !== urlQuery) setSearchDraft({ source: urlQuery, value: urlQuery });
+    const query = searchDraft.source === urlQuery ? searchDraft.value : urlQuery;
+    if (query.trim()) params.set("q", query);
+    else params.delete("q");
+    const view = params.get("view") === "list" ? "list" : "board";
+    const [advanced, setAdvanced] = useState<boolean | null>(null);
+    const [selecting, setSelecting] = useState(false);
+    const [selected, setSelected] = useState<string[]>([]);
+    const [bulkResult, setBulkResult] = useState<BulkTicketResult | null>(null);
     const rawScope = params.get("scope");
     const scope: Scope = rawScope === "assigned" || rawScope === "created" ? rawScope : "all";
     const rawPriority = params.get("priority");
@@ -64,23 +83,48 @@ export function TicketBoard({
             : "all";
     const rawSpace = params.get("space");
     const sprintFilter = params.get("sprint") ?? "all";
-    const spaceFilter =
-        !workspaceId && workspaces.some((space) => space.id === rawSpace) ? rawSpace! : "all";
-    const setFilter = (key: string, value: string, fallback: string) =>
+    const spaceFilter = !workspaceId ? (rawSpace ?? "all") : "all";
+    const statusFilter = params.get("status") ?? "all";
+    const dueFilter = params.get("due") ?? "all";
+    const assigneeFilter = params.get("assignee") ?? "all";
+    const blockedFilter = params.get("blocked") ?? "all";
+    const sort = params.get("sort") ?? "newest";
+    const advancedCount =
+        [assigneeFilter, blockedFilter].filter((v) => v !== "all").length +
+        Number(sort !== "newest");
+    const showAdvanced = advanced ?? advancedCount > 0;
+    const setFilter = (key: string, value: string, fallback: string) => {
+        setSelected([]);
+        setBulkResult(null);
         setParams(
             (old) => {
                 const next = new URLSearchParams(old);
+                if (query) next.set("q", query);
+                else next.delete("q");
                 if (value && value !== fallback) next.set(key, value);
                 else next.delete(key);
                 return next;
             },
             { replace: true },
         );
-    const setQuery = (value: string) => setFilter("q", value, "");
+    };
+    const setQuery = (value: string) => {
+        setSearchDraft({ source: urlQuery, value });
+        setSelected([]);
+        setBulkResult(null);
+    };
+    const commitQuery = () => {
+        if (query !== urlQuery) setFilter("q", query, "");
+    };
     const setScope = (value: Scope) => setFilter("scope", value, "all");
     const setPriority = (value: Priority | "all") => setFilter("priority", value, "all");
     const setSpaceFilter = (value: string) => setFilter("space", value, "all");
-    const clearFilters = () => setParams(new URLSearchParams(), { replace: true });
+    const clearFilters = () => {
+        setSearchDraft({ source: urlQuery, value: "" });
+        setSelected([]);
+        setBulkResult(null);
+        setParams(new URLSearchParams(view === "list" ? { view: "list" } : {}), { replace: true });
+    };
     const [creating, setCreating] = useState<Status | null>(null);
     const [dragging, setDragging] = useState<string | null>(null);
     const [over, setOver] = useState<Status | null>(null);
@@ -163,7 +207,14 @@ export function TicketBoard({
                 try {
                     const result = await agileApi.move(workspaceId, saved.id, sprintFilter);
                     setData((current) => current && { ...current, tickets: result.tickets });
-                    setParams(new URLSearchParams({ sprint: sprintFilter }), { replace: true });
+                    setSearchDraft({ source: urlQuery, value: "" });
+                    setParams(
+                        new URLSearchParams({
+                            sprint: sprintFilter,
+                            ...(view === "list" ? { view: "list" } : {}),
+                        }),
+                        { replace: true },
+                    );
                 } catch (err) {
                     clearFilters();
                     throw new Error(
@@ -191,37 +242,47 @@ export function TicketBoard({
         !sprintOptions.some((s) => s.value === sprintFilter)
     )
         sprintOptions.push({ value: sprintFilter, label: "Selected sprint" });
-    const tickets = (data?.tickets ?? []).filter(
-        (ticket) =>
-            (priority === "all" || ticket.priority === priority) &&
-            (sprintFilter === "all" ||
-                (sprintFilter === "backlog"
-                    ? !ticket.sprintId && ticket.status !== "completed"
-                    : ticket.sprintId === sprintFilter)) &&
-            (spaceFilter === "all" || ticket.workspaceId === spaceFilter) &&
-            (scope === "assigned"
-                ? ticket.assignees.includes(accountId)
-                : scope === "created"
-                  ? ticket.createdBy === accountId
-                  : true) &&
-            (
-                ticket.title +
-                " " +
-                (ticket.description ?? "") +
-                " " +
-                ticket.workspaceName +
-                " " +
-                ticket.tags.join(" ")
-            )
-                .toLowerCase()
-                .includes(query.toLowerCase().trim()),
+    const tickets = filterTicketView(
+        data?.tickets ?? [],
+        params.toString(),
+        accountId,
+        dayjs().format("YYYY-MM-DD"),
+        workspaceId,
     );
-    const filtered =
-        scope !== "all" ||
-        priority !== "all" ||
-        spaceFilter !== "all" ||
-        sprintFilter !== "all" ||
-        !!query.trim();
+    const filtered = [...params.keys()].some((key) => key !== "view" && key !== "sort");
+    const assigneeOptions = [
+        ...new Map(
+            Object.values(data?.members ?? {})
+                .flat()
+                .map((m) => [m.id, { label: m.fullName, value: m.id }]),
+        ).values(),
+    ].sort((a, b) => a.label.localeCompare(b.label));
+    if (
+        assigneeFilter !== "all" &&
+        assigneeFilter !== "unassigned" &&
+        !assigneeOptions.some((o) => o.value === assigneeFilter)
+    )
+        assigneeOptions.push({ value: assigneeFilter, label: "Unavailable member" });
+    const spaceOptions = workspaces.map((space) => ({ value: space.id, label: space.name }));
+    if (spaceFilter !== "all" && !spaceOptions.some((o) => o.value === spaceFilter))
+        spaceOptions.push({ value: spaceFilter, label: "Unavailable space" });
+    async function applyBulk(ids: string[], patch: UpdateTicketInput) {
+        await run(async () => {
+            const result = await ticketApi.bulk(ids, patch);
+            setBulkResult(result);
+            const successful = new Map(result.succeeded.map((t) => [t.id, t]));
+            setData(
+                (current) =>
+                    current && {
+                        ...current,
+                        tickets: current.tickets.map((t) => successful.get(t.id) ?? t),
+                    },
+            );
+            setSelected(result.failed.map((f) => f.id));
+            const refreshed = await ticketApi.list(workspaceId);
+            setData((current) => current && { ...current, tickets: refreshed });
+        });
+    }
     const renderCard = (t: Ticket) => (
         <TicketCard
             key={t.id}
@@ -232,6 +293,22 @@ export function TicketBoard({
                 workspaceId ? `/spaces/${workspaceId}/tickets/${t.id}` : `/tasks/tickets/${t.id}`
             }
             busy={busy}
+            selection={
+                selecting
+                    ? {
+                          checked: selected.includes(t.id),
+                          disabled:
+                              (!t.canMove && !t.canEdit) ||
+                              (!selected.includes(t.id) && selected.length >= 100),
+                          toggle: (checked) =>
+                              setSelected((ids) =>
+                                  checked
+                                      ? [...new Set([...ids, t.id])].slice(0, 100)
+                                      : ids.filter((id) => id !== t.id),
+                              ),
+                      }
+                    : undefined
+            }
             onUpdate={update}
             onDrag={(id) => {
                 setDragging(id);
@@ -258,7 +335,7 @@ export function TicketBoard({
                     <Segmented<"board" | "list">
                         aria-label="View mode"
                         value={view}
-                        onChange={setView}
+                        onChange={(v) => setFilter("view", v, "board")}
                         options={[
                             { value: "board", label: "Board", icon: <AppstoreOutlined /> },
                             { value: "list", label: "List", icon: <BarsOutlined /> },
@@ -277,6 +354,18 @@ export function TicketBoard({
                             />
                         )}
                         <Button
+                            icon={<CheckSquareOutlined />}
+                            type={selecting ? "primary" : "default"}
+                            disabled={!data || busy}
+                            onClick={() => {
+                                setSelecting((v) => !v);
+                                setSelected([]);
+                                setBulkResult(null);
+                            }}
+                        >
+                            {selecting ? "Exit selection" : "Select tickets"}
+                        </Button>
+                        <Button
                             type="primary"
                             icon={<PlusOutlined />}
                             disabled={!writable || !data || busy}
@@ -291,7 +380,10 @@ export function TicketBoard({
                         allowClear
                         prefix={<SearchOutlined />}
                         value={query}
+                        maxLength={200}
                         onChange={(event) => setQuery(event.target.value)}
+                        onBlur={commitQuery}
+                        onPressEnter={commitQuery}
                         placeholder="Search tickets"
                         aria-label="Search tickets"
                     />
@@ -319,6 +411,28 @@ export function TicketBoard({
                         ]}
                     />
                     <Select
+                        aria-label="Filter status"
+                        value={statusFilter}
+                        onChange={(v) => setFilter("status", v, "all")}
+                        options={[
+                            { value: "all", label: "All statuses" },
+                            { value: "active", label: "Not completed" },
+                            ...boardStatuses.map((s) => ({ value: s.value, label: s.label })),
+                        ]}
+                    />
+                    <Select
+                        aria-label="Filter deadline"
+                        value={dueFilter}
+                        onChange={(v) => setFilter("due", v, "all")}
+                        options={[
+                            { value: "all", label: "All deadlines" },
+                            { value: "overdue", label: "Overdue" },
+                            { value: "today", label: "Due today" },
+                            { value: "next7", label: "Due within 7 days" },
+                            { value: "none", label: "No due date" },
+                        ]}
+                    />
+                    <Select
                         aria-label="Filter sprint"
                         value={sprintFilter}
                         onChange={(value) => setFilter("sprint", value, "all")}
@@ -334,16 +448,17 @@ export function TicketBoard({
                             aria-label="Filter space"
                             value={spaceFilter}
                             onChange={setSpaceFilter}
-                            options={[
-                                { value: "all", label: "All spaces" },
-                                ...workspaces.map((space) => ({
-                                    value: space.id,
-                                    label: space.name,
-                                })),
-                            ]}
+                            options={[{ value: "all", label: "All spaces" }, ...spaceOptions]}
                         />
                     )}
-                    {filtered && (
+                    <Button
+                        icon={<SlidersOutlined />}
+                        type={showAdvanced || advancedCount ? "primary" : "default"}
+                        onClick={() => setAdvanced(!showAdvanced)}
+                    >
+                        More filters{advancedCount ? " (" + advancedCount + ")" : ""}
+                    </Button>
+                    {(filtered || sort !== "newest") && (
                         <Button type="text" icon={<FilterOutlined />} onClick={clearFilters}>
                             Clear filters
                         </Button>
@@ -357,7 +472,79 @@ export function TicketBoard({
                         onClick={() => setReload((n) => n + 1)}
                     />
                 </div>
+                {showAdvanced && (
+                    <div className="tasks-toolbar tasks-advanced">
+                        <Select
+                            aria-label="Filter assignee"
+                            showSearch
+                            optionFilterProp="label"
+                            value={assigneeFilter}
+                            onChange={(v) => setFilter("assignee", v, "all")}
+                            options={[
+                                { value: "all", label: "All assignees" },
+                                { value: "unassigned", label: "Unassigned" },
+                                ...assigneeOptions,
+                            ]}
+                        />
+                        <Select
+                            aria-label="Filter blocked"
+                            value={blockedFilter}
+                            onChange={(v) => setFilter("blocked", v, "all")}
+                            options={[
+                                { value: "all", label: "All dependencies" },
+                                { value: "yes", label: "Blocked" },
+                                { value: "no", label: "Not blocked" },
+                            ]}
+                        />
+                        <Select
+                            aria-label="Sort tickets"
+                            value={sort}
+                            onChange={(v) => setFilter("sort", v, "newest")}
+                            options={[
+                                { value: "newest", label: "Newest first" },
+                                { value: "oldest", label: "Oldest first" },
+                                { value: "due", label: "Deadline first" },
+                                { value: "priority", label: "Priority first" },
+                                { value: "title", label: "Title A–Z" },
+                            ]}
+                        />
+                    </div>
+                )}
+                <SavedViews
+                    key={workspaceId ?? "global"}
+                    workspaceId={workspaceId}
+                    query={params.toString()}
+                    disabled={busy}
+                    onApply={(query) => {
+                        setSearchDraft({
+                            source: urlQuery,
+                            value: new URLSearchParams(query).get("q") ?? "",
+                        });
+                        setParams(new URLSearchParams(query), { replace: true });
+                        setAdvanced(null);
+                        setSelected([]);
+                        setBulkResult(null);
+                    }}
+                />
             </div>
+            {selecting && data && (
+                <BulkToolbar
+                    tickets={tickets}
+                    selected={selected}
+                    setSelected={(ids) => {
+                        setSelected(ids);
+                        setBulkResult(null);
+                    }}
+                    busy={busy}
+                    onApply={applyBulk}
+                    result={bulkResult}
+                    onClose={() => {
+                        setSelecting(false);
+                        setSelected([]);
+                        setBulkResult(null);
+                    }}
+                />
+            )}
             {error && (
                 <Alert
                     type="error"

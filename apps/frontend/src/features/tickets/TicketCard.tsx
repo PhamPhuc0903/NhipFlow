@@ -7,7 +7,7 @@ import {
     LinkOutlined,
     RocketOutlined,
 } from "@ant-design/icons";
-import { Button, Tag, Tooltip } from "antd";
+import { Button, Checkbox, Tag, Tooltip } from "antd";
 import type { Status, Ticket, UpdateTicketInput, WorkspaceMember } from "@ticket/shared";
 import dayjs from "dayjs";
 import { Link } from "react-router-dom";
@@ -23,12 +23,14 @@ export function TicketCard({
     onDrag,
     showSpace,
     detailPath,
+    selection,
 }: {
     ticket: Ticket;
     members: WorkspaceMember[];
     busy: boolean;
     showSpace: boolean;
     detailPath: string;
+    selection?: { checked: boolean; disabled: boolean; toggle: (checked: boolean) => void };
     onUpdate: (ticket: Ticket, patch: UpdateTicketInput) => void;
     onDrag: (id: string | null) => void;
 }) {
@@ -39,10 +41,10 @@ export function TicketCard({
     );
     return (
         <article
-            className="ticket-card"
-            draggable={ticket.canMove && !busy}
+            className={`ticket-card${selection?.checked ? " ticket-selected" : ""}`}
+            draggable={ticket.canMove && !busy && !selection}
             onDragStart={(event) => {
-                if (!ticket.canMove || busy) {
+                if (!ticket.canMove || busy || selection) {
                     event.preventDefault();
                     return;
                 }
@@ -54,6 +56,14 @@ export function TicketCard({
         >
             <div className="ticket-card-top">
                 <div className="ticket-card-meta">
+                    {selection && (
+                        <Checkbox
+                            aria-label={"Select " + ticket.title}
+                            checked={selection.checked}
+                            disabled={selection.disabled || busy}
+                            onChange={(e) => selection.toggle(e.target.checked)}
+                        />
+                    )}
                     <StatusDot status={ticket.status} />
                     {showSpace && (
                         <span className="ticket-space-label" title={ticket.workspaceName}>

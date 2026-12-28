@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { unreadCount } from "../../features/notifications/NotificationApi";
 import {
     DashboardOutlined,
+    BarChartOutlined,
     FolderOpenOutlined,
     FileTextOutlined,
     ClockCircleOutlined,
@@ -60,6 +61,8 @@ export function NavigationMenu({ collapsed = false, onNavigate }: Props) {
                                 >
                                     {item.href === "/dashboard" ? (
                                         <DashboardOutlined />
+                                    ) : item.href === "/reports" ? (
+                                        <BarChartOutlined />
                                     ) : item.href === "/pages" ? (
                                         <FileTextOutlined />
                                     ) : item.href === "/recents" ? (
