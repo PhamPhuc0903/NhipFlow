@@ -58,11 +58,11 @@
 .report-danger,
 .report-danger strong,
 .report-danger .report-icon {
-    color: #bd353d;
+    color: var(--tm-fg-bd353d);
 }
 .report-warning strong,
 .report-warning .report-icon {
-    color: #b56a0b;
+    color: var(--tm-fg-b56a0b);
 }
 .report-panels {
     display: grid;
@@ -82,7 +82,7 @@
 .report-stacked {
     display: flex;
     height: 13px;
-    background: #edf0f5;
+    background: var(--tm-bg-edf0f5);
     overflow: hidden;
     border-radius: 7px;
     margin-bottom: 17px;

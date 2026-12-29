@@ -82,11 +82,11 @@
     box-shadow: 2px 0 3px #18284006;
 }
 .workload-table thead th {
-    background: #f7f9fc;
+    background: var(--tm-bg-f7f9fc);
     font-weight: 550;
 }
 .workload-table thead th:first-child {
-    background: #f7f9fc;
+    background: var(--tm-bg-f7f9fc);
     z-index: 2;
 }
 .workload-table thead strong,
@@ -99,7 +99,7 @@
     color: var(--tm-muted);
 }
 .workload-weekend {
-    background: #f5f7fa !important;
+    background: var(--tm-bg-f5f7fa) !important;
 }
 .workload-member {
     display: flex;
@@ -107,8 +107,8 @@
     gap: 8px;
 }
 .workload-member .ant-avatar {
-    background: #e5ecfc;
-    color: #3152a8;
+    background: var(--tm-bg-e5ecfc);
+    color: var(--tm-fg-3152a8);
     flex-shrink: 0;
 }
 .workload-member-text {
@@ -145,8 +145,8 @@
     border-radius: 7px;
     border: 1px solid transparent;
     cursor: pointer;
-    background: #f5f7fa;
-    color: #68768a;
+    background: var(--tm-bg-f5f7fa);
+    color: var(--tm-fg-68768a);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -166,17 +166,17 @@
 }
 .workload-cell.planned,
 .workload-legend i.planned {
-    background: #e4efff;
-    color: #2455a7;
+    background: var(--tm-bg-e4efff);
+    color: var(--tm-fg-2455a7);
 }
 .workload-cell.over,
 .workload-legend i.over {
-    background: #fde7e6;
-    color: #ad2928;
+    background: var(--tm-bg-fde7e6);
+    color: var(--tm-fg-ad2928);
 }
 .workload-cell.unallocated {
-    background: #fff1d6;
-    color: #855900;
+    background: var(--tm-bg-fff1d6);
+    color: var(--tm-fg-855900);
 }
 .workload-legend {
     display: flex;

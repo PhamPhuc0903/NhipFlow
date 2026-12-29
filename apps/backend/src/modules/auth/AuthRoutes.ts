@@ -2,7 +2,7 @@ import { Router, type Request } from "express";
 import type { PoolConnection, RowDataPacket, ResultSetHeader } from "mysql2/promise";
 import type { AccountProfile } from "@ticket-management/shared";
 import pool from "../../../../../lib/database.js";
-import { HttpError, requireAuthSession } from "../../http";
+import { HttpError, requireAuthSession, uuid } from "../../http";
 import { hashPassword, verifyPassword } from "./Password";
 import { birthday, bodyRecord, email, nation, password, text, username } from "./AuthValidation";
 import {
@@ -322,3 +322,44 @@ authRoutes.post("/change-password", protectAuthMutation, requireAuthSession, asy
         console.error("Password change email failed"),
     );
 });
+
+authRoutes.get("/sessions", requireAuthSession, async (_req, res) => {
+    const [rows] = await pool.execute<RowDataPacket[]>(
+        `SELECT id,user_agent userAgent,DATE_FORMAT(created_at,'%Y-%m-%d %H:%i:%s.%f') createdAt,
+        DATE_FORMAT(expires_at,'%Y-%m-%d %H:%i:%s.%f') expiresAt,(token_hash=?) isCurrent
+        FROM user_sessions WHERE user_id=? AND revoked_at IS NULL AND deleted_at IS NULL AND expires_at>NOW(3)
+        ORDER BY isCurrent DESC,created_at DESC,id DESC LIMIT 100`,
+        [res.locals.sessionHash, res.locals.userId],
+    );
+    res.json({ data: rows.map((row) => ({ ...row, isCurrent: Boolean(row.isCurrent) })) });
+});
+
+authRoutes.delete("/sessions/:id", protectAuthMutation, requireAuthSession, async (req, res) => {
+    const id = uuid(req.params.id, "session ID"),
+        user = res.locals.userId;
+    limitAccount("session-revoke", user, 60);
+    const [result] = await pool.execute<ResultSetHeader>(
+        `UPDATE user_sessions SET revoked_at=NOW(3) WHERE id=? AND user_id=?
+        AND token_hash<>? AND revoked_at IS NULL AND deleted_at IS NULL AND expires_at>NOW(3)`,
+        [id, user, res.locals.sessionHash],
+    );
+    if (!result.affectedRows)
+        throw new HttpError(404, "Other active session not found. Use Log out for this device.");
+    res.json({ success: true });
+});
+
+authRoutes.post(
+    "/sessions/revoke-others",
+    protectAuthMutation,
+    requireAuthSession,
+    async (_req, res) => {
+        const user = res.locals.userId;
+        limitAccount("session-revoke-all", user, 10);
+        const [result] = await pool.execute<ResultSetHeader>(
+            `UPDATE user_sessions SET revoked_at=NOW(3) WHERE user_id=? AND token_hash<>?
+        AND revoked_at IS NULL AND deleted_at IS NULL AND expires_at>NOW(3)`,
+            [user, res.locals.sessionHash],
+        );
+        res.json({ data: { count: result.affectedRows } });
+    },
+);

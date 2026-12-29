@@ -5,6 +5,7 @@ import pool from "../../../../../lib/database.js";
 import { HttpError, uuid } from "../../http";
 import { inTransaction } from "./TicketService";
 
+import { recordAudit } from "../production/AuditService";
 import { workspaceRole } from "./WorkspaceAccess";
 
 export const workspaceRoutes = Router();
@@ -41,7 +42,7 @@ async function members(id: string) {
 workspaceRoutes.get("/", async (_req, res) => {
     const [rows] = await pool.execute<RowDataPacket[]>(
         `SELECT w.id, w.name, m.role FROM workspace_members m
-         JOIN workspaces w ON w.id=m.workspace_id AND w.deleted_at IS NULL
+                                              JOIN workspaces w ON w.id=m.workspace_id AND w.deleted_at IS NULL
          WHERE m.user_id=? AND m.deleted_at IS NULL ORDER BY w.name,w.id`,
         [res.locals.userId],
     );
@@ -50,11 +51,14 @@ workspaceRoutes.get("/", async (_req, res) => {
 workspaceRoutes.post("/", async (req, res) => {
     const name = spaceName(req.body?.name);
     const id = randomUUID();
-    await pool.execute("INSERT INTO workspaces (id,name,owner_id) VALUES (?,?,?)", [
-        id,
-        name,
-        res.locals.userId,
-    ]);
+    await inTransaction(async (db) => {
+        await db.execute("INSERT INTO workspaces (id,name,owner_id) VALUES (?,?,?)", [
+            id,
+            name,
+            res.locals.userId,
+        ]);
+        await recordAudit(db, id, res.locals.userId, "space_created", null, { name });
+    });
     res.status(201).json({ success: true, data: { id, name, role: "owner" } });
 });
 workspaceRoutes.patch("/:id", async (req, res) => {
@@ -63,6 +67,7 @@ workspaceRoutes.patch("/:id", async (req, res) => {
     const role = await inTransaction(async (db) => {
         const role = await manager(db, id, res.locals.userId);
         await db.execute("UPDATE workspaces SET name=? WHERE id=?", [name, id]);
+        await recordAudit(db, id, res.locals.userId, "space_renamed", null, { name });
         return role;
     });
     res.json({ success: true, data: { id, name, role } });
@@ -72,6 +77,7 @@ workspaceRoutes.delete("/:id", async (req, res) => {
     await inTransaction(async (db) => {
         if ((await manager(db, id, res.locals.userId)) !== "owner")
             throw new HttpError(403, "Only the owner can delete a Space");
+        await recordAudit(db, id, res.locals.userId, "space_deleted");
         await db.execute("UPDATE workspaces SET deleted_at=NOW(3) WHERE id=?", [id]);
     });
     res.json({ success: true });
@@ -105,9 +111,10 @@ workspaceRoutes.post("/:id/members", async (req, res) => {
             throw new HttpError(409, "Account is already a Space member");
         await db.execute(
             `INSERT INTO workspace_members (workspace_id,user_id,role) VALUES (?,?,?)
-          ON DUPLICATE KEY UPDATE role=?,deleted_at=NULL,joined_at=NOW(3)`,
+                ON DUPLICATE KEY UPDATE role=?,deleted_at=NULL,joined_at=NOW(3)`,
             [id, target, role, role],
         );
+        await recordAudit(db, id, res.locals.userId, "member_added", target, { role });
     });
     res.status(201).json({ success: true, data: await members(id) });
 });
@@ -129,6 +136,10 @@ workspaceRoutes.patch("/:id/members/:user", async (req, res) => {
             id,
             target,
         ]);
+        await recordAudit(db, id, res.locals.userId, "role_changed", target, {
+            from: old,
+            to: role,
+        });
     });
     res.json({ success: true, data: await members(id) });
 });
@@ -150,12 +161,26 @@ workspaceRoutes.delete("/:id/members/:user", async (req, res) => {
         );
         await db.execute(
             `UPDATE ticket_assignees a JOIN tickets t ON t.id=a.ticket_id
-            SET a.deleted_at=NOW(3) WHERE t.workspace_id=? AND a.user_id=? AND a.deleted_at IS NULL`,
+                SET a.deleted_at=NOW(3) WHERE t.workspace_id=? AND a.user_id=? AND a.deleted_at IS NULL`,
             [id, target],
         );
         await db.execute(
             `UPDATE ticket_shares s JOIN tickets t ON t.id=s.ticket_id
-            SET s.deleted_at=NOW(3) WHERE t.workspace_id=? AND s.shared_with_user_id=? AND s.deleted_at IS NULL`,
+                SET s.deleted_at=NOW(3) WHERE t.workspace_id=? AND s.shared_with_user_id=? AND s.deleted_at IS NULL`,
+            [id, target],
+        );
+        // Tombstones made by the ticket-delete cascade must not restore a revoked grant.
+        // Use an earlier timestamp so even rejoining in the same millisecond cannot revive it.
+        await db.execute(
+            `UPDATE ticket_assignees a JOIN tickets t ON t.id=a.ticket_id
+            SET a.deleted_at=TIMESTAMPADD(MICROSECOND,-1000,a.deleted_at)
+            WHERE t.workspace_id=? AND a.user_id=? AND t.deleted_at=a.deleted_at`,
+            [id, target],
+        );
+        await db.execute(
+            `UPDATE ticket_shares s JOIN tickets t ON t.id=s.ticket_id
+            SET s.deleted_at=TIMESTAMPADD(MICROSECOND,-1000,s.deleted_at)
+            WHERE t.workspace_id=? AND s.shared_with_user_id=? AND t.deleted_at=s.deleted_at`,
             [id, target],
         );
         await db.execute(
@@ -163,6 +188,7 @@ workspaceRoutes.delete("/:id/members/:user", async (req, res) => {
             SET s.deleted_at=NOW(3) WHERE p.workspace_id=? AND s.shared_with_user_id=? AND s.deleted_at IS NULL`,
             [id, target],
         );
+        await recordAudit(db, id, res.locals.userId, "member_removed", target, { role: old });
     });
     res.json({ success: true, data: await members(id) });
 });

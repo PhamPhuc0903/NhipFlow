@@ -30,12 +30,22 @@ import { ticketRoutes } from "./modules/tickets/TicketRoutes";
 
 import { experienceRoutes } from "./modules/experience/ExperienceRoutes";
 
+import { dataRoutes } from "./modules/production/DataRoutes";
+
 export const app = express();
 app.disable("x-powered-by");
 if (process.env.TRUST_PROXY === "1") app.set("trust proxy", 1);
 if (process.env.FRONTEND_ORIGIN) {
     app.use(cors({ origin: process.env.FRONTEND_ORIGIN, credentials: true }));
 }
+app.use((_req, res, next) => {
+    res.set({
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "DENY",
+        "Referrer-Policy": "no-referrer",
+    });
+    next();
+});
 app.use(express.json());
 
 app.get("/api/health", (_req, res) => {
@@ -83,6 +93,11 @@ app.get("/api/ready", async (_req, res) => {
             sql: "SELECT daily_minutes FROM workspace_capacity LIMIT 0",
             timeout: 3000,
         });
+        await pool.query({ sql: "SELECT id FROM workspace_audit_log LIMIT 0", timeout: 3000 });
+        await pool.query({
+            sql: "SELECT request_id FROM ticket_import_batches LIMIT 0",
+            timeout: 3000,
+        });
         res.json({ status: "ready" });
     } catch {
         res.status(503).json({ status: "unavailable" });
@@ -100,6 +115,7 @@ app.use("/api/fields", requireTicketSession, fieldRoutes);
 app.use("/api/timeline", requireTicketSession, timelineRoutes);
 app.use("/api/analytics", requireTicketSession, analyticsRoutes);
 app.use("/api/history", requireTicketSession, ticketHistoryRoutes);
+app.use("/api/data", requireTicketSession, dataRoutes);
 app.use("/api/experience", requireTicketSession, experienceRoutes);
 app.use("/api/live", requireTicketSession, realtimeRoutes);
 app.use("/api/tickets", requireTicketSession, ticketRoutes);

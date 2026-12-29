@@ -129,10 +129,10 @@
     white-space: nowrap;
 }
 .agile-priority[data-priority="urgent"] {
-    color: #b42318;
+    color: var(--tm-fg-b42318);
 }
 .agile-priority[data-priority="high"] {
-    color: #b36b0b;
+    color: var(--tm-fg-b36b0b);
 }
 .agile-help {
     font-size: 12px;
@@ -269,7 +269,7 @@
     gap: 4px;
 }
 .ticket-extra-metrics .ticket-blocked {
-    color: #a15c04;
+    color: var(--tm-fg-a15c04);
 }
 @media (max-width: 900px) {
     .agile-plan-metrics {

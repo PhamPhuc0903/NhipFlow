@@ -12,5 +12,6 @@ export const navigation = [
     { label: "Spaces", href: "/spaces", icon: SpaceIcon },
     { label: "Pages", href: "/pages", icon: SpaceIcon },
     { label: "Recents", href: "/recents", icon: ScheduleIcon },
+    { label: "Data management", href: "/data", icon: SpaceIcon },
     { label: "Schedule", href: "/schedule", icon: ScheduleIcon },
 ];

@@ -4,8 +4,8 @@
     flex-direction: column;
     gap: 18px;
     padding: 25px 24px 18px;
-    color: var(--ant-color-text, #262626);
-    background: var(--ant-color-bg-container, #fff);
+    color: var(--ant-color-text, var(--tm-fg-262626));
+    background: var(--ant-color-bg-container, var(--tm-bg-fff));
 }
 
 .tasks-header,
@@ -58,21 +58,21 @@
 
 .kanban-column {
     padding: 10px;
-    border: 1px solid #e7ebf1;
+    border: 1px solid var(--tm-border-e7ebf1);
     border-radius: 9px;
     min-height: max(360px, calc(100dvh - 330px));
     min-width: 0;
     display: flex;
     flex-direction: column;
     gap: 9px;
-    background: #f2f4f8;
+    background: var(--tm-bg-f2f4f8);
     transition:
         background 120ms,
         border-color 120ms;
 }
 
 .kanban-column.is-drop-target {
-    background: #e7edfc;
+    background: var(--tm-bg-e7edfc);
     border-color: var(--tm-brand);
 }
 
@@ -100,7 +100,7 @@
     font-size: 12px;
     text-align: center;
     padding: 10px 0;
-    color: var(--ant-color-text-tertiary, #8c8c8c);
+    color: var(--ant-color-text-tertiary, var(--tm-fg-8c8c8c));
 }
 .ticket-status-dot {
     display: inline-block;
@@ -113,8 +113,8 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
-    background: var(--ant-color-bg-container, #fff);
-    border: 1px solid var(--ant-color-border-secondary, #e5e7eb);
+    background: var(--ant-color-bg-container, var(--tm-bg-fff));
+    border: 1px solid var(--ant-color-border-secondary, var(--tm-border-e5e7eb));
     border-radius: 8px;
     padding: 12px;
     min-width: 0;
@@ -133,7 +133,7 @@
     justify-content: space-between;
 }
 .ticket-card-top a {
-    color: var(--ant-color-text-secondary, #555);
+    color: var(--ant-color-text-secondary, var(--tm-fg-555));
     padding: 2px;
 }
 .ticket-title {
@@ -145,7 +145,7 @@
     overflow-wrap: anywhere;
 }
 .ticket-description {
-    color: var(--ant-color-text-secondary, #777);
+    color: var(--ant-color-text-secondary, var(--tm-fg-777));
     font-size: 12px;
     overflow-wrap: anywhere;
     display: -webkit-box;
@@ -157,7 +157,7 @@
     flex-wrap: wrap;
 }
 .ticket-muted {
-    color: var(--ant-color-text-tertiary, #8c8c8c);
+    color: var(--ant-color-text-tertiary, var(--tm-fg-8c8c8c));
     font-size: 11px;
 }
 .ticket-card-footer > .ticket-muted:first-of-type,
@@ -165,8 +165,8 @@
     margin-left: auto;
 }
 .ticket-card .ant-avatar {
-    background: #edf1f3;
-    color: #344452;
+    background: var(--tm-bg-edf1f3);
+    color: var(--tm-fg-344452);
     font-size: 10px;
 }
 .ticket-move .ant-select {
@@ -199,7 +199,7 @@
 }
 .assignee-heading span {
     font-weight: 400;
-    color: var(--ant-color-text-tertiary, #999);
+    color: var(--ant-color-text-tertiary, var(--tm-fg-999));
 }
 .assignee-options {
     max-height: 250px;
@@ -220,7 +220,7 @@
 }
 .assignee-option:hover,
 .assignee-option:focus-visible {
-    background: var(--ant-color-fill-secondary, #f3f4f6);
+    background: var(--ant-color-fill-secondary, var(--tm-bg-f3f4f6));
 }
 .assignee-option > span:nth-child(2) {
     flex: 1;
@@ -357,19 +357,19 @@
 .kanban-count {
     font-size: 11px;
     font-weight: 600;
-    color: #52617a;
-    background: #e2e7ef;
+    color: var(--tm-fg-52617a);
+    background: var(--tm-bg-e2e7ef);
     border-radius: 5px;
     padding: 1px 6px;
 }
 .kanban-empty {
-    border: 1px dashed #d5dce8;
+    border: 1px dashed var(--tm-border-d5dce8);
     border-radius: 7px;
     padding: 20px 7px;
     color: var(--tm-muted);
 }
 .ticket-card:hover {
-    border-color: #c5d1e5;
+    border-color: var(--tm-border-c5d1e5);
     box-shadow: 0 2px 5px #172b4d12;
 }
 .ticket-card-meta {
@@ -387,7 +387,7 @@
     background: var(--tm-accent);
 }
 .ticket-card-footer {
-    border-top: 1px solid #edf0f5;
+    border-top: 1px solid var(--tm-border-edf0f5);
     padding-top: 8px;
     justify-content: space-between;
     gap: 6px;
@@ -403,7 +403,7 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    color: #64748b;
+    color: var(--tm-fg-64748b);
     font-size: 11px;
     white-space: nowrap;
 }
@@ -412,13 +412,13 @@
 }
 .ticket-priority[data-priority="urgent"],
 .ticket-due.overdue {
-    color: #b93838;
+    color: var(--tm-fg-b93838);
 }
 .ticket-priority[data-priority="high"] {
-    color: #9a5b12;
+    color: var(--tm-fg-9a5b12);
 }
 .ticket-priority[data-priority="normal"] {
-    color: #3457ba;
+    color: var(--tm-fg-3457ba);
 }
 .ticket-move .ant-select {
     font-size: 12px;
@@ -426,16 +426,16 @@
 .ticket-card .ant-tag {
     font-size: 11px;
     margin: 0;
-    background: #eff3fa;
-    border-color: #e4eaf3;
-    color: #435b80;
+    background: var(--tm-bg-eff3fa);
+    border-color: var(--tm-border-e4eaf3);
+    color: var(--tm-fg-435b80);
     max-width: 100%;
     white-space: normal;
     overflow-wrap: anywhere;
 }
 .assignee-option[aria-pressed="true"] {
-    background: #edf2ff;
-    color: #3457ba;
+    background: var(--tm-bg-edf2ff);
+    color: var(--tm-fg-3457ba);
 }
 .assignee-trigger.ant-btn:not(:disabled) {
     color: var(--tm-muted);
@@ -559,7 +559,7 @@
 .bulk-toolbar {
     padding: 12px;
     background: var(--tm-accent);
-    border: 1px solid #dce5fc;
+    border: 1px solid var(--tm-border-dce5fc);
     border-radius: 8px;
     display: grid;
     gap: 8px;
@@ -575,7 +575,7 @@
 }
 .ticket-card.ticket-selected {
     border-color: var(--tm-brand);
-    background: #f4f7ff;
+    background: var(--tm-bg-f4f7ff);
 }
 @media (max-width: 767px) {
     .saved-views .ant-select {

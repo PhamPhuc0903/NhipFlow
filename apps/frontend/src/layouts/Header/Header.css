@@ -20,7 +20,7 @@
 }
 .header__search .ant-input-affix-wrapper,
 .header__search.ant-input-affix-wrapper {
-    background: #f7f9fc;
+    background: var(--tm-bg-f7f9fc);
 }
 .header__avatar {
     margin-left: auto;
@@ -30,7 +30,7 @@
     flex-shrink: 0;
 }
 .header__avatar > .ant-btn {
-    color: #58677d;
+    color: var(--tm-fg-58677d);
     font-size: 18px;
 }
 .header__avatar-button {
@@ -49,8 +49,8 @@
     background: var(--tm-canvas);
 }
 .header__avatar-button .account-avatar {
-    background: #e5ecfc;
-    color: #3152a8;
+    background: var(--tm-bg-e5ecfc);
+    color: var(--tm-fg-3152a8);
     font-weight: 650;
     flex-shrink: 0;
 }
@@ -100,9 +100,9 @@
     min-width: 0;
     padding: 7px 10px;
     color: var(--tm-muted);
-    border: 1px solid #dbe1eb;
+    border: 1px solid var(--tm-border-dbe1eb);
     border-radius: 7px;
-    background: #f7f9fc;
+    background: var(--tm-bg-f7f9fc);
     cursor: pointer;
     font: inherit;
     font-size: 12px;

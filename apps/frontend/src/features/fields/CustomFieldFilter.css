@@ -24,6 +24,6 @@
     max-width: 180px;
 }
 .custom-filter-active {
-    color: #3763ba;
+    color: var(--tm-fg-3763ba);
     font-size: 12px;
 }

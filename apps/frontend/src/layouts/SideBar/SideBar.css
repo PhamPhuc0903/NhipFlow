@@ -28,7 +28,7 @@
     height: 31px;
     flex: 0 0 31px;
     border-radius: 8px;
-    background: var(--tm-brand);
+    background: var(--tm-brand-solid, var(--tm-brand));
     color: white;
     display: grid;
     place-items: center;
@@ -84,20 +84,20 @@
     gap: 10px;
     min-height: 39px;
     padding: 8px 10px;
-    color: #42526a;
+    color: var(--tm-fg-42526a);
     text-decoration: none;
     min-width: 0;
     border-radius: 6px;
     font-size: 13px;
 }
 .navigation-item:hover {
-    background: #eaf0f6;
+    background: var(--tm-bg-eaf0f6);
 }
 .navigation-item.active {
     background: var(--active-background);
 }
 .navigation-item.active a {
-    color: #25469e;
+    color: var(--tm-fg-25469e);
     font-weight: 650;
 }
 .navigation-item.active::before {
@@ -108,7 +108,7 @@
     bottom: 7px;
     width: 3px;
     border-radius: 0 3px 3px 0;
-    background: var(--tm-brand);
+    background: var(--tm-brand-solid, var(--tm-brand));
 }
 .navigation-item .anticon,
 .navigation__icon {
@@ -125,7 +125,7 @@
 .navigation-spaces {
     margin: 4px 0 8px 17px;
     padding-left: 7px;
-    border-left: 1px solid #d9e1ec;
+    border-left: 1px solid var(--tm-border-d9e1ec);
 }
 .navigation-space a {
     min-height: 33px;
@@ -134,7 +134,7 @@
 }
 .navigation-space .anticon {
     font-size: 13px;
-    color: #71819a;
+    color: var(--tm-fg-71819a);
 }
 .sidebar-collapsed .navigation-item a {
     justify-content: center;

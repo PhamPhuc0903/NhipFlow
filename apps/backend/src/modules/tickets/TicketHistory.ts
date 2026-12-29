@@ -17,6 +17,7 @@ const labels: Record<string, string> = {
 };
 const actionNames: Record<string, string> = {
     created: "Created ticket",
+    restored: "Restored ticket",
     updated: "Updated ticket",
     assigned: "Assigned a member",
     unassigned: "Removed an assignee",
@@ -37,9 +38,9 @@ ticketHistoryRoutes.get("/:id", async (req, res) => {
         await getTicket(user, id, db);
         const [rows] = await db.execute<RowDataPacket[]>(
             `SELECT CAST(a.id AS CHAR) id,COALESCE(u.full_name,'System / former member') actor,a.action,a.changes,
-            DATE_FORMAT(a.created_at,'%Y-%m-%d %H:%i:%s.%f') createdAt FROM ticket_activity a
-            LEFT JOIN users u ON u.id=a.actor_id AND u.deleted_at IS NULL WHERE a.ticket_id=? AND a.deleted_at IS NULL ${before ? "AND a.id < ?" : ""}
-            ORDER BY a.id DESC LIMIT 51`,
+                    DATE_FORMAT(a.created_at,'%Y-%m-%d %H:%i:%s.%f') createdAt FROM ticket_activity a
+                                                                                        LEFT JOIN users u ON u.id=a.actor_id AND u.deleted_at IS NULL WHERE a.ticket_id=? AND a.deleted_at IS NULL ${before ? "AND a.id < ?" : ""}
+             ORDER BY a.id DESC LIMIT 51`,
             before ? [id, before] : [id],
         );
         const entries: TicketHistoryEntry[] = rows.slice(0, 50).map((r) => ({

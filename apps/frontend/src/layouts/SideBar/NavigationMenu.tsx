@@ -2,6 +2,7 @@ import { Badge } from "antd";
 import { useEffect, useState } from "react";
 import { unreadCount } from "../../features/notifications/NotificationApi";
 import {
+    DatabaseOutlined,
     DashboardOutlined,
     TeamOutlined,
     BarChartOutlined,
@@ -73,6 +74,8 @@ export function NavigationMenu({ collapsed = false, onNavigate }: Props) {
                                         <SlidersOutlined />
                                     ) : item.href === "/workflows" ? (
                                         <ThunderboltOutlined />
+                                    ) : item.href === "/data" ? (
+                                        <DatabaseOutlined />
                                     ) : item.href === "/reports" ? (
                                         <BarChartOutlined />
                                     ) : item.href === "/pages" ? (

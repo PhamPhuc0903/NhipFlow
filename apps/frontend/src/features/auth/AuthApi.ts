@@ -31,7 +31,19 @@ async function request<T>(path: string, method = "GET", body?: unknown): Promise
     return response.json();
 }
 
+export type ActiveSession = {
+    id: string;
+    userAgent: string | null;
+    isCurrent: boolean;
+    createdAt: string;
+    expiresAt: string;
+};
+
 export const authApi = {
+    sessions: () => request<{ data: ActiveSession[] }>("/sessions"),
+    revokeSession: (id: string) => request<{ success: boolean }>("/sessions/" + id, "DELETE"),
+    revokeOtherSessions: () =>
+        request<{ data: { count: number } }>("/sessions/revoke-others", "POST"),
     me: () => request<AccountProfile>("/me"),
     login: (identifier: string, password: string) =>
         request<AccountProfile>("/login", "POST", { identifier, password }),

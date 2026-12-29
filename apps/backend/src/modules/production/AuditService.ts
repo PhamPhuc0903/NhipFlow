@@ -1,0 +1,22 @@
+import type { PoolConnection } from "mysql2/promise";
+
+export async function recordAudit(
+    db: PoolConnection,
+    space: string,
+    actor: string,
+    action:
+        | "space_created"
+        | "space_renamed"
+        | "space_deleted"
+        | "member_added"
+        | "role_changed"
+        | "member_removed"
+        | "capacity_changed",
+    target: string | null = null,
+    details: Record<string, string | number> = {},
+) {
+    await db.execute(
+        "INSERT INTO workspace_audit_log (workspace_id,actor_id,target_user_id,action,details) VALUES (?,?,?,?,?)",
+        [space, actor, target, action, JSON.stringify(details)],
+    );
+}

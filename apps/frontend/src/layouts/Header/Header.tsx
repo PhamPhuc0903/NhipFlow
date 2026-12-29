@@ -8,11 +8,14 @@ import {
     DownOutlined,
     LogoutOutlined,
     MenuOutlined,
+    MoonOutlined,
+    SunOutlined,
     SearchOutlined,
     SettingOutlined,
     UserOutlined,
 } from "@ant-design/icons";
 
+import { useAppearance } from "../../contexts/AppearanceContext";
 import { useAuth } from "../../features/auth/AuthContext";
 import { errorMessage } from "../../features/auth/AuthApi";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -25,6 +28,7 @@ type HeaderProps = {
 
 export function Header({ avatarUrl, onMenuClick, search }: HeaderProps) {
     const { account, logout } = useAuth();
+    const { dark, setAppearance } = useAppearance();
     const navigate = useNavigate();
     const { pathname } = useLocation();
     const [modal, contextHolder] = Modal.useModal();
@@ -110,11 +114,17 @@ export function Header({ avatarUrl, onMenuClick, search }: HeaderProps) {
                                 label: "Account settings",
                                 icon: <SettingOutlined />,
                             },
+                            {
+                                key: "appearance",
+                                label: dark ? "Switch to light mode" : "Switch to dark mode",
+                                icon: dark ? <SunOutlined /> : <MoonOutlined />,
+                            },
                             { key: "logout", label: "Log out", icon: <LogoutOutlined /> },
                         ],
                         onClick: ({ key }) => {
                             if (key === "admin") navigate("/spaces");
                             if (key === "settings") navigate("/profile");
+                            if (key === "appearance") setAppearance(dark ? "light" : "dark");
                             if (key === "logout")
                                 modal.confirm({
                                     title: "Log out?",

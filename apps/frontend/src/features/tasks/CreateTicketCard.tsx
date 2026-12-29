@@ -207,14 +207,14 @@ export function CreateTicketCard({
                         />
                     </label>
                     {invalidDates && (
-                        <span role="alert" style={{ color: "#b91c1c" }}>
+                        <span role="alert" style={{ color: "var(--tm-fg-b42318)" }}>
                             Due date must be on or after start.
                         </span>
                     )}
                 </div>
             )}
             {invalidAssignees && (
-                <span role="alert" style={{ color: "#b91c1c" }}>
+                <span role="alert" style={{ color: "var(--tm-fg-b42318)" }}>
                     Remove former members before creating this ticket.
                 </span>
             )}

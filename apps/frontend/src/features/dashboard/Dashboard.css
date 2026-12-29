@@ -22,20 +22,20 @@
     border-radius: 10px;
     font-size: 20px;
     flex-shrink: 0;
-    color: #3457ba;
-    background: #edf2ff;
+    color: var(--tm-fg-3457ba);
+    background: var(--tm-bg-edf2ff);
 }
 .dashboard-metric-icon.purple {
-    color: #7253b4;
-    background: #f3edff;
+    color: var(--tm-fg-7253b4);
+    background: var(--tm-bg-f3edff);
 }
 .dashboard-metric-icon.green {
-    color: #25845b;
-    background: #e7f6ed;
+    color: var(--tm-fg-25845b);
+    background: var(--tm-bg-e7f6ed);
 }
 .dashboard-metric-icon.red {
-    color: #be4242;
-    background: #fceeee;
+    color: var(--tm-fg-be4242);
+    background: var(--tm-bg-fceeee);
 }
 .dashboard-metric small,
 .dashboard-ticket small {
@@ -131,7 +131,7 @@
     text-transform: capitalize;
 }
 .dashboard-ticket .dashboard-overdue {
-    color: #b42318;
+    color: var(--tm-fg-b42318);
 }
 @media (max-width: 1050px) {
     .dashboard-metrics {
