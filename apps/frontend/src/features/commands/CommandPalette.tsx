@@ -34,9 +34,9 @@ const shortcuts: Command[] = [
     })),
     {
         id: "my-tasks",
-        title: "My tasks",
+        title: "My assigned tasks",
         subtitle: "Tickets assigned to you",
-        path: "/tasks?scope=assigned",
+        path: "/my-work",
         group: "Navigation",
         kind: "navigation",
     },

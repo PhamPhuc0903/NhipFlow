@@ -1,3 +1,5 @@
+import { TicketTimerPanel } from "../personal/TimerControls";
+import { FollowButton } from "../personal/FollowButton";
 import { TicketHistoryPanel } from "./TicketHistoryPanel";
 import { useLiveRevision } from "../realtime/LiveStore";
 import {
@@ -32,7 +34,6 @@ import type { Priority, Status, Ticket, UpdateTicketInput, WorkspaceMember } fro
 import dayjs from "dayjs";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
-import { useAuth } from "../auth/AuthContext";
 import { AssigneeSelect } from "./AssigneeSelect";
 import { InlineTicketField } from "./InlineTicketField";
 import { estimateText, parseEstimate } from "./TicketEstimate";
@@ -41,18 +42,11 @@ import { TicketAttachments } from "../attachments/TicketAttachments";
 import { TicketCustomFields } from "../fields/TicketCustomFields";
 import { TicketExecutionPanel } from "../agile/TicketExecutionPanel";
 import { TicketComments } from "./TicketComments";
-import { boardStatuses } from "./TicketStatuses";
+import { boardStatuses, priorities } from "./TicketStatuses";
 import { ShareButton } from "../resources/ShareButton";
 import { useTicketTabs } from "./TicketTabContext";
 import "../tasks/Tasks.css";
 import "./TicketDetail.css";
-
-const priorities: { value: Priority; label: string; color: string }[] = [
-    { value: "low", label: "Low", color: "#b7b7b7" },
-    { value: "normal", label: "Normal", color: "#4966d9" },
-    { value: "high", label: "High", color: "#e7b817" },
-    { value: "urgent", label: "Urgent", color: "#dc2838" },
-];
 
 function Field({ icon, label, children }: { icon: ReactNode; label: string; children: ReactNode }) {
     return (
@@ -172,7 +166,6 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
     const [revision, setRevision] = useState(0);
     const queue = useRef<Promise<unknown>>(Promise.resolve());
     const { remember } = useTicketTabs();
-    const { account } = useAuth();
     const { pathname: path, search } = useLocation();
     const navigate = useNavigate();
     const [modal, holder] = Modal.useModal();
@@ -206,10 +199,6 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
         ...members,
         ...current.assigneeMembers.filter((m) => !members.some((member) => member.id === m.id)),
     ];
-    const participants = selectedMembers.filter(
-        (m) =>
-            current.assignees.includes(m.id) || m.id === current.createdBy || m.id === account?.id,
-    );
     return (
         <section className={`detail-layout ${commentsOpen ? "with-comments" : ""}`}>
             <div className="detail-main">
@@ -248,6 +237,7 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
                     )}
                 </div>
                 <Space wrap className="tm-detail-actions">
+                    <FollowButton key={current.id} ticket={current} />
                     {current.canDelete && (
                         <ShareButton kind="tickets" id={current.id} spaceId={current.workspaceId} />
                     )}
@@ -455,6 +445,7 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
                     ticketId={current.id}
                     canEdit={current.canEdit}
                 />
+                <TicketTimerPanel key={"timer-" + current.id} ticket={current} />
                 <TicketExecutionPanel key={current.id} ticket={current} />
                 <TicketHistoryPanel key={"history-" + current.id} ticketId={current.id} />
             </div>
@@ -462,7 +453,6 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
                 <TicketComments
                     ticketId={current.id}
                     canComment={current.canComment}
-                    participants={participants}
                     revision={revision}
                     onClose={() => setCommentsOpen(false)}
                 />

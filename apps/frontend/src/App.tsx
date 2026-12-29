@@ -11,6 +11,8 @@ import { RegisterPage } from "./features/auth/RegisterPage";
 import ProfilePage from "./features/auth/ProfilePage";
 import { MainLayout } from "./layouts/MainLayout/MainLayout";
 
+const MyWorkPage = lazy(() => import("./features/personal/MyWorkPage"));
+const SpaceChatPage = lazy(() => import("./features/personal/SpaceChatPage"));
 const DataPage = lazy(() => import("./features/data/DataPage"));
 const WorkloadPage = lazy(() => import("./features/workload/WorkloadPage"));
 const AnalyticsPage = lazy(() => import("./features/analytics/AnalyticsPage"));
@@ -45,6 +47,22 @@ function App() {
                 </Route>
                 <Route element={<RequireAuth />}>
                     <Route element={<MainLayout />}>
+                        <Route
+                            path="/my-work"
+                            element={
+                                <Suspense fallback={<Spin />}>
+                                    <MyWorkPage />
+                                </Suspense>
+                            }
+                        />
+                        <Route
+                            path="/chat"
+                            element={
+                                <Suspense fallback={<Spin />}>
+                                    <SpaceChatPage />
+                                </Suspense>
+                            }
+                        />
                         <Route
                             path="/pages"
                             element={

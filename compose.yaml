@@ -61,7 +61,7 @@ services:
             [
                 "sh",
                 "-c",
-                "node scripts/SetupNotifications.mjs && node scripts/SetupTicketDates.mjs && node scripts/SetupAgile.mjs && node scripts/SetupViews.mjs && node scripts/SetupWorkflows.mjs && node scripts/SetupProjectTools.mjs && node scripts/SetupCollaboration.mjs && node scripts/SetupExperience.mjs && node scripts/SetupProduction.mjs",
+                "node scripts/SetupNotifications.mjs && node scripts/SetupTicketDates.mjs && node scripts/SetupAgile.mjs && node scripts/SetupViews.mjs && node scripts/SetupWorkflows.mjs && node scripts/SetupProjectTools.mjs && node scripts/SetupCollaboration.mjs && node scripts/SetupExperience.mjs && node scripts/SetupProduction.mjs && node scripts/SetupPersonal.mjs",
             ]
         depends_on:
             db:

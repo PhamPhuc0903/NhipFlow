@@ -19,6 +19,7 @@ const selectTickets = `
                    WHERE d.ticket_id=t.id AND b.status<>'completed' AND can_view_ticket(b.id,?)=1) AS blocked, DATE_FORMAT(t.start_date, '%Y-%m-%d') AS start_date,
            DATE_FORMAT(t.created_at, '%Y-%m-%d %H:%i:%s.%f') AS created_at,
            (m.role IN ('owner','admin','member') AND t.created_by=m.user_id) AS can_delete,
+           (m.user_id IS NOT NULL AND COALESCE((SELECT f.following FROM ticket_follow_preferences f WHERE f.ticket_id=t.id AND f.user_id=m.user_id),1)=1) AS following,
            (m.role IN ('owner','admin','member') AND (
                t.created_by = m.user_id OR EXISTS (
                    SELECT 1 FROM ticket_shares s WHERE s.ticket_id = t.id
@@ -81,6 +82,7 @@ function toTicket(row: RowDataPacket): Ticket {
         checklistDone: Number(row.checklist_done ?? 0),
         loggedMinutes: Number(row.logged_minutes ?? 0),
         blocked: Boolean(row.blocked),
+        following: Boolean(row.following),
         endDate: row.deadline?.slice(0, 10) ?? null,
     };
 }

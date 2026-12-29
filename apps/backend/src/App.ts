@@ -30,6 +30,7 @@ import { ticketRoutes } from "./modules/tickets/TicketRoutes";
 
 import { experienceRoutes } from "./modules/experience/ExperienceRoutes";
 
+import { personalRoutes } from "./modules/personal/PersonalRoutes";
 import { dataRoutes } from "./modules/production/DataRoutes";
 
 export const app = express();
@@ -98,6 +99,26 @@ app.get("/api/ready", async (_req, res) => {
             sql: "SELECT request_id FROM ticket_import_batches LIMIT 0",
             timeout: 3000,
         });
+        await pool.query({ sql: "SELECT is_suppressed FROM notifications LIMIT 0", timeout: 3000 });
+        await pool.query({
+            sql: "SELECT comment_id FROM pending_comment_mentions LIMIT 0",
+            timeout: 3000,
+        });
+        await pool.query({ sql: "SELECT id FROM workspace_messages LIMIT 0", timeout: 3000 });
+        await pool.query({ sql: "SELECT id FROM active_work_timers LIMIT 0", timeout: 3000 });
+        await pool.query({
+            sql: "SELECT following FROM ticket_follow_preferences LIMIT 0",
+            timeout: 3000,
+        });
+        await pool.query({
+            sql: "SELECT revision FROM personal_timer_versions LIMIT 0",
+            timeout: 3000,
+        });
+        const [feature] = await pool.query<import("mysql2/promise").RowDataPacket[]>({
+            sql: "SELECT feature FROM tm_schema_features WHERE feature='advanced_collaboration_v1'",
+            timeout: 3000,
+        });
+        if (!feature.length) throw new Error("Missing collaboration migration");
         res.json({ status: "ready" });
     } catch {
         res.status(503).json({ status: "unavailable" });
@@ -115,6 +136,7 @@ app.use("/api/fields", requireTicketSession, fieldRoutes);
 app.use("/api/timeline", requireTicketSession, timelineRoutes);
 app.use("/api/analytics", requireTicketSession, analyticsRoutes);
 app.use("/api/history", requireTicketSession, ticketHistoryRoutes);
+app.use("/api/personal", requireTicketSession, personalRoutes);
 app.use("/api/data", requireTicketSession, dataRoutes);
 app.use("/api/experience", requireTicketSession, experienceRoutes);
 app.use("/api/live", requireTicketSession, realtimeRoutes);

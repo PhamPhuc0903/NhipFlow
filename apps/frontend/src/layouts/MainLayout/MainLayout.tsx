@@ -1,3 +1,5 @@
+import { TimerProvider } from "../../features/personal/TimerProvider";
+import { TimerDialog } from "../../features/personal/TimerControls";
 import { LiveConnection } from "../../features/realtime/LiveConnection";
 import { Drawer, Grid } from "antd";
 import { useCallback, useEffect, useState } from "react";
@@ -72,37 +74,40 @@ export const MainLayout = () => {
         <>
             <LiveConnection />
             <WorkspaceProvider>
-                <TicketTabContext.Provider value={{ titles, remember, recents }}>
-                    <div className="main-layout">
-                        {!isMobile && (
-                            <SideBar
-                                collapsed={collapsed}
-                                onToggle={() => setCollapsed(!collapsed)}
-                            />
-                        )}
+                <TimerProvider>
+                    <TimerDialog />
+                    <TicketTabContext.Provider value={{ titles, remember, recents }}>
+                        <div className="main-layout">
+                            {!isMobile && (
+                                <SideBar
+                                    collapsed={collapsed}
+                                    onToggle={() => setCollapsed(!collapsed)}
+                                />
+                            )}
 
-                        <div className="main-body">
-                            <Header
-                                onMenuClick={isMobile ? () => setDrawerOpen(true) : undefined}
-                                search={isSchedule ? { query, onChange: setQuery } : undefined}
-                            />
-                            <BreadCrumbs />
-                            <main className="main-content">
-                                <Outlet context={{ query, setQuery }} />
-                            </main>
+                            <div className="main-body">
+                                <Header
+                                    onMenuClick={isMobile ? () => setDrawerOpen(true) : undefined}
+                                    search={isSchedule ? { query, onChange: setQuery } : undefined}
+                                />
+                                <BreadCrumbs />
+                                <main className="main-content">
+                                    <Outlet context={{ query, setQuery }} />
+                                </main>
+                            </div>
+
+                            <Drawer
+                                title="Workspace"
+                                placement="left"
+                                size={260}
+                                open={isMobile && drawerOpen}
+                                onClose={() => setDrawerOpen(false)}
+                            >
+                                <NavigationMenu onNavigate={() => setDrawerOpen(false)} />
+                            </Drawer>
                         </div>
-
-                        <Drawer
-                            title="Workspace"
-                            placement="left"
-                            size={260}
-                            open={isMobile && drawerOpen}
-                            onClose={() => setDrawerOpen(false)}
-                        >
-                            <NavigationMenu onNavigate={() => setDrawerOpen(false)} />
-                        </Drawer>
-                    </div>
-                </TicketTabContext.Provider>
+                    </TicketTabContext.Provider>
+                </TimerProvider>
             </WorkspaceProvider>
         </>
     );

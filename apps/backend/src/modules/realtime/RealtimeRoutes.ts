@@ -12,17 +12,20 @@ const counts = new Map<string, number>();
 async function fingerprint(user: string) {
     const [rows] = await pool.execute<RowDataPacket[]>(
         `SELECT 't' kind,t.id,CAST(COALESCE(v.revision,0) AS CHAR) revision,
-            COALESCE(m.role,'') role
+                COALESCE(m.role,'') role
          FROM tickets t JOIN workspaces w ON w.id=t.workspace_id AND w.deleted_at IS NULL
-         LEFT JOIN realtime_ticket_versions v ON v.ticket_id=t.id
-         LEFT JOIN workspace_members m ON m.workspace_id=t.workspace_id AND m.user_id=? AND m.deleted_at IS NULL
+                        LEFT JOIN realtime_ticket_versions v ON v.ticket_id=t.id
+                        LEFT JOIN workspace_members m ON m.workspace_id=t.workspace_id AND m.user_id=? AND m.deleted_at IS NULL
          WHERE t.deleted_at IS NULL AND can_view_ticket(t.id,?)=1
          UNION ALL
          SELECT 's',m.workspace_id,CAST(COALESCE(v.revision,0) AS CHAR),m.role
          FROM workspace_members m JOIN workspaces w ON w.id=m.workspace_id AND w.deleted_at IS NULL
-         LEFT JOIN realtime_space_versions v ON v.workspace_id=m.workspace_id
-         WHERE m.user_id=? AND m.deleted_at IS NULL ORDER BY kind,id`,
-        [user, user, user],
+                                  LEFT JOIN realtime_space_versions v ON v.workspace_id=m.workspace_id
+         WHERE m.user_id=? AND m.deleted_at IS NULL
+         UNION ALL
+         SELECT 'p',v.user_id,CAST(v.revision AS CHAR),'' FROM personal_timer_versions v WHERE v.user_id=?
+         ORDER BY kind,id`,
+        [user, user, user, user],
     );
     return createHash("sha256").update(JSON.stringify(rows)).digest("hex");
 }
