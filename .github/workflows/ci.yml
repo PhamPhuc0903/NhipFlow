@@ -100,6 +100,7 @@ jobs:
                   docker compose run --rm demo node --test scripts/TestCollaboration.mjs
                   docker compose run --rm demo node --test scripts/TestExperience.mjs
                   docker compose run --rm demo node --test scripts/TestProduction.mjs
+                  docker compose run --rm demo node --test scripts/TestPersonal.mjs
 
             - name: Verify backup and isolated recovery
               run: |

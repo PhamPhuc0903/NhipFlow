@@ -39,6 +39,7 @@ export interface Ticket extends CreateTicketInput {
     checklistDone: number;
     loggedMinutes: number;
     blocked: boolean;
+    following?: boolean;
 }
 
 export interface ScheduleItem {

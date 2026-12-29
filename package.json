@@ -40,7 +40,9 @@
         "db:production": "node --env-file-if-exists=apps/backend/.env scripts/SetupProduction.mjs",
         "test:production": "npm run build --workspace=apps/backend && node --env-file-if-exists=apps/backend/.env --test scripts/TestProduction.mjs",
         "db:backup": "node scripts/DatabaseBackup.mjs backup",
-        "db:restore-check": "node scripts/DatabaseBackup.mjs restore-check"
+        "db:restore-check": "node scripts/DatabaseBackup.mjs restore-check",
+        "db:personal": "node --env-file-if-exists=apps/backend/.env scripts/SetupPersonal.mjs",
+        "test:personal": "npm run build --workspace=apps/backend && node --env-file-if-exists=apps/backend/.env --test scripts/TestPersonal.mjs"
     },
     "devDependencies": {
         "@eslint/js": "^10.0.1",

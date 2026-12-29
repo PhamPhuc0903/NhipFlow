@@ -8,3 +8,4 @@ export * from "./workflow";
 export * from "./projecttools";
 export * from "./collaboration";
 export * from "./experience";
+export * from "./personal";

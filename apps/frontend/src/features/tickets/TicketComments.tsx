@@ -1,22 +1,21 @@
 import { useLiveRevision } from "../realtime/LiveStore";
 import { CloseOutlined, SendOutlined, CheckOutlined, ThunderboltOutlined } from "@ant-design/icons";
-import { Alert, Button, Dropdown, Input, Spin, Avatar } from "antd";
-import type { TicketThread, TicketComment, WorkspaceMember } from "@ticket/shared";
+import { Alert, Button, Dropdown, Mentions, Spin, Avatar } from "antd";
+import type { TicketThread, TicketComment, MentionCandidate } from "@ticket/shared";
 import dayjs from "dayjs";
 import { useEffect, useRef, useState } from "react";
 import { ticketApi, ticketError } from "./TicketApi";
+import { personalApi } from "../personal/PersonalApi";
 import { boardStatuses } from "./TicketStatuses";
 
 export function TicketComments({
     ticketId,
     canComment,
-    participants,
     revision,
     onClose,
 }: {
     ticketId: string;
     canComment: boolean;
-    participants: WorkspaceMember[];
     revision: number;
     onClose: () => void;
 }) {
@@ -26,10 +25,36 @@ export function TicketComments({
     const [error, setError] = useState("");
     const [sending, setSending] = useState(false);
     const [reload, setReload] = useState(0);
+    const [mentionQuery, setMentionQuery] = useState("");
+    const [candidates, setCandidates] = useState<MentionCandidate[]>([]);
+    const live = useLiveRevision();
+    const [mentionBusy, setMentionBusy] = useState(false);
+    useEffect(() => {
+        if (!canComment) return;
+        const controller = new AbortController();
+        const timer = window.setTimeout(() => {
+            setMentionBusy(true);
+            personalApi
+                .mentions(ticketId, mentionQuery, controller.signal)
+                .then((rows) => {
+                    if (!controller.signal.aborted) setCandidates(rows);
+                })
+                .catch(() => {
+                    if (!controller.signal.aborted) setCandidates([]);
+                })
+                .finally(() => {
+                    if (!controller.signal.aborted) setMentionBusy(false);
+                });
+        }, 180);
+        return () => {
+            window.clearTimeout(timer);
+            controller.abort();
+        };
+    }, [ticketId, canComment, mentionQuery, live]);
+
     const listRef = useRef<HTMLDivElement>(null);
     const scrollNext = useRef(false);
 
-    const live = useLiveRevision();
     useEffect(() => {
         if (sending) return;
         const controller = new AbortController();
@@ -164,7 +189,19 @@ export function TicketComments({
                                             )?.authorName ?? "comment"}
                                         </div>
                                     )}
-                                    <div className="detail-comment-body">{entry.comment.body}</div>
+                                    <div className="detail-comment-body">
+                                        {entry.comment.body
+                                            .split(/(@[a-zA-Z0-9_.-]{3,32})/g)
+                                            .map((part, i) =>
+                                                part.startsWith("@") ? (
+                                                    <span key={i} className="comment-mention">
+                                                        {part}
+                                                    </span>
+                                                ) : (
+                                                    part
+                                                ),
+                                            )}
+                                    </div>
                                     {canComment && (
                                         <Button
                                             type="link"
@@ -200,11 +237,18 @@ export function TicketComments({
                             />
                         </div>
                     )}
-                    <Input.TextArea
+                    <Mentions
                         aria-label="Write a comment"
-                        placeholder="Write a comment..."
+                        placeholder="Write a comment… type @ to mention"
                         value={draft}
-                        onChange={(e) => setDraft(e.target.value)}
+                        onChange={setDraft}
+                        onSearch={setMentionQuery}
+                        filterOption={false}
+                        loading={mentionBusy}
+                        options={candidates.map((p) => ({
+                            value: p.username,
+                            label: p.fullName + " (@" + p.username + ")",
+                        }))}
                         autoSize={{ minRows: 2, maxRows: 5 }}
                         maxLength={4000}
                         disabled={sending}
@@ -213,22 +257,22 @@ export function TicketComments({
                         <Dropdown
                             trigger={["click"]}
                             menu={{
-                                items: participants.map((p) => ({
+                                items: candidates.map((p) => ({
                                     key: p.id,
                                     label: (
                                         <span>
                                             <Avatar size={22} src={p.avatarUrl || undefined}>
                                                 {p.fullName.slice(0, 2)}
                                             </Avatar>{" "}
-                                            {p.fullName}
+                                            {p.fullName} <small>@{p.username}</small>
                                         </span>
                                     ),
                                 })),
                                 onClick: ({ key }) => {
-                                    const person = participants.find((p) => p.id === key);
+                                    const person = candidates.find((p) => p.id === key);
                                     if (person)
                                         setDraft((current) =>
-                                            (current + " @" + person.fullName + " ").slice(0, 4000),
+                                            (current + " @" + person.username + " ").slice(0, 4000),
                                         );
                                 },
                             }}
@@ -236,7 +280,7 @@ export function TicketComments({
                             <Button
                                 type="text"
                                 size="small"
-                                disabled={!participants.length || sending}
+                                disabled={!candidates.length || sending}
                                 aria-label="Mention a participant"
                             >
                                 @

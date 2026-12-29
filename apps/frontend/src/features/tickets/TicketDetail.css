@@ -410,3 +410,8 @@
     margin: 0 0 10px;
     color: var(--tm-ink);
 }
+
+.comment-mention {
+    color: var(--tm-brand);
+    font-weight: 600;
+}

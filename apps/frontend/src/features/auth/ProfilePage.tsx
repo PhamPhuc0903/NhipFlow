@@ -16,6 +16,7 @@ import dayjs, { type Dayjs } from "dayjs";
 import type { ProfileUpdate } from "@ticket/shared";
 import { useAuth } from "./AuthContext";
 import { authApi, AuthError, errorMessage } from "./AuthApi";
+import { NotificationPreferencesPanel } from "../personal/NotificationPreferencesPanel";
 import { SessionPanel } from "./SessionPanel";
 import { useAppearance, type Appearance } from "../../contexts/AppearanceContext";
 import { ProfileStats } from "./ProfileStats";
@@ -142,6 +143,7 @@ export default function ProfilePage() {
                     onChange={(e) => setAppearance(e.target.value as Appearance)}
                 />
             </Card>
+            <NotificationPreferencesPanel />
             <SessionPanel revision={sessionRevision} />
             <Card title="Change password">
                 {passwordNotice && (

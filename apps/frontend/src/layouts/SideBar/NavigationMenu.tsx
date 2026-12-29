@@ -4,6 +4,8 @@ import { unreadCount } from "../../features/notifications/NotificationApi";
 import {
     DatabaseOutlined,
     DashboardOutlined,
+    MessageOutlined,
+    CheckSquareOutlined,
     TeamOutlined,
     BarChartOutlined,
     ThunderboltOutlined,
@@ -66,6 +68,10 @@ export function NavigationMenu({ collapsed = false, onNavigate }: Props) {
                                 >
                                     {item.href === "/dashboard" ? (
                                         <DashboardOutlined />
+                                    ) : item.href === "/my-work" ? (
+                                        <CheckSquareOutlined />
+                                    ) : item.href === "/chat" ? (
+                                        <MessageOutlined />
                                     ) : item.href === "/workload" ? (
                                         <TeamOutlined />
                                     ) : item.href === "/timeline" ? (
