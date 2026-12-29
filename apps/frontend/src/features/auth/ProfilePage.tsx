@@ -1,10 +1,23 @@
 import { useState } from "react";
-import { Alert, Avatar, Button, Card, DatePicker, Form, Input, Space, Typography } from "antd";
+import {
+    Alert,
+    Avatar,
+    Button,
+    Card,
+    DatePicker,
+    Form,
+    Input,
+    Radio,
+    Space,
+    Typography,
+} from "antd";
 import { UserOutlined } from "@ant-design/icons";
 import dayjs, { type Dayjs } from "dayjs";
 import type { ProfileUpdate } from "@ticket/shared";
 import { useAuth } from "./AuthContext";
 import { authApi, AuthError, errorMessage } from "./AuthApi";
+import { SessionPanel } from "./SessionPanel";
+import { useAppearance, type Appearance } from "../../contexts/AppearanceContext";
 import { ProfileStats } from "./ProfileStats";
 import "./Auth.css";
 
@@ -12,6 +25,8 @@ type ProfileForm = Omit<ProfileUpdate, "dob"> & { dob: Dayjs | null };
 
 export default function ProfilePage() {
     const { account, updateProfile, forgetSession } = useAuth();
+    const { appearance, setAppearance } = useAppearance();
+    const [sessionRevision, setSessionRevision] = useState(0);
     const [profileBusy, setProfileBusy] = useState(false);
     const [passwordBusy, setPasswordBusy] = useState(false);
     const [profileNotice, setProfileNotice] = useState<{
@@ -112,6 +127,22 @@ export default function ProfilePage() {
                 </Form>
             </Card>
             <ProfileStats />
+            <Card title="Appearance">
+                <Typography.Paragraph type="secondary">
+                    Choose the theme on this browser.
+                </Typography.Paragraph>
+                <Radio.Group
+                    optionType="button"
+                    value={appearance}
+                    options={[
+                        { label: "Light", value: "light" },
+                        { label: "Dark", value: "dark" },
+                        { label: "System", value: "system" },
+                    ]}
+                    onChange={(e) => setAppearance(e.target.value as Appearance)}
+                />
+            </Card>
+            <SessionPanel revision={sessionRevision} />
             <Card title="Change password">
                 {passwordNotice && (
                     <Alert
@@ -141,6 +172,7 @@ export default function ProfilePage() {
                                     values.password,
                                 );
                                 passwordForm.resetFields();
+                                setSessionRevision((n) => n + 1);
                                 setPasswordNotice({
                                     type: "success",
                                     text: "Password changed. Other sessions have been signed out.",

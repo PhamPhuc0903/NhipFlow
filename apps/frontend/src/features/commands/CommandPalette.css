@@ -24,13 +24,13 @@
 .command-escape,
 .command-enter,
 kbd {
-    background: #f4f6f9;
+    background: var(--tm-bg-f4f6f9);
     border-radius: 4px;
     padding: 3px 6px;
     font-family: inherit;
     font-size: 11px;
     color: var(--tm-muted);
-    border: 1px solid #e1e6ed;
+    border: 1px solid var(--tm-border-e1e6ed);
     white-space: nowrap;
 }
 .command-escape {
@@ -62,14 +62,14 @@ kbd {
     font: inherit;
 }
 .command-result.selected {
-    background: #eef3ff;
-    color: #264baf;
+    background: var(--tm-bg-eef3ff);
+    color: var(--tm-fg-264baf);
 }
 .command-kind {
     display: grid;
     place-items: center;
-    background: #fff;
-    border: 1px solid #e2e7ef;
+    background: var(--tm-bg-fff);
+    border: 1px solid var(--tm-border-e2e7ef);
     border-radius: 7px;
     width: 32px;
     height: 32px;
@@ -110,7 +110,7 @@ kbd {
     padding: 10px 15px;
     font-size: 11px;
     color: var(--tm-muted);
-    background: #fafbfd;
+    background: var(--tm-bg-fafbfd);
 }
 .command-footer kbd {
     margin-right: 3px;

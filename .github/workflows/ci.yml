@@ -99,6 +99,15 @@ jobs:
                   docker compose run --rm demo node --test scripts/TestProjectTools.mjs
                   docker compose run --rm demo node --test scripts/TestCollaboration.mjs
                   docker compose run --rm demo node --test scripts/TestExperience.mjs
+                  docker compose run --rm demo node --test scripts/TestProduction.mjs
+
+            - name: Verify backup and isolated recovery
+              run: |
+                  set -eu
+                  trap 'docker ps -aq --filter name=tm-recovery- | xargs -r docker rm -f -v; rm -rf backups/ci' EXIT
+                  npm run db:backup -- backups/ci/recovery.sql
+                  npm run db:restore-check -- backups/ci/recovery.sql
+                  curl --fail --silent --show-error http://127.0.0.1:5173/api/ready
 
             - name: Check database persistence
               run: |

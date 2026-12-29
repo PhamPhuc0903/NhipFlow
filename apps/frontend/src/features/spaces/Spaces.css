@@ -25,20 +25,20 @@
     gap: 12px;
     min-width: 0;
     padding: 20px 16px;
-    border: 1px solid var(--ant-color-border-secondary, #e5e7eb);
+    border: 1px solid var(--ant-color-border-secondary, var(--tm-border-e5e7eb));
     border-radius: 8px;
     color: inherit;
-    background: var(--ant-color-bg-container, #fff);
+    background: var(--ant-color-bg-container, var(--tm-bg-fff));
     text-decoration: none;
 }
 .space-card:hover {
     border-color: #91c9d7;
-    background: var(--ant-color-fill-quaternary, #fafafa);
+    background: var(--ant-color-fill-quaternary, var(--tm-bg-fafafa));
     color: inherit;
 }
 .space-card-icon {
     font-size: 22px;
-    color: #516c77;
+    color: var(--tm-fg-516c77);
 }
 .space-card-info {
     display: flex;
@@ -50,7 +50,7 @@
 }
 .space-card-info span {
     font-size: 12px;
-    color: var(--ant-color-text-secondary, #777);
+    color: var(--ant-color-text-secondary, var(--tm-fg-777));
     text-transform: capitalize;
 }
 @media (max-width: 768px) {
@@ -74,15 +74,15 @@
 }
 .space-card {
     padding: 18px;
-    background: white;
+    background: var(--tm-bg-white);
     box-shadow: var(--tm-shadow);
     transition:
         border-color 120ms,
         box-shadow 120ms;
 }
 .space-card:hover {
-    border-color: #b0c1ed;
-    background: #f8faff;
+    border-color: var(--tm-border-b0c1ed);
+    background: var(--tm-bg-f8faff);
     box-shadow: 0 3px 9px #24385c10;
 }
 .space-card-icon {

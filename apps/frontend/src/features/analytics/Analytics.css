@@ -127,14 +127,14 @@
 .analytics-velocity-track {
     height: 14px;
     position: relative;
-    background: #f4f6fa;
+    background: var(--tm-bg-f4f6fa);
     border-radius: 3px;
 }
 .analytics-velocity-track > div {
     position: absolute;
     inset: 0 auto 0 0;
     border-radius: 3px;
-    background: #dbe3f6;
+    background: var(--tm-bg-dbe3f6);
 }
 .analytics-velocity-track > div + div {
     background: #375cce;

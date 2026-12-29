@@ -258,10 +258,12 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
                             disabled={pending > 0}
                             onClick={() =>
                                 modal.confirm({
-                                    title: "Delete ticket?",
-                                    content: current.title,
+                                    title: "Move ticket to Trash?",
+                                    content:
+                                        current.title +
+                                        " — You can restore this ticket from Data management.",
                                     okButtonProps: { danger: true },
-                                    okText: "Delete",
+                                    okText: "Move to Trash",
                                     onOk: async () => {
                                         try {
                                             await ticketApi.remove(current.id);

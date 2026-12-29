@@ -58,7 +58,13 @@ function Burndown({ days, plannedEnd }: { days: SprintDay[]; plannedEnd: string 
             >
                 {ticks.map((n) => (
                     <g key={n}>
-                        <line x1={left} x2={w - right} y1={y(n)} y2={y(n)} stroke="#dfe5ec" />
+                        <line
+                            x1={left}
+                            x2={w - right}
+                            y1={y(n)}
+                            y2={y(n)}
+                            stroke="var(--border-color)"
+                        />
                         <text x={left - 10} y={y(n) + 4} textAnchor="end">
                             {n}
                         </text>

@@ -85,10 +85,13 @@ function toTicket(row: RowDataPacket): Ticket {
     };
 }
 
-export async function listTickets(userId: string, workspaceId?: string) {
+export async function listTickets(userId: string, workspaceId?: string, limit?: number) {
     const filter = workspaceId ? " AND t.workspace_id = ?" : "";
     const [rows] = await pool.execute<RowDataPacket[]>(
-        selectTickets + filter + " ORDER BY t.created_at DESC, t.id",
+        selectTickets +
+            filter +
+            " ORDER BY t.created_at DESC, t.id" +
+            (limit === undefined ? "" : " LIMIT " + Math.max(1, Math.floor(limit))),
         workspaceId ? [userId, userId, userId, workspaceId] : [userId, userId, userId],
     );
     return rows.map(toTicket);
@@ -156,8 +159,8 @@ export async function createTicketInTransaction(db: PoolConnection, userId: stri
     const { workspaceId, assignees } = ticket;
     const [members] = await db.query<RowDataPacket[]>(
         `SELECT m.user_id, m.role FROM workspace_members m
-         JOIN workspaces w ON w.id = m.workspace_id AND w.deleted_at IS NULL
-         JOIN users u ON u.id = m.user_id AND u.is_active = 1 AND u.deleted_at IS NULL
+                                           JOIN workspaces w ON w.id = m.workspace_id AND w.deleted_at IS NULL
+                                           JOIN users u ON u.id = m.user_id AND u.is_active = 1 AND u.deleted_at IS NULL
          WHERE m.workspace_id = ? AND m.deleted_at IS NULL AND m.user_id IN (?) FOR SHARE`,
         [workspaceId, [userId, ...assignees]],
     );
@@ -171,8 +174,8 @@ export async function createTicketInTransaction(db: PoolConnection, userId: stri
     const id = randomUUID();
     await db.execute(
         `INSERT INTO tickets
-            (id, workspace_id, title, description, status, priority, estimate_minutes, start_date, deadline,
-             created_by, updated_by)
+         (id, workspace_id, title, description, status, priority, estimate_minutes, start_date, deadline,
+          created_by, updated_by)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
             id,

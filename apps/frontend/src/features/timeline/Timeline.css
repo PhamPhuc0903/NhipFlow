@@ -64,7 +64,7 @@
     max-height: 68vh;
     border: 1px solid var(--border-color);
     border-radius: 9px;
-    background: white;
+    background: var(--tm-bg-white);
 }
 .timeline-grid {
     display: grid;
@@ -80,8 +80,8 @@
     position: sticky;
     left: 0;
     z-index: 3;
-    background: white;
-    border-right: 1px solid #d7deeb;
+    background: var(--tm-bg-white);
+    border-right: 1px solid var(--tm-border-d7deeb);
     border-bottom: 1px solid var(--border-color);
     padding: 0 10px;
     height: var(--timeline-row);
@@ -94,7 +94,7 @@
     height: var(--timeline-header);
     top: 0;
     z-index: 6;
-    background: #f4f6fa;
+    background: var(--tm-bg-f4f6fa);
     font-weight: 650;
     justify-content: space-between;
 }
@@ -108,7 +108,7 @@
     position: sticky;
     top: 0;
     z-index: 5;
-    background: #f4f6fa;
+    background: var(--tm-bg-f4f6fa);
     border-bottom: 1px solid var(--border-color);
 }
 .timeline-months {
@@ -148,14 +148,14 @@
     font-weight: 550;
 }
 .timeline-days .timeline-weekend {
-    background: #edf0f6;
+    background: var(--tm-bg-edf0f6);
 }
 .timeline-days .timeline-today-day {
-    background: #fce9e7;
-    color: #a53232;
+    background: var(--tm-bg-fce9e7);
+    color: var(--tm-fg-a53232);
 }
 .timeline-days .timeline-today-day strong {
-    color: #a53232;
+    color: var(--tm-fg-a53232);
     font-weight: 700;
 }
 .timeline-task-info {
@@ -195,8 +195,8 @@
         to right,
         transparent 0,
         transparent calc(var(--timeline-day) - 1px),
-        #e8ecf2 calc(var(--timeline-day) - 1px),
-        #e8ecf2 var(--timeline-day)
+        var(--tm-bg-e8ecf2) calc(var(--timeline-day) - 1px),
+        var(--tm-bg-e8ecf2) var(--timeline-day)
     );
 }
 .timeline-bar {
@@ -251,7 +251,7 @@
 .timeline-empty {
     border: 1px solid var(--border-color);
     border-radius: 9px;
-    background: white;
+    background: var(--tm-bg-white);
     padding: 20px;
 }
 .timeline-unscheduled {

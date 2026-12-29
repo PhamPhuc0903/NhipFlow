@@ -1,3 +1,4 @@
+import { recordAudit } from "../production/AuditService";
 import { Router } from "express";
 import type { RowDataPacket } from "mysql2/promise";
 import {
@@ -50,23 +51,23 @@ experienceRoutes.get("/search", async (req, res) => {
     const [tickets, pages, spaces] = await Promise.all([
         pool.execute<RowDataPacket[]>(
             `SELECT t.id,t.title,w.name spaceName FROM tickets t
-            JOIN workspaces w ON w.id=t.workspace_id AND w.deleted_at IS NULL
-            WHERE t.deleted_at IS NULL AND t.title LIKE ? ESCAPE '!' AND can_view_ticket(t.id,?)=1
-            ORDER BY (t.title LIKE ? ESCAPE '!') DESC,t.updated_at DESC,t.id LIMIT 12`,
+                                                           JOIN workspaces w ON w.id=t.workspace_id AND w.deleted_at IS NULL
+             WHERE t.deleted_at IS NULL AND t.title LIKE ? ESCAPE '!' AND can_view_ticket(t.id,?)=1
+             ORDER BY (t.title LIKE ? ESCAPE '!') DESC,t.updated_at DESC,t.id LIMIT 12`,
             [match, user, prefix],
         ),
         pool.execute<RowDataPacket[]>(
             `SELECT p.id,p.title,w.name spaceName FROM pages p
-            JOIN workspaces w ON w.id=p.workspace_id AND w.deleted_at IS NULL
-            WHERE p.deleted_at IS NULL AND p.is_archived=0 AND p.title LIKE ? ESCAPE '!' AND can_view_page(p.id,?)=1
-            ORDER BY (p.title LIKE ? ESCAPE '!') DESC,p.updated_at DESC,p.id LIMIT 12`,
+                                                           JOIN workspaces w ON w.id=p.workspace_id AND w.deleted_at IS NULL
+             WHERE p.deleted_at IS NULL AND p.is_archived=0 AND p.title LIKE ? ESCAPE '!' AND can_view_page(p.id,?)=1
+             ORDER BY (p.title LIKE ? ESCAPE '!') DESC,p.updated_at DESC,p.id LIMIT 12`,
             [match, user, prefix],
         ),
         pool.execute<RowDataPacket[]>(
             `SELECT w.id,w.name title,m.role spaceName FROM workspaces w JOIN workspace_members m
-            ON m.workspace_id=w.id AND m.user_id=? AND m.deleted_at IS NULL
-            WHERE w.deleted_at IS NULL AND w.name LIKE ? ESCAPE '!'
-            ORDER BY (w.name LIKE ? ESCAPE '!') DESC,w.name,w.id LIMIT 12`,
+                                                                              ON m.workspace_id=w.id AND m.user_id=? AND m.deleted_at IS NULL
+             WHERE w.deleted_at IS NULL AND w.name LIKE ? ESCAPE '!'
+             ORDER BY (w.name LIKE ? ESCAPE '!') DESC,w.name,w.id LIMIT 12`,
             [user, match, prefix],
         ),
     ]);
@@ -105,17 +106,17 @@ experienceRoutes.get("/workload/:space", async (req, res) => {
         const role = await workspaceRole(db, space, user);
         const [members] = await db.execute<RowDataPacket[]>(
             `SELECT u.id,u.full_name fullName,u.avatar_url avatarUrl,COALESCE(c.daily_minutes,480) capacity
-            FROM workspace_members m JOIN users u ON u.id=m.user_id AND u.deleted_at IS NULL AND u.is_active=1
-            LEFT JOIN workspace_capacity c ON c.workspace_id=m.workspace_id AND c.user_id=m.user_id
-            WHERE m.workspace_id=? AND m.deleted_at IS NULL ORDER BY u.full_name,u.id`,
+             FROM workspace_members m JOIN users u ON u.id=m.user_id AND u.deleted_at IS NULL AND u.is_active=1
+                                      LEFT JOIN workspace_capacity c ON c.workspace_id=m.workspace_id AND c.user_id=m.user_id
+             WHERE m.workspace_id=? AND m.deleted_at IS NULL ORDER BY u.full_name,u.id`,
             [space],
         );
         const [tickets] = await db.execute<RowDataPacket[]>(
             `SELECT t.id,t.title,t.status,t.estimate_minutes,
-            DATE_FORMAT(t.start_date,'%Y-%m-%d') startDate,DATE_FORMAT(t.deadline,'%Y-%m-%d') endDate,
-            (SELECT JSON_ARRAYAGG(a.user_id) FROM ticket_assignees a WHERE a.ticket_id=t.id AND a.deleted_at IS NULL) assignees
-            FROM tickets t WHERE t.workspace_id=? AND t.deleted_at IS NULL AND t.status<>'completed' AND can_view_ticket(t.id,?)=1
-            ORDER BY t.deadline IS NULL,t.deadline,t.id`,
+                    DATE_FORMAT(t.start_date,'%Y-%m-%d') startDate,DATE_FORMAT(t.deadline,'%Y-%m-%d') endDate,
+                    (SELECT JSON_ARRAYAGG(a.user_id) FROM ticket_assignees a WHERE a.ticket_id=t.id AND a.deleted_at IS NULL) assignees
+             FROM tickets t WHERE t.workspace_id=? AND t.deleted_at IS NULL AND t.status<>'completed' AND can_view_ticket(t.id,?)=1
+             ORDER BY t.deadline IS NULL,t.deadline,t.id`,
             [space, user],
         );
         const rows: WorkloadRow[] = members.map((m) => ({
@@ -219,7 +220,7 @@ experienceRoutes.put("/workload/:space/capacity/:member", async (req, res) => {
             throw new HttpError(403, "Space management permission required");
         const [members] = await db.execute<RowDataPacket[]>(
             `SELECT m.user_id FROM workspace_members m JOIN users u ON u.id=m.user_id
-            WHERE m.workspace_id=? AND m.user_id=? AND m.deleted_at IS NULL AND u.deleted_at IS NULL AND u.is_active=1`,
+             WHERE m.workspace_id=? AND m.user_id=? AND m.deleted_at IS NULL AND u.deleted_at IS NULL AND u.is_active=1`,
             [space, member],
         );
         if (!members.length) throw new HttpError(404, "Active member not found");
@@ -227,6 +228,9 @@ experienceRoutes.put("/workload/:space/capacity/:member", async (req, res) => {
             "INSERT INTO workspace_capacity (workspace_id,user_id,daily_minutes) VALUES (?,?,?) ON DUPLICATE KEY UPDATE daily_minutes=?",
             [space, member, minutes, minutes],
         );
+        await recordAudit(db, space, res.locals.userId, "capacity_changed", member, {
+            dailyMinutes: minutes,
+        });
         await db.execute(
             "INSERT INTO realtime_space_versions (workspace_id,revision) VALUES (?,1) ON DUPLICATE KEY UPDATE revision=revision+1",
             [space],

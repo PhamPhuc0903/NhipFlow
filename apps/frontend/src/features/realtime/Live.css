@@ -14,7 +14,7 @@
     flex-shrink: 0;
 }
 .tm-live-status.live {
-    color: #24774d;
+    color: var(--tm-fg-24774d);
 }
 .tm-live-status.live i {
     background: #28a367;
