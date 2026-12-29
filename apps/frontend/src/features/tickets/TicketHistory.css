@@ -1,0 +1,35 @@
+.ticket-history-list {
+    display: grid;
+    gap: 0;
+}
+.ticket-history-row {
+    display: grid;
+    grid-template-columns: 12px minmax(0, 1fr);
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border-color);
+}
+.ticket-history-row strong {
+    display: block;
+    font-size: 13px;
+}
+.ticket-history-row small {
+    display: block;
+    color: var(--tm-muted);
+    font-size: 11px;
+    margin: 3px 0;
+}
+.ticket-history-dot {
+    display: block;
+    margin-top: 5px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #5475d7;
+}
+.ticket-history-field {
+    font-size: 12px;
+    color: var(--tm-muted);
+    overflow-wrap: anywhere;
+    margin-top: 3px;
+}

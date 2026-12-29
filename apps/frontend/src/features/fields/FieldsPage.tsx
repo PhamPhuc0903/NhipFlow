@@ -1,3 +1,4 @@
+import { useLiveRevision } from "../realtime/LiveStore";
 import {
     DeleteOutlined,
     EditOutlined,
@@ -164,7 +165,9 @@ function SpaceFields({ space }: { space: TaskWorkspace }) {
     const [editor, setEditor] = useState<{ field?: CustomField } | null>(null),
         [busy, setBusy] = useState(false);
     const manage = space.role === "owner" || space.role === "admin";
+    const live = useLiveRevision();
     useEffect(() => {
+        if (busy) return;
         const c = new AbortController();
         fieldApi
             .definitions(space.id, c.signal)
@@ -178,7 +181,7 @@ function SpaceFields({ space }: { space: TaskWorkspace }) {
                 if (!c.signal.aborted) setError(ticketError(e));
             });
         return () => c.abort();
-    }, [space.id, revision]);
+    }, [space.id, revision, live, busy]);
     return (
         <>
             <div className="fields-toolbar">

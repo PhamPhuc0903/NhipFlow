@@ -1,3 +1,4 @@
+import { useLiveRevision } from "../realtime/LiveStore";
 import { Alert, Button, Card, Empty, Progress, Skeleton, Tag } from "antd";
 import {
     ArrowRightOutlined,
@@ -23,6 +24,7 @@ export default function DashboardPage() {
     const [tickets, setTickets] = useState<Ticket[] | null>(null);
     const [error, setError] = useState("");
     const [attempt, setAttempt] = useState(0);
+    const live = useLiveRevision();
     useEffect(() => {
         const c = new AbortController();
         ticketApi
@@ -34,7 +36,7 @@ export default function DashboardPage() {
                 if (!c.signal.aborted) setError(ticketError(e));
             });
         return () => c.abort();
-    }, [attempt]);
+    }, [attempt, live]);
     const rows = tickets ?? [];
     const today = dayjs().format("YYYY-MM-DD");
     const mine = rows.filter((t) => t.assignees.includes(account?.id ?? ""));

@@ -1,3 +1,5 @@
+import { TicketHistoryPanel } from "./TicketHistoryPanel";
+import { useLiveRevision } from "../realtime/LiveStore";
 import {
     ArrowRightOutlined,
     CalendarOutlined,
@@ -159,8 +161,13 @@ function DateEditor({
 
 function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceMember[] }) {
     const [current, setCurrent] = useState(ticket);
+    const [source, setSource] = useState(ticket);
     const [commentsOpen, setCommentsOpen] = useState(true);
     const [pending, setPending] = useState(0);
+    if (source !== ticket && pending === 0) {
+        setSource(ticket);
+        setCurrent(ticket);
+    }
     const [error, setError] = useState("");
     const [revision, setRevision] = useState(0);
     const queue = useRef<Promise<unknown>>(Promise.resolve());
@@ -214,7 +221,6 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
                 </div>
                 <div className="detail-title-row">
                     <InlineTicketField
-                        key={current.title}
                         value={current.title}
                         label="Ticket title"
                         className="detail-title-input"
@@ -432,7 +438,6 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
                 <div className="detail-description">
                     <h2>Description</h2>
                     <InlineTicketField
-                        key={current.description ?? ""}
                         value={current.description ?? ""}
                         label="Description"
                         placeholder="Description..."
@@ -449,6 +454,7 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
                     canEdit={current.canEdit}
                 />
                 <TicketExecutionPanel key={current.id} ticket={current} />
+                <TicketHistoryPanel key={"history-" + current.id} ticketId={current.id} />
             </div>
             {commentsOpen && (
                 <TicketComments
@@ -468,6 +474,7 @@ export default function TicketDetailPage() {
     const [data, setData] = useState<{ ticket: Ticket; members: WorkspaceMember[] } | null>(null);
     const [error, setError] = useState("");
     const [retry, setRetry] = useState(0);
+    const live = useLiveRevision();
     useEffect(() => {
         if (!id) return;
         const controller = new AbortController();
@@ -489,7 +496,7 @@ export default function TicketDetailPage() {
                 if (!controller.signal.aborted) setError(ticketError(err));
             });
         return () => controller.abort();
-    }, [id, spaceId, retry]);
+    }, [id, spaceId, retry, live]);
     return error ? (
         <div className="tasks-page">
             <Alert

@@ -1,5 +1,6 @@
 import { Button, Space } from "antd";
 import {
+    LineChartOutlined,
     FileTextOutlined,
     AppstoreOutlined,
     RocketOutlined,
@@ -15,7 +16,7 @@ export function SpaceNavigation({
     active,
 }: {
     space: TaskWorkspace;
-    active: "tasks" | "pages" | "plan";
+    active: "tasks" | "pages" | "plan" | "analytics";
 }) {
     return (
         <div className="tm-space-navigation">
@@ -34,6 +35,14 @@ export function SpaceNavigation({
                         icon={<RocketOutlined />}
                     >
                         Planning
+                    </Button>
+                </Link>
+                <Link to={"/spaces/" + space.id + "/analytics"}>
+                    <Button
+                        type={active === "analytics" ? "primary" : "default"}
+                        icon={<LineChartOutlined />}
+                    >
+                        Analytics
                     </Button>
                 </Link>
                 <Link to={"/spaces/" + space.id + "/pages"}>

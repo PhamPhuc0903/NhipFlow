@@ -1,3 +1,4 @@
+import { useLiveRevision } from "../realtime/LiveStore";
 import { CloseOutlined, SendOutlined, CheckOutlined, ThunderboltOutlined } from "@ant-design/icons";
 import { Alert, Button, Dropdown, Input, Spin, Avatar } from "antd";
 import type { TicketThread, TicketComment, WorkspaceMember } from "@ticket/shared";
@@ -28,7 +29,9 @@ export function TicketComments({
     const listRef = useRef<HTMLDivElement>(null);
     const scrollNext = useRef(false);
 
+    const live = useLiveRevision();
     useEffect(() => {
+        if (sending) return;
         const controller = new AbortController();
         ticketApi
             .thread(ticketId, controller.signal)
@@ -42,7 +45,7 @@ export function TicketComments({
                 if (!controller.signal.aborted) setError(ticketError(err));
             });
         return () => controller.abort();
-    }, [ticketId, revision, reload]);
+    }, [ticketId, revision, reload, live, sending]);
 
     useEffect(() => {
         if (thread && scrollNext.current && listRef.current) {

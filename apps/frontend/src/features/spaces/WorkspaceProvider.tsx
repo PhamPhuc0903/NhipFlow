@@ -1,3 +1,4 @@
+import { useLiveRevision } from "../realtime/LiveStore";
 import { useEffect, useState, type ReactNode } from "react";
 import type { TaskWorkspace } from "@ticket/shared";
 import { ticketApi, ticketError } from "../tickets/TicketApi";
@@ -8,20 +9,21 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     const [error, setError] = useState("");
     const [revision, setRevision] = useState(0);
 
+    const live = useLiveRevision();
     useEffect(() => {
         const controller = new AbortController();
         ticketApi
             .workspaces(controller.signal)
             .then((rows) => {
                 if (controller.signal.aborted) return;
-                setWorkspaces(rows);
+                setWorkspaces((old) => (JSON.stringify(old) === JSON.stringify(rows) ? old : rows));
                 setError("");
             })
             .catch((err) => {
                 if (!controller.signal.aborted) setError(ticketError(err));
             });
         return () => controller.abort();
-    }, [revision]);
+    }, [revision, live]);
 
     async function createSpace(name: string) {
         const saved = await ticketApi.createWorkspace(name);

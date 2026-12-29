@@ -11,6 +11,7 @@ import { RegisterPage } from "./features/auth/RegisterPage";
 import ProfilePage from "./features/auth/ProfilePage";
 import { MainLayout } from "./layouts/MainLayout/MainLayout";
 
+const AnalyticsPage = lazy(() => import("./features/analytics/AnalyticsPage"));
 const AgilePlanPage = lazy(() => import("./features/agile/AgilePlanPage"));
 const FieldsPage = lazy(() => import("./features/fields/FieldsPage"));
 const TimelinePage = lazy(() => import("./features/timeline/TimelinePage"));
@@ -169,6 +170,14 @@ function App() {
                             element={
                                 <Suspense fallback={<Spin className="page-empty" />}>
                                     <TasksPage />
+                                </Suspense>
+                            }
+                        />
+                        <Route
+                            path="/spaces/:spaceId/analytics"
+                            element={
+                                <Suspense fallback={<Spin className="page-empty" />}>
+                                    <AnalyticsPage />
                                 </Suspense>
                             }
                         />

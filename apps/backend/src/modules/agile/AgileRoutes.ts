@@ -58,14 +58,14 @@ async function plan(space: string, user: string): Promise<AgilePlan> {
     const role = await workspaceRole(pool, space, user);
     const [sprints] = await pool.execute<RowDataPacket[]>(
         `SELECT id,name,goal,status,DATE_FORMAT(start_date,'%Y-%m-%d') startDate,DATE_FORMAT(end_date,'%Y-%m-%d') endDate,
-         DATE_FORMAT(started_at,'%Y-%m-%d %H:%i:%s') startedAt,DATE_FORMAT(closed_at,'%Y-%m-%d %H:%i:%s') closedAt
+                DATE_FORMAT(started_at,'%Y-%m-%d %H:%i:%s') startedAt,DATE_FORMAT(closed_at,'%Y-%m-%d %H:%i:%s') closedAt
          FROM agile_sprints WHERE workspace_id=? ORDER BY FIELD(status,'active','planned','closed'),start_date DESC,created_at DESC`,
         [space],
     );
     const [memberships] = await pool.execute<RowDataPacket[]>(
         `SELECT m.sprint_id AS sprintId,m.ticket_id AS ticketId,m.final_completed AS finalCompleted,m.final_estimate_minutes AS finalEstimateMinutes
          FROM agile_sprint_tickets m JOIN agile_sprints s ON s.id=m.sprint_id
-         JOIN tickets t ON t.id=m.ticket_id AND t.deleted_at IS NULL AND t.workspace_id=s.workspace_id
+                                     JOIN tickets t ON t.id=m.ticket_id AND t.deleted_at IS NULL AND t.workspace_id=s.workspace_id
          WHERE s.workspace_id=? AND can_view_ticket(t.id,?)=1`,
         [space, user],
     );
@@ -119,14 +119,24 @@ agileRoutes.patch("/spaces/:space/sprints/:sprint", async (req, res) => {
                 "UPDATE agile_sprints SET status='active',started_at=NOW(3) WHERE id=?",
                 [sprint],
             );
+            await db.execute(
+                "INSERT INTO sprint_tracking(sprint_id,tracked_from) VALUES (?,CURRENT_DATE)",
+                [sprint],
+            );
+            await db.execute(
+                `INSERT INTO sprint_tracking_events(sprint_id,ticket_id,event_date,baseline,included,status,estimate_minutes)
+                SELECT m.sprint_id,t.id,CURRENT_DATE,TRUE,TRUE,t.status,t.estimate_minutes FROM agile_sprint_tickets m
+                JOIN tickets t ON t.id=m.ticket_id AND t.deleted_at IS NULL WHERE m.sprint_id=? AND m.closed_at IS NULL`,
+                [sprint],
+            );
         } else if (action === "complete") {
             if (row.status !== "active")
                 throw new HttpError(409, "Only an active sprint can be completed");
             // Freeze completion and effort at close; incomplete tickets automatically rejoin backlog.
             await db.execute(
                 `UPDATE agile_sprint_tickets m JOIN tickets t ON t.id=m.ticket_id
-                SET m.closed_at=NOW(3),m.final_completed=(t.status='completed'),m.final_estimate_minutes=t.estimate_minutes
-                WHERE m.sprint_id=? AND m.closed_at IS NULL`,
+                    SET m.closed_at=NOW(3),m.final_completed=(t.status='completed'),m.final_estimate_minutes=t.estimate_minutes
+                 WHERE m.sprint_id=? AND m.closed_at IS NULL`,
                 [sprint],
             );
             await db.execute(
@@ -193,7 +203,7 @@ async function execution(id: string, user: string): Promise<TicketExecution> {
     );
     const [logs] = await pool.execute<RowDataPacket[]>(
         `SELECT l.id,l.user_id userId,u.full_name name,DATE_FORMAT(l.work_date,'%Y-%m-%d') date,l.minutes,l.note
-        FROM agile_worklogs l JOIN users u ON u.id=l.user_id WHERE l.ticket_id=? ORDER BY l.work_date DESC,l.created_at DESC,l.id`,
+         FROM agile_worklogs l JOIN users u ON u.id=l.user_id WHERE l.ticket_id=? ORDER BY l.work_date DESC,l.created_at DESC,l.id`,
         [id],
     );
     const [blockers] = await pool.execute<RowDataPacket[]>(
@@ -350,7 +360,7 @@ agileRoutes.post("/tickets/:id/dependencies", async (req, res) => {
             throw new HttpError(400, "Dependencies must belong to the same space");
         const [rows] = await db.execute<RowDataPacket[]>(
             `SELECT d.ticket_id,d.blocker_id FROM agile_dependencies d JOIN tickets t ON t.id=d.ticket_id
-            JOIN tickets b ON b.id=d.blocker_id WHERE t.workspace_id=? AND t.deleted_at IS NULL AND b.deleted_at IS NULL`,
+                                                                       JOIN tickets b ON b.id=d.blocker_id WHERE t.workspace_id=? AND t.deleted_at IS NULL AND b.deleted_at IS NULL`,
             [ticket.workspaceId],
         );
         const edges = new Map<string, string[]>();

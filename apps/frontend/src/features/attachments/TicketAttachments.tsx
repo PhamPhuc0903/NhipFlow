@@ -1,3 +1,4 @@
+import { useLiveRevision } from "../realtime/LiveStore";
 import {
     DeleteOutlined,
     DownloadOutlined,
@@ -31,7 +32,9 @@ export function TicketAttachments({ ticketId, canEdit }: { ticketId: string; can
         [error, setError] = useState(""),
         [revision, setRevision] = useState(0);
     const fileInput = useRef<HTMLInputElement>(null);
+    const live = useLiveRevision();
     useEffect(() => {
+        if (busy) return;
         const c = new AbortController();
         attachmentApi
             .list(ticketId, c.signal)
@@ -45,7 +48,7 @@ export function TicketAttachments({ ticketId, canEdit }: { ticketId: string; can
                 if (!c.signal.aborted) setError(ticketError(e));
             });
         return () => c.abort();
-    }, [ticketId, revision]);
+    }, [ticketId, revision, live, busy]);
     const count = rows?.length ?? 0,
         total = (rows ?? []).reduce((n, a) => n + a.size, 0);
     async function run(task: () => Promise<void>) {

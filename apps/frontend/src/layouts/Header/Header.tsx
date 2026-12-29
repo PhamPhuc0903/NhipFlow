@@ -1,3 +1,4 @@
+import { LiveStatus } from "../../features/realtime/LiveConnection";
 import { Avatar, Button, Dropdown, Input, Modal } from "antd";
 import "./Header.css";
 import {
@@ -69,6 +70,7 @@ export function Header({ avatarUrl, onMenuClick, search }: HeaderProps) {
 
             {contextHolder}
             <div className="header__avatar">
+                <LiveStatus />
                 <Button
                     type="text"
                     icon={<BellOutlined />}

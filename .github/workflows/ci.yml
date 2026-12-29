@@ -97,6 +97,7 @@ jobs:
                   docker compose run --rm demo node --test scripts/TestProductivity.mjs
                   docker compose run --rm demo node --test scripts/TestWorkflows.mjs
                   docker compose run --rm demo node --test scripts/TestProjectTools.mjs
+                  docker compose run --rm demo node --test scripts/TestCollaboration.mjs
 
             - name: Check database persistence
               run: |

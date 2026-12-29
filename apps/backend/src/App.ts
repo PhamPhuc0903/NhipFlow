@@ -23,6 +23,9 @@ import { workflowRoutes } from "./modules/workflows/WorkflowRoutes";
 import { attachmentRoutes } from "./modules/attachments/AttachmentRoutes";
 import { fieldRoutes } from "./modules/fields/FieldRoutes";
 import { timelineRoutes } from "./modules/timeline/TimelineRoutes";
+import { analyticsRoutes } from "./modules/analytics/AnalyticsRoutes";
+import { ticketHistoryRoutes } from "./modules/tickets/TicketHistory";
+import { realtimeRoutes } from "./modules/realtime/RealtimeRoutes";
 import { ticketRoutes } from "./modules/tickets/TicketRoutes";
 
 export const app = express();
@@ -61,6 +64,15 @@ app.get("/api/ready", async (_req, res) => {
             sql: "SELECT field_id FROM ticket_custom_values LIMIT 0",
             timeout: 3000,
         });
+        await pool.query({
+            sql: "SELECT revision FROM realtime_ticket_versions LIMIT 0",
+            timeout: 3000,
+        });
+        await pool.query({
+            sql: "SELECT revision FROM realtime_space_versions LIMIT 0",
+            timeout: 3000,
+        });
+        await pool.query({ sql: "SELECT id FROM sprint_tracking_events LIMIT 0", timeout: 3000 });
         res.json({ status: "ready" });
     } catch {
         res.status(503).json({ status: "unavailable" });
@@ -76,6 +88,9 @@ app.use("/api/views", requireTicketSession, savedViewRoutes);
 app.use("/api/attachments", requireAttachmentSession, attachmentRoutes);
 app.use("/api/fields", requireTicketSession, fieldRoutes);
 app.use("/api/timeline", requireTicketSession, timelineRoutes);
+app.use("/api/analytics", requireTicketSession, analyticsRoutes);
+app.use("/api/history", requireTicketSession, ticketHistoryRoutes);
+app.use("/api/live", requireTicketSession, realtimeRoutes);
 app.use("/api/tickets", requireTicketSession, ticketRoutes);
 app.use("/api/workspaces", requireTicketSession, workspaceRoutes);
 app.use("/api/pages", requireTicketSession, pageRoutes);

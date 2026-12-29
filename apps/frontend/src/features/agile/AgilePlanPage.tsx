@@ -1,3 +1,4 @@
+import { useLiveRevision } from "../realtime/LiveStore";
 import {
     CalendarOutlined,
     DownloadOutlined,
@@ -106,7 +107,9 @@ function Plan({ spaceId }: { spaceId: string }) {
     const [search, setSearch] = useState("");
     const [editing, setEditing] = useState<{ id?: string; input: SprintInput } | null>(null);
     const [modal, holder] = Modal.useModal();
+    const live = useLiveRevision();
     useEffect(() => {
+        if (busy) return;
         const c = new AbortController();
         agileApi
             .plan(spaceId, c.signal)
@@ -120,7 +123,7 @@ function Plan({ spaceId }: { spaceId: string }) {
                 if (!c.signal.aborted) setError(ticketError(e));
             });
         return () => c.abort();
-    }, [spaceId, reload]);
+    }, [spaceId, reload, live, busy]);
     async function run(action: () => Promise<AgilePlan>) {
         if (busy) return false;
         setBusy(true);
