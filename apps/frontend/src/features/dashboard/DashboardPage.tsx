@@ -1,5 +1,5 @@
 import { useLiveRevision } from "../realtime/LiveStore";
-import { Alert, Button, Card, Empty, Progress, Skeleton, Tag } from "antd";
+import { Alert, Button, Card, Empty, Progress, Select, Skeleton, Space, Tag } from "antd";
 import {
     ArrowRightOutlined,
     CalendarOutlined,
@@ -7,14 +7,22 @@ import {
     ClockCircleOutlined,
     FolderOutlined,
     UnorderedListOutlined,
+    SettingOutlined,
 } from "@ant-design/icons";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import dayjs from "dayjs";
-import type { Ticket } from "@ticket/shared";
+import {
+    defaultDashboardLayout,
+    PRIORITIES,
+    type DashboardLayout,
+    type DashboardWidget,
+    type Ticket,
+} from "@ticket/shared";
+import { DashboardLayoutEditor } from "./DashboardLayoutEditor";
 import { useAuth } from "../auth/AuthContext";
 import { useWorkspaces } from "../spaces/WorkspaceContext";
-import { ticketApi, ticketError } from "../tickets/TicketApi";
+import { request, ticketApi, ticketError } from "../tickets/TicketApi";
 import { boardStatuses } from "../tickets/TicketStatuses";
 import "./Dashboard.css";
 
@@ -25,26 +33,72 @@ export default function DashboardPage() {
     const [error, setError] = useState("");
     const [attempt, setAttempt] = useState(0);
     const live = useLiveRevision();
+    const [spaceFilter, setSpaceFilter] = useState("all");
+    const selectedSpace = workspaces?.some((space) => space.id === spaceFilter)
+        ? spaceFilter
+        : "all";
+    const [layout, setLayout] = useState<DashboardLayout | null>(null);
+    const [layoutError, setLayoutError] = useState("");
+    const [layoutAttempt, setLayoutAttempt] = useState(0);
+    const [editing, setEditing] = useState(false);
+    useEffect(() => {
+        const controller = new AbortController();
+        request<{ data: DashboardLayout }>(
+            "/experience/dashboard",
+            "GET",
+            undefined,
+            controller.signal,
+        )
+            .then(({ data }) => {
+                if (!controller.signal.aborted) {
+                    setLayout(data);
+                    setLayoutError("");
+                }
+            })
+            .catch((e) => {
+                if (!controller.signal.aborted) setLayoutError(ticketError(e));
+            });
+        return () => controller.abort();
+    }, [layoutAttempt]);
+    const configured = layout ?? defaultDashboardLayout();
+    const selectedSpaces = workspaces?.filter(
+        (space) => selectedSpace === "all" || space.id === selectedSpace,
+    );
+    const taskPath = (filters: Record<string, string> = {}) =>
+        "/tasks?" +
+        new URLSearchParams({
+            ...filters,
+            ...(selectedSpace === "all" ? {} : { space: selectedSpace }),
+        });
+
     useEffect(() => {
         const c = new AbortController();
         ticketApi
             .list(undefined, c.signal)
             .then((rows) => {
-                if (!c.signal.aborted) setTickets(rows);
+                if (!c.signal.aborted) {
+                    setTickets(rows);
+                    setError("");
+                }
             })
             .catch((e) => {
-                if (!c.signal.aborted) setError(ticketError(e));
+                if (!c.signal.aborted) {
+                    setError(ticketError(e));
+                    setTickets(null);
+                }
             });
         return () => c.abort();
     }, [attempt, live]);
-    const rows = tickets ?? [];
+    const rows = (tickets ?? []).filter(
+        (ticket) => selectedSpace === "all" || ticket.workspaceId === selectedSpace,
+    );
     const today = dayjs().format("YYYY-MM-DD");
     const mine = rows.filter((t) => t.assignees.includes(account?.id ?? ""));
     const complete = rows.filter((t) => t.status === "completed");
     const active = rows.filter((t) => t.status !== "completed");
     const overdue = active.filter((t) => t.endDate && t.endDate < today);
     const upcoming = active
-        .filter((t) => t.endDate)
+        .filter((t) => t.endDate && t.endDate >= today)
         .sort((a, b) => a.endDate!.localeCompare(b.endDate!))
         .slice(0, 6);
     const myOpen = mine
@@ -111,59 +165,15 @@ export default function DashboardPage() {
             <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={empty} />
         );
     }
-    return (
-        <section className="tm-feature-page dashboard">
-            <div className="tm-page-heading">
-                <div>
-                    <h1>Overview</h1>
-                    <p className="tm-page-subtitle">
-                        Welcome back, {account?.fullName ?? "there"}. Here’s what’s happening in
-                        your workspace.
-                    </p>
-                </div>
-                <Link to="/tasks">
-                    <Button type="primary" icon={<ArrowRightOutlined />} iconPosition="end">
-                        Open tasks
-                    </Button>
-                </Link>
-            </div>
-            {error && (
-                <Alert
-                    type="error"
-                    showIcon
-                    title={error}
-                    action={
-                        <Button
-                            onClick={() => {
-                                setError("");
-                                setAttempt((a) => a + 1);
-                            }}
-                        >
-                            Retry
-                        </Button>
-                    }
-                />
-            )}
-            {!tickets ? (
-                !error && <Skeleton active />
-            ) : (
-                <>
-                    <div className="dashboard-metrics">
-                        {metric.map((m) => (
-                            <Card key={m.label} className="dashboard-metric">
-                                <div className={"dashboard-metric-icon " + m.color}>{m.icon}</div>
-                                <div>
-                                    <small>{m.label}</small>
-                                    <strong>{m.value}</strong>
-                                </div>
-                            </Card>
-                        ))}
-                    </div>
-                    <div className="dashboard-grid">
+    function renderWidget(widget: DashboardWidget) {
+        switch (widget) {
+            case "progress":
+                return (
+                    <div key={widget} className="dashboard-widget">
                         <Card
                             title="Ticket progress"
                             extra={
-                                <Link to="/tasks">
+                                <Link to={taskPath()}>
                                     View board <ArrowRightOutlined />
                                 </Link>
                             }
@@ -205,26 +215,49 @@ export default function DashboardPage() {
                                 );
                             })}
                         </Card>
+                    </div>
+                );
+            case "upcoming":
+                return (
+                    <div key={widget} className="dashboard-widget">
                         <Card
                             title="Upcoming deadlines"
                             extra={
-                                <Link to="/schedule">
-                                    Calendar <ArrowRightOutlined />
+                                <Link
+                                    to={taskPath({ status: "active", sort: "due", view: "list" })}
+                                >
+                                    All deadlines <ArrowRightOutlined />
                                 </Link>
                             }
                         >
                             {ticketRows(upcoming, "No upcoming deadlines")}
                         </Card>
+                    </div>
+                );
+            case "assigned":
+                return (
+                    <div key={widget} className="dashboard-widget">
                         <Card
                             title="Assigned to me"
                             extra={
-                                <Link to="/tasks">
+                                <Link
+                                    to={taskPath({
+                                        scope: "assigned",
+                                        status: "active",
+                                        view: "list",
+                                    })}
+                                >
                                     All tasks <ArrowRightOutlined />
                                 </Link>
                             }
                         >
                             {ticketRows(myOpen, "No active tickets assigned to you")}
                         </Card>
+                    </div>
+                );
+            case "spaces":
+                return (
+                    <div key={widget} className="dashboard-widget">
                         <Card
                             title="Your spaces"
                             extra={
@@ -233,8 +266,8 @@ export default function DashboardPage() {
                                 </Link>
                             }
                         >
-                            {workspaces?.length ? (
-                                workspaces.map((s) => (
+                            {selectedSpaces?.length ? (
+                                selectedSpaces.map((s) => (
                                     <Link
                                         className="dashboard-ticket"
                                         key={s.id}
@@ -263,6 +296,205 @@ export default function DashboardPage() {
                                 </Empty>
                             )}
                         </Card>
+                    </div>
+                );
+
+            case "priority":
+                return (
+                    <Card key={widget} title="Priority breakdown">
+                        {[...PRIORITIES].reverse().map((priority) => {
+                            const count = active.filter((t) => t.priority === priority).length;
+                            const color = {
+                                urgent: "#c63b3b",
+                                high: "#d68c25",
+                                normal: "#375cce",
+                                low: "#8b96a9",
+                            }[priority];
+                            return (
+                                <Link
+                                    key={priority}
+                                    className="dashboard-progress-row dashboard-priority"
+                                    to={taskPath({ priority, status: "active", view: "list" })}
+                                >
+                                    <span>
+                                        <i style={{ background: color }} />
+                                        {priority}
+                                    </span>
+                                    <Progress
+                                        percent={active.length ? (count / active.length) * 100 : 0}
+                                        showInfo={false}
+                                        strokeColor={color}
+                                        size="small"
+                                    />
+                                    <strong>{count}</strong>
+                                </Link>
+                            );
+                        })}
+                        <p className="dashboard-editor-note">{active.length} active tickets</p>
+                    </Card>
+                );
+            case "overdue":
+                return (
+                    <Card
+                        key={widget}
+                        title="Overdue tickets"
+                        extra={
+                            <Link to={taskPath({ due: "overdue", view: "list", sort: "due" })}>
+                                View all <ArrowRightOutlined />
+                            </Link>
+                        }
+                    >
+                        {ticketRows(
+                            [...overdue]
+                                .sort((a, b) => a.endDate!.localeCompare(b.endDate!))
+                                .slice(0, 6),
+                            "No overdue tickets",
+                        )}
+                    </Card>
+                );
+            case "planning":
+                return (
+                    <Card
+                        key={widget}
+                        title="Planning health"
+                        extra={
+                            <Link
+                                to={
+                                    selectedSpace === "all"
+                                        ? "/workload"
+                                        : "/workload?space=" + selectedSpace
+                                }
+                            >
+                                Workload <ArrowRightOutlined />
+                            </Link>
+                        }
+                    >
+                        {[
+                            [
+                                "Unassigned",
+                                active.filter((t) => !t.assignees.length).length,
+                                taskPath({
+                                    status: "active",
+                                    assignee: "unassigned",
+                                    view: "list",
+                                }),
+                            ],
+                            [
+                                "Missing due date",
+                                active.filter((t) => !t.endDate).length,
+                                taskPath({ due: "none", view: "list" }),
+                            ],
+                            [
+                                "Missing estimate",
+                                active.filter((t) => t.estimate == null).length,
+                                selectedSpace === "all"
+                                    ? "/workload"
+                                    : "/workload?space=" + selectedSpace,
+                            ],
+                            [
+                                "Blocked",
+                                active.filter((t) => t.blocked).length,
+                                taskPath({ blocked: "yes", view: "list" }),
+                            ],
+                        ].map(([name, count, path]) => (
+                            <Link key={name} to={String(path)} className="dashboard-planning-row">
+                                <span>{name}</span>
+                                <strong>{count}</strong>
+                                <ArrowRightOutlined />
+                            </Link>
+                        ))}
+                    </Card>
+                );
+        }
+    }
+    return (
+        <section className="tm-feature-page dashboard">
+            <div className="tm-page-heading">
+                <div>
+                    <h1>Overview</h1>
+                    <p className="tm-page-subtitle">
+                        Welcome back, {account?.fullName ?? "there"}. Here’s what’s happening in
+                        your workspace.
+                    </p>
+                </div>
+                <Space wrap className="dashboard-controls">
+                    <Select
+                        aria-label="Dashboard space"
+                        value={selectedSpace}
+                        onChange={setSpaceFilter}
+                        options={[
+                            { value: "all", label: "All spaces" },
+                            ...(workspaces ?? []).map((space) => ({
+                                value: space.id,
+                                label: space.name,
+                            })),
+                        ]}
+                        className="dashboard-space-select"
+                    />
+                    <Button
+                        icon={<SettingOutlined />}
+                        disabled={!layout}
+                        onClick={() => setEditing(true)}
+                    >
+                        Customize
+                    </Button>
+                    <Link to={taskPath()}>
+                        <Button type="primary" icon={<ArrowRightOutlined />} iconPosition="end">
+                            Open tasks
+                        </Button>
+                    </Link>
+                </Space>
+            </div>
+            {layoutError && (
+                <Alert
+                    type="warning"
+                    title={"Could not load your saved layout: " + layoutError}
+                    action={<Button onClick={() => setLayoutAttempt((n) => n + 1)}>Retry</Button>}
+                />
+            )}
+            {editing && layout && (
+                <DashboardLayoutEditor
+                    layout={layout}
+                    onClose={() => setEditing(false)}
+                    onSave={setLayout}
+                />
+            )}
+            {error && (
+                <Alert
+                    type="error"
+                    showIcon
+                    title={error}
+                    action={
+                        <Button
+                            onClick={() => {
+                                setError("");
+                                setAttempt((a) => a + 1);
+                            }}
+                        >
+                            Retry
+                        </Button>
+                    }
+                />
+            )}
+            {!tickets ? (
+                !error && <Skeleton active />
+            ) : (
+                <>
+                    <div className="dashboard-metrics">
+                        {metric.map((m) => (
+                            <Card key={m.label} className="dashboard-metric">
+                                <div className={"dashboard-metric-icon " + m.color}>{m.icon}</div>
+                                <div>
+                                    <small>{m.label}</small>
+                                    <strong>{m.value}</strong>
+                                </div>
+                            </Card>
+                        ))}
+                    </div>
+                    <div className="dashboard-grid">
+                        {configured.order
+                            .filter((id) => !configured.hidden.includes(id))
+                            .map(renderWidget)}
                     </div>
                 </>
             )}

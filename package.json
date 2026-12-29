@@ -22,6 +22,8 @@
         "check": "npm run check:env && npm run format:check && npm run lint && npm run typecheck && npm run build --workspace=apps/frontend && npm test",
         "check:env": "node scripts/CheckEnv.mjs",
         "db:notifications": "node --env-file-if-exists=apps/backend/.env scripts/SetupNotifications.mjs",
+        "db:experience": "node --env-file-if-exists=apps/backend/.env scripts/SetupExperience.mjs",
+        "test:experience": "npm run build --workspace=apps/backend && node --env-file-if-exists=apps/backend/.env --test scripts/TestExperience.mjs",
         "db:collaboration": "node --env-file-if-exists=apps/backend/.env scripts/SetupCollaboration.mjs",
         "test:collaboration": "npm run build --workspace=apps/backend && node --env-file-if-exists=apps/backend/.env --test scripts/TestCollaboration.mjs",
         "db:project-tools": "node --env-file-if-exists=apps/backend/.env scripts/SetupProjectTools.mjs",

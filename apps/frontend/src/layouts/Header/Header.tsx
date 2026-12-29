@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+import { CommandPalette } from "../../features/commands/CommandPalette";
 import { LiveStatus } from "../../features/realtime/LiveConnection";
 import { Avatar, Button, Dropdown, Input, Modal } from "antd";
 import "./Header.css";
@@ -26,6 +28,17 @@ export function Header({ avatarUrl, onMenuClick, search }: HeaderProps) {
     const navigate = useNavigate();
     const { pathname } = useLocation();
     const [modal, contextHolder] = Modal.useModal();
+    const [paletteOpen, setPaletteOpen] = useState(false);
+    useEffect(() => {
+        function shortcut(event: KeyboardEvent) {
+            if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+                event.preventDefault();
+                setPaletteOpen((open) => !open);
+            }
+        }
+        window.addEventListener("keydown", shortcut);
+        return () => window.removeEventListener("keydown", shortcut);
+    }, []);
     return (
         <header className="header">
             {onMenuClick && (
@@ -53,23 +66,30 @@ export function Header({ avatarUrl, onMenuClick, search }: HeaderProps) {
                 </div>
             ) : (
                 <div className="header__item">
-                    <Input.Search
-                        className="header__search"
-                        aria-label="Find tickets across spaces"
-                        placeholder="Find tickets..."
-                        allowClear
-                        onSearch={(value) =>
-                            navigate(
-                                "/tasks" +
-                                    (value.trim() ? "?q=" + encodeURIComponent(value.trim()) : ""),
-                            )
-                        }
-                    />
+                    <button
+                        type="button"
+                        className="header__command"
+                        onClick={() => setPaletteOpen(true)}
+                        aria-label="Search workspace (Ctrl K)"
+                    >
+                        <SearchOutlined />
+                        <span>Search workspace...</span>
+                        <kbd>Ctrl K</kbd>
+                    </button>
                 </div>
             )}
 
             {contextHolder}
+            {paletteOpen && <CommandPalette onClose={() => setPaletteOpen(false)} />}
             <div className="header__avatar">
+                {search && (
+                    <Button
+                        type="text"
+                        icon={<SearchOutlined />}
+                        aria-label="Search workspace (Ctrl K)"
+                        onClick={() => setPaletteOpen(true)}
+                    />
+                )}
                 <LiveStatus />
                 <Button
                     type="text"
