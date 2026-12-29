@@ -1,0 +1,31 @@
+.tm-live-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    color: var(--tm-muted);
+    white-space: nowrap;
+}
+.tm-live-status i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #d99020;
+    flex-shrink: 0;
+}
+.tm-live-status.live {
+    color: #24774d;
+}
+.tm-live-status.live i {
+    background: #28a367;
+    box-shadow: 0 0 0 3px #e6f5ed;
+}
+@media (max-width: 600px) {
+    .tm-live-status {
+        font-size: 0;
+    }
+    .tm-live-status i {
+        width: 8px;
+        height: 8px;
+    }
+}

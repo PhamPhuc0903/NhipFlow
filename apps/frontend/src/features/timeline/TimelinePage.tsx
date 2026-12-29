@@ -1,3 +1,4 @@
+import { useLiveRevision } from "../realtime/LiveStore";
 import {
     CalendarOutlined,
     EditOutlined,
@@ -350,6 +351,7 @@ function TimelineView({ space }: { space?: string }) {
         [unscheduledPage, setUnscheduledPage] = useState(1),
         [editor, setEditor] = useState<Ticket | null>(null);
     const { account } = useAuth();
+    const live = useLiveRevision();
     useEffect(() => {
         const c = new AbortController();
         timelineApi
@@ -364,7 +366,7 @@ function TimelineView({ space }: { space?: string }) {
                 if (!c.signal.aborted) setError(ticketError(e));
             });
         return () => c.abort();
-    }, [space, revision]);
+    }, [space, revision, live]);
     const today = data?.today ?? dayjs().format("YYYY-MM-DD"),
         from = first ?? calendarDay(calendarIndex(today) - 3),
         to = calendarDay(calendarIndex(from) + days - 1);

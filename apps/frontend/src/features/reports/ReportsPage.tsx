@@ -1,3 +1,4 @@
+import { useLiveRevision } from "../realtime/LiveStore";
 import {
     BarChartOutlined,
     CalendarOutlined,
@@ -38,6 +39,7 @@ export default function ReportsPage() {
     const [tickets, setTickets] = useState<Ticket[] | null>(null);
     const [error, setError] = useState("");
     const [attempt, setAttempt] = useState(0);
+    const live = useLiveRevision();
     useEffect(() => {
         const c = new AbortController();
         ticketApi
@@ -52,7 +54,7 @@ export default function ReportsPage() {
                 if (!c.signal.aborted) setError(ticketError(e));
             });
         return () => c.abort();
-    }, [attempt]);
+    }, [attempt, live]);
     const today = dayjs().format("YYYY-MM-DD");
     const filterParams = new URLSearchParams();
     if (space !== "all") filterParams.set("space", space);

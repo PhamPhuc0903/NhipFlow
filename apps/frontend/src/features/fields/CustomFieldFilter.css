@@ -1,0 +1,29 @@
+.custom-filter {
+    display: grid;
+    gap: 6px;
+    padding: 9px 10px;
+    background: var(--tm-surface);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+}
+.custom-filter-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+.custom-filter-controls strong {
+    font-size: 12px;
+    color: var(--tm-muted);
+}
+.custom-filter-controls .ant-select {
+    min-width: 135px;
+    max-width: 100%;
+}
+.custom-filter-controls .ant-input {
+    max-width: 180px;
+}
+.custom-filter-active {
+    color: #3763ba;
+    font-size: 12px;
+}

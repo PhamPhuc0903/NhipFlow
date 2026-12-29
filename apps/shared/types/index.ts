@@ -6,3 +6,4 @@ export * from "./agile";
 export * from "./workview";
 export * from "./workflow";
 export * from "./projecttools";
+export * from "./collaboration";

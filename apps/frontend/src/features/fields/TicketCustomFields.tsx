@@ -1,3 +1,4 @@
+import { useLiveRevision } from "../realtime/LiveStore";
 import { EditOutlined, SlidersOutlined } from "@ant-design/icons";
 import {
     Alert,
@@ -137,6 +138,7 @@ export function TicketCustomFields({ ticket }: { ticket: Ticket }) {
         [editor, setEditor] = useState<TicketCustomField | null>(null);
     const { workspaces } = useWorkspaces();
     const role = workspaces?.find((s) => s.id === ticket.workspaceId)?.role;
+    const live = useLiveRevision();
     useEffect(() => {
         const c = new AbortController();
         fieldApi
@@ -151,7 +153,7 @@ export function TicketCustomFields({ ticket }: { ticket: Ticket }) {
                 if (!c.signal.aborted) setError(ticketError(e));
             });
         return () => c.abort();
-    }, [ticket.id, revision]);
+    }, [ticket.id, revision, live]);
     return (
         <section className="ticket-extra-panel ticket-custom-fields" aria-label="Custom fields">
             <div className="extra-panel-heading">

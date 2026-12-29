@@ -1,3 +1,5 @@
+import { CustomFieldFilter, type MatchResult } from "../fields/CustomFieldFilter";
+import { useLiveRevision } from "../realtime/LiveStore";
 import {
     AppstoreOutlined,
     BarsOutlined,
@@ -118,8 +120,17 @@ export function TicketBoard({
     };
     const setScope = (value: Scope) => setFilter("scope", value, "all");
     const setPriority = (value: Priority | "all") => setFilter("priority", value, "all");
-    const setSpaceFilter = (value: string) => setFilter("space", value, "all");
+    const setSpaceFilter = (value: string) => {
+        setFieldMatches(null);
+        setFilter("space", value, "all");
+    };
+    const [fieldMatches, setFieldMatches] = useState<MatchResult | null>(null);
+    const [fieldReset, setFieldReset] = useState(0);
+    const fieldSpace = workspaceId ?? (spaceFilter === "all" ? undefined : spaceFilter);
+    if (fieldMatches && fieldMatches.space !== fieldSpace) setFieldMatches(null);
     const clearFilters = () => {
+        setFieldMatches(null);
+        setFieldReset((n) => n + 1);
         setSearchDraft({ source: urlQuery, value: "" });
         setSelected([]);
         setBulkResult(null);
@@ -132,7 +143,9 @@ export function TicketBoard({
         (space) => space.role !== "viewer" && (!workspaceId || workspaceId === space.id),
     );
     const writable = writableSpaces.length > 0;
+    const live = useLiveRevision();
     useEffect(() => {
+        if (busy) return;
         const controller = new AbortController();
         Promise.all([
             ticketApi.list(workspaceId, controller.signal),
@@ -163,7 +176,7 @@ export function TicketBoard({
                 if (!controller.signal.aborted) setError(ticketError(err));
             });
         return () => controller.abort();
-    }, [workspaceId, workspaces, reload]);
+    }, [workspaceId, workspaces, reload, live, busy]);
 
     async function run(action: () => Promise<void>) {
         if (pending.current) return;
@@ -243,13 +256,20 @@ export function TicketBoard({
     )
         sprintOptions.push({ value: sprintFilter, label: "Selected sprint" });
     const tickets = filterTicketView(
-        data?.tickets ?? [],
+        (data?.tickets ?? []).filter(
+            (t) =>
+                !fieldMatches ||
+                fieldMatches.space !== fieldSpace ||
+                fieldMatches.ids.includes(t.id),
+        ),
         params.toString(),
         accountId,
         dayjs().format("YYYY-MM-DD"),
         workspaceId,
     );
-    const filtered = [...params.keys()].some((key) => key !== "view" && key !== "sort");
+    const filtered =
+        (fieldMatches?.space === fieldSpace && !!fieldMatches) ||
+        [...params.keys()].some((key) => key !== "view" && key !== "sort");
     const assigneeOptions = [
         ...new Map(
             Object.values(data?.members ?? {})
@@ -375,6 +395,13 @@ export function TicketBoard({
                         </Button>
                     </div>
                 </div>
+                {fieldSpace && workspaces.some((s) => s.id === fieldSpace) && (
+                    <CustomFieldFilter
+                        key={fieldSpace + "/" + fieldReset}
+                        space={fieldSpace}
+                        onMatches={setFieldMatches}
+                    />
+                )}
                 <div className="tasks-toolbar">
                     <Input
                         allowClear

@@ -171,3 +171,56 @@ fieldRoutes.put("/tickets/:ticket/:field", async (req, res) => {
     });
     res.json({ data });
 });
+
+fieldRoutes.get("/spaces/:space/match", async (req, res) => {
+    const space = uuid(req.params.space, "space ID"),
+        id = uuid(req.query.field, "field ID"),
+        user = res.locals.userId;
+    await workspaceRole(pool, space, user);
+    const [fields] = await pool.execute<RowDataPacket[]>(
+        "SELECT id,name,field_type,field_options FROM workspace_custom_fields WHERE id=? AND workspace_id=?",
+        [id, space],
+    );
+    if (!fields.length) throw new HttpError(404, "Field not found");
+    const field = toField(fields[0]),
+        op = req.query.op;
+    if (op !== "equals" && op !== "contains" && op !== "empty" && op !== "set")
+        throw new HttpError(400, "Invalid filter operation");
+    let value: unknown;
+    if (op === "equals" || op === "contains") {
+        if (typeof req.query.value !== "string") throw new HttpError(400, "Filter value required");
+        try {
+            value = JSON.parse(req.query.value);
+        } catch {
+            throw new HttpError(400, "Invalid filter value");
+        }
+        value = fieldValue(field, value);
+        if (
+            value === null ||
+            (op === "contains" &&
+                (field.type !== "text" || typeof value !== "string" || !value.trim()))
+        )
+            throw new HttpError(400, "Invalid filter value");
+    }
+    const [rows] = await pool.execute<RowDataPacket[]>(
+        `SELECT t.id,v.field_value FROM tickets t JOIN workspaces w ON w.id=t.workspace_id AND w.deleted_at IS NULL
+        LEFT JOIN ticket_custom_values v ON v.ticket_id=t.id AND v.field_id=? WHERE t.workspace_id=? AND t.deleted_at IS NULL AND can_view_ticket(t.id,?)=1`,
+        [id, space, user],
+    );
+    res.json({
+        data: rows
+            .filter((r) =>
+                op === "empty"
+                    ? r.field_value === null
+                    : op === "set"
+                      ? r.field_value !== null
+                      : op === "contains"
+                        ? typeof r.field_value === "string" &&
+                          r.field_value
+                              .toLocaleLowerCase()
+                              .includes(String(value).toLocaleLowerCase())
+                        : r.field_value === value,
+            )
+            .map((r) => r.id),
+    });
+});
