@@ -1,3 +1,4 @@
+import { GithubTicketPanel } from "../integrations/GithubTicketPanel";
 import { TicketTimerPanel } from "../personal/TimerControls";
 import { FollowButton } from "../personal/FollowButton";
 import { TicketHistoryPanel } from "./TicketHistoryPanel";
@@ -445,6 +446,7 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
                     ticketId={current.id}
                     canEdit={current.canEdit}
                 />
+                <GithubTicketPanel key={"github-" + current.id} ticket={current} />
                 <TicketTimerPanel key={"timer-" + current.id} ticket={current} />
                 <TicketExecutionPanel key={current.id} ticket={current} />
                 <TicketHistoryPanel key={"history-" + current.id} ticketId={current.id} />

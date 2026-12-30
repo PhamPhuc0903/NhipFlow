@@ -47,7 +47,7 @@ async function access(
     // role change from authorizing an otherwise invalid configuration change.
     const [rows] = await db.execute<RowDataPacket[]>(
         `SELECT m.role FROM workspace_members m JOIN workspaces w ON w.id=m.workspace_id AND w.deleted_at IS NULL
-         JOIN users u ON u.id=m.user_id AND u.is_active=1 AND u.deleted_at IS NULL
+                                                JOIN users u ON u.id=m.user_id AND u.is_active=1 AND u.deleted_at IS NULL
          WHERE m.workspace_id=? AND m.user_id=? AND m.deleted_at IS NULL FOR SHARE`,
         [space, user],
     );
@@ -96,8 +96,8 @@ workflowRoutes.get("/:space", async (req, res) => {
     const role = await workspaceRole(pool, space, user);
     const [recurring] = await pool.execute<RowDataPacket[]>(
         `SELECT r.*,DATE_FORMAT(r.next_date,'%Y-%m-%d') AS next_day,
-         DATE_FORMAT(r.last_run_date,'%Y-%m-%d') AS last_day,
-         IF(can_view_ticket(r.last_ticket_id,?)=1,r.last_ticket_id,NULL) AS visible_ticket
+                DATE_FORMAT(r.last_run_date,'%Y-%m-%d') AS last_day,
+                IF(can_view_ticket(r.last_ticket_id,?)=1,r.last_ticket_id,NULL) AS visible_ticket
          FROM workflow_recurring r WHERE r.workspace_id=? AND r.user_id=? ORDER BY r.name,r.id`,
         [user, space, user],
     );
@@ -129,6 +129,7 @@ workflowRoutes.get("/:space", async (req, res) => {
             name: r.name,
             trigger: r.trigger_type,
             targetStatus: r.target_status,
+            conditionPriority: r.condition_priority,
             action: r.rule_action,
             enabled: Boolean(r.enabled),
             runCount: Number(r.run_count),
@@ -215,15 +216,21 @@ async function save(
             );
     } else {
         const v = ruleInput(b);
-        const values = [v.name, v.trigger, v.targetStatus, JSON.stringify(v.action)];
+        const values = [
+            v.name,
+            v.trigger,
+            v.targetStatus,
+            v.conditionPriority ?? null,
+            JSON.stringify(v.action),
+        ];
         if (row)
             await db.execute(
-                "UPDATE workflow_rules SET name=?,trigger_type=?,target_status=?,rule_action=? WHERE id=?",
+                "UPDATE workflow_rules SET name=?,trigger_type=?,target_status=?,condition_priority=?,rule_action=? WHERE id=?",
                 [...values, id],
             );
         else
             await db.execute(
-                "INSERT INTO workflow_rules(id,workspace_id,name,trigger_type,target_status,rule_action) VALUES (?,?,?,?,?,?)",
+                "INSERT INTO workflow_rules(id,workspace_id,name,trigger_type,target_status,condition_priority,rule_action) VALUES (?,?,?,?,?,?,?)",
                 [id, space, ...values],
             );
     }

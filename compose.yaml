@@ -61,7 +61,7 @@ services:
             [
                 "sh",
                 "-c",
-                "node scripts/SetupNotifications.mjs && node scripts/SetupTicketDates.mjs && node scripts/SetupAgile.mjs && node scripts/SetupViews.mjs && node scripts/SetupWorkflows.mjs && node scripts/SetupProjectTools.mjs && node scripts/SetupCollaboration.mjs && node scripts/SetupExperience.mjs && node scripts/SetupProduction.mjs && node scripts/SetupPersonal.mjs",
+                "node scripts/SetupNotifications.mjs && node scripts/SetupTicketDates.mjs && node scripts/SetupAgile.mjs && node scripts/SetupViews.mjs && node scripts/SetupWorkflows.mjs && node scripts/SetupProjectTools.mjs && node scripts/SetupCollaboration.mjs && node scripts/SetupExperience.mjs && node scripts/SetupProduction.mjs && node scripts/SetupPersonal.mjs && node scripts/SetupIntegrations.mjs",
             ]
         depends_on:
             db:
@@ -86,6 +86,7 @@ services:
             <<: *database-env
             NODE_ENV: production
             PORT: "3000"
+            TM_INTEGRATIONS_KEY: ${TM_INTEGRATIONS_KEY:-}
             APP_PUBLIC_URL: ${APP_PUBLIC_URL:-http://localhost:${APP_PORT:-5173}}
             GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
             GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
@@ -151,6 +152,7 @@ services:
             TM_LOCAL_COMPOSE: "1"
             TM_AUTH_TEST_API: http://backend:3000
             TM_AUTH_TEST_MAIL: http://mail:8025
+            TM_INTEGRATIONS_KEY: ${TM_INTEGRATIONS_KEY:-}
             APP_PUBLIC_URL: ${APP_PUBLIC_URL:-http://localhost:${APP_PORT:-5173}}
             TM_DEMO_PORT: "5174"
             TM_DEMO_PUBLIC_PORT: "${DEMO_HOST_PORT:-5174}"

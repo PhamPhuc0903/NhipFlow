@@ -216,6 +216,13 @@ export function WorkflowEditor({
                                 options={opts(STATUSES)}
                             />
                         </Form.Item>
+                        <Form.Item name="conditionPriority" label="Only if priority is (optional)">
+                            <Select
+                                allowClear
+                                placeholder="Any priority"
+                                options={opts(PRIORITIES)}
+                            />
+                        </Form.Item>
                         <Form.Item
                             name={["action", "kind"]}
                             label="Then"
