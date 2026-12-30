@@ -8,7 +8,7 @@ export function AuthLayout() {
         <div className="auth-shell">
             <div className="auth-brand">
                 <img src="/favicon.png" alt="" />
-                <Typography.Title level={4}>Ticket Management</Typography.Title>
+                <Typography.Title level={4}>NhipFlow</Typography.Title>
             </div>
             <Card className="auth-card" variant="borderless">
                 <Outlet />

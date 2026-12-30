@@ -23,7 +23,7 @@ export function AuthFormLayout({ title, subtitle, children }: AuthFormLayoutProp
                     <span className="workspace-image">
                         <CheckSquareFilled />
                     </span>{" "}
-                    Ticket Management
+                    NhipFlow
                 </div>
                 <header className="login-heading">
                     <Typography.Title id={headingId} level={1}>

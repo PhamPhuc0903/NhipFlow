@@ -62,7 +62,7 @@ app.use(
 app.use(express.json());
 
 app.get("/api/health", (_req, res) => {
-    res.json({ status: "ok", message: "Ticket Management API is running" });
+    res.json({ status: "ok", message: "NhipFlow API is running" });
 });
 
 // Liveness stays independent of MySQL. Readiness gates Docker startup.

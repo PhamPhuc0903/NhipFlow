@@ -1,4 +1,4 @@
-# Docker cho Ticket Management
+# Docker cho NhipFlow
 
 ## Kiến trúc
 

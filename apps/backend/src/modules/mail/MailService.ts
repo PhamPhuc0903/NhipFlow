@@ -45,7 +45,7 @@ export async function sendMail({ to, subject, text, idempotencyKey }: Message) {
     });
     try {
         await transport.sendMail({
-            from: process.env.SMTP_FROM || "Ticket Management <no-reply@ticket-management.local>",
+            from: process.env.SMTP_FROM || "NhipFlow <no-reply@ticket-management.local>",
             to,
             subject,
             text,

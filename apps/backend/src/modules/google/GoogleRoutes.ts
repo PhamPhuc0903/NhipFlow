@@ -218,7 +218,7 @@ googleRoutes.get("/callback", async (req, res) => {
     const flow = flows.get(state);
     if (!flow || flow.expires <= Date.now() || cookie(req, cookieName) !== flow.nonce) {
         res.status(400).send(
-            "Invalid or expired Google request. Return to Ticket Management and try again.",
+            "Invalid or expired Google request. Return to NhipFlow and try again.",
         );
         return;
     }

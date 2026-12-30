@@ -26,7 +26,7 @@ export const SideBar = ({ collapsed, onToggle }: SideBarProps) => {
                             <CheckSquareFilled />
                         </div>
                         <div className="workspace-info">
-                            <p className="workspace-name">Ticket Management</p>
+                            <p className="workspace-name">NhipFlow</p>
                             <p className="workspace-member" title={account?.fullName}>
                                 {account?.fullName ?? "Workspace"}
                             </p>

@@ -1,4 +1,4 @@
-# Deploy Ticket Management lên Railway
+# Deploy NhipFlow lên Railway
 
 Mục tiêu: chạy ứng dụng chính thức trên HTTPS. Dữ liệu cloud mới hoàn toàn, không
 sử dụng database, seed hoặc thông tin đăng nhập local.
@@ -120,7 +120,7 @@ Cấu hình Variables của app:
 
 ```dotenv
 RESEND_API_KEY=<api-key-rieng>
-MAIL_FROM=Ticket Management <notifications@ten-mien-da-xac-minh>
+MAIL_FROM=NhipFlow <notifications@ten-mien-da-xac-minh>
 EMAIL_WORKER_ENABLED=true
 ```
 

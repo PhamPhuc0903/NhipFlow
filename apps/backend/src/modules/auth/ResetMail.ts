@@ -10,7 +10,7 @@ export async function sendResetMail(email: string, token: string) {
     url.hash = "token=" + token;
     await sendAccountMail(
         email,
-        "Reset your Ticket Management password",
+        "Reset your NhipFlow password",
         "Use this link to choose a new password. The link expires in 30 minutes and can be used only once.\n\n" +
             url.href +
             "\n\nIf you did not request a reset, ignore this message.",
@@ -21,7 +21,7 @@ export async function sendPasswordChangedMail(email: string) {
     if (!mailConfigured()) return;
     await sendAccountMail(
         email,
-        "Your Ticket Management password changed",
+        "Your NhipFlow password changed",
         "Your password has been changed. If you did not make this change, reset your password and contact your workspace administrator.",
     );
 }
