@@ -20,7 +20,7 @@
 }
 .header__search .ant-input-affix-wrapper,
 .header__search.ant-input-affix-wrapper {
-    background: #f7f9fc;
+    background: var(--tm-bg-f7f9fc);
 }
 .header__avatar {
     margin-left: auto;
@@ -30,7 +30,7 @@
     flex-shrink: 0;
 }
 .header__avatar > .ant-btn {
-    color: #58677d;
+    color: var(--tm-fg-58677d);
     font-size: 18px;
 }
 .header__avatar-button {
@@ -49,8 +49,8 @@
     background: var(--tm-canvas);
 }
 .header__avatar-button .account-avatar {
-    background: #e5ecfc;
-    color: #3152a8;
+    background: var(--tm-bg-e5ecfc);
+    color: var(--tm-fg-3152a8);
     font-weight: 650;
     flex-shrink: 0;
 }
@@ -90,5 +90,81 @@
     }
     .header__avatar {
         margin-left: 0;
+    }
+}
+.header__command {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+    padding: 7px 10px;
+    color: var(--tm-muted);
+    border: 1px solid var(--tm-border-dbe1eb);
+    border-radius: 7px;
+    background: var(--tm-bg-f7f9fc);
+    cursor: pointer;
+    font: inherit;
+    font-size: 12px;
+    text-align: left;
+}
+.header__command:hover {
+    border-color: #91a6d7;
+    color: var(--tm-brand);
+}
+.header__command > .anticon {
+    flex: 0 0 auto;
+}
+.header__command > span:not(.anticon) {
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.header__command kbd {
+    flex-shrink: 0;
+    padding: 1px 4px;
+    font-size: 10px;
+}
+@media (max-width: 650px) {
+    .header__command kbd {
+        display: none;
+    }
+}
+
+.header__avatar > .header-create-button.ant-btn {
+    color: #fff;
+}
+.header-shortcuts {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 14px 12px;
+    margin: 14px 0 20px;
+}
+.header-shortcuts dd {
+    margin: 0;
+    text-align: right;
+    color: var(--tm-muted);
+}
+.header-shortcuts kbd {
+    font: inherit;
+    padding: 2px 6px;
+    border: 1px solid var(--border-color);
+    background: var(--tm-canvas);
+    border-radius: 4px;
+}
+@media (max-width: 480px) {
+    .header {
+        gap: 5px;
+        padding-inline: 8px;
+    }
+    .header__avatar {
+        gap: 2px;
+    }
+    .header__avatar > .ant-btn {
+        padding-inline: 6px;
+    }
+    .header__avatar-button {
+        padding: 2px;
     }
 }

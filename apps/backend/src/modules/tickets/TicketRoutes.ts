@@ -1,5 +1,6 @@
 import { Router } from "express";
-import { uuid } from "../../http";
+import { PRIORITIES, STATUSES, type BulkTicketResult } from "@ticket-management/shared";
+import { HttpError, uuid } from "../../http";
 import { listTickets, getTicket, createTicket, deleteTicket, updateTicket } from "./TicketService";
 
 import { getThread, addComment } from "./TicketThreadService";
@@ -23,6 +24,36 @@ ticketRoutes.get("/:id", async (req, res) => {
 ticketRoutes.post("/", async (req, res) => {
     const ticket = await createTicket(res.locals.userId, req.body);
     res.status(201).json(ticket);
+});
+
+// Each ticket uses the existing transactional update, permission checks and activity log.
+ticketRoutes.post("/bulk", async (req, res) => {
+    const body = req.body;
+    if (!body || !Array.isArray(body.ids) || !body.ids.length || body.ids.length > 100)
+        throw new HttpError(400, "Select between 1 and 100 tickets");
+    const ids = [...new Set<string>(body.ids.map((id: unknown) => uuid(id, "ticket ID")))];
+    const patch = body.patch;
+    if (
+        !patch ||
+        typeof patch !== "object" ||
+        Array.isArray(patch) ||
+        Object.keys(patch).length !== 1 ||
+        !(STATUSES.includes(patch.status) || PRIORITIES.includes(patch.priority))
+    )
+        throw new HttpError(400, "Choose one valid status or priority");
+    const result: BulkTicketResult = { succeeded: [], failed: [] };
+    for (const id of ids) {
+        try {
+            result.succeeded.push(await updateTicket(res.locals.userId, id, patch));
+        } catch (err) {
+            if (!(err instanceof HttpError)) console.error("Bulk update failed", id);
+            result.failed.push({
+                id,
+                message: err instanceof HttpError ? err.message : "Unable to update ticket",
+            });
+        }
+    }
+    res.json({ data: result });
 });
 
 ticketRoutes.patch("/:id", async (req, res) => {

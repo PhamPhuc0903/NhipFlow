@@ -5,6 +5,7 @@ import pool from "../../../../../lib/database.js";
 import { HttpError } from "../../http";
 import { apiPriority, apiStatus, priorities, statuses } from "./TicketLabels";
 import { parseCreate, parseUpdate } from "./TicketValidation";
+import { applyWorkflowRules } from "../workflows/WorkflowRules";
 
 const selectTickets = `
     SELECT t.id, t.workspace_id, t.created_by, t.title, t.description, t.status, t.priority,
@@ -18,6 +19,7 @@ const selectTickets = `
                    WHERE d.ticket_id=t.id AND b.status<>'completed' AND can_view_ticket(b.id,?)=1) AS blocked, DATE_FORMAT(t.start_date, '%Y-%m-%d') AS start_date,
            DATE_FORMAT(t.created_at, '%Y-%m-%d %H:%i:%s.%f') AS created_at,
            (m.role IN ('owner','admin','member') AND t.created_by=m.user_id) AS can_delete,
+           (m.user_id IS NOT NULL AND COALESCE((SELECT f.following FROM ticket_follow_preferences f WHERE f.ticket_id=t.id AND f.user_id=m.user_id),1)=1) AS following,
            (m.role IN ('owner','admin','member') AND (
                t.created_by = m.user_id OR EXISTS (
                    SELECT 1 FROM ticket_shares s WHERE s.ticket_id = t.id
@@ -80,14 +82,18 @@ function toTicket(row: RowDataPacket): Ticket {
         checklistDone: Number(row.checklist_done ?? 0),
         loggedMinutes: Number(row.logged_minutes ?? 0),
         blocked: Boolean(row.blocked),
+        following: Boolean(row.following),
         endDate: row.deadline?.slice(0, 10) ?? null,
     };
 }
 
-export async function listTickets(userId: string, workspaceId?: string) {
+export async function listTickets(userId: string, workspaceId?: string, limit?: number) {
     const filter = workspaceId ? " AND t.workspace_id = ?" : "";
     const [rows] = await pool.execute<RowDataPacket[]>(
-        selectTickets + filter + " ORDER BY t.created_at DESC, t.id",
+        selectTickets +
+            filter +
+            " ORDER BY t.created_at DESC, t.id" +
+            (limit === undefined ? "" : " LIMIT " + Math.max(1, Math.floor(limit))),
         workspaceId ? [userId, userId, userId, workspaceId] : [userId, userId, userId],
     );
     return rows.map(toTicket);
@@ -108,9 +114,13 @@ export async function getTicket(
     return toTicket(rows[0]);
 }
 
-export async function inTransaction<T>(action: (db: PoolConnection) => Promise<T>): Promise<T> {
+export async function inTransaction<T>(
+    action: (db: PoolConnection) => Promise<T>,
+    readCommitted = false,
+): Promise<T> {
     const db = await pool.getConnection();
     try {
+        if (readCommitted) await db.query("SET TRANSACTION ISOLATION LEVEL READ COMMITTED");
         await db.beginTransaction();
         const result = await action(db);
         await db.commit();
@@ -145,56 +155,60 @@ async function replaceTags(db: PoolConnection, id: string, space: string, names:
 }
 
 export async function createTicket(userId: string, body: unknown) {
+    return inTransaction((db) => createTicketInTransaction(db, userId, body));
+}
+
+// Recurring occurrences use the same permission checks, notifications and activity
+// in the transaction that advances the schedule.
+export async function createTicketInTransaction(db: PoolConnection, userId: string, body: unknown) {
     const ticket = parseCreate(body);
     const { workspaceId, assignees } = ticket;
-    return inTransaction(async (db) => {
-        const [members] = await db.query<RowDataPacket[]>(
-            `SELECT m.user_id, m.role FROM workspace_members m
-                                               JOIN workspaces w ON w.id = m.workspace_id AND w.deleted_at IS NULL
-                                               JOIN users u ON u.id = m.user_id AND u.is_active = 1 AND u.deleted_at IS NULL
-             WHERE m.workspace_id = ? AND m.deleted_at IS NULL AND m.user_id IN (?) FOR SHARE`,
-            [workspaceId, [userId, ...assignees]],
-        );
-        const roles = new Map(members.map((m) => [m.user_id.toLowerCase(), m.role]));
-        if (!roles.has(userId.toLowerCase()) || roles.get(userId.toLowerCase()) === "viewer") {
-            throw new HttpError(403, "Workspace write permission required");
-        }
-        if (assignees.some((id) => !roles.has(id))) {
-            throw new HttpError(400, "Assignees must be active workspace members");
-        }
-        const id = randomUUID();
-        await db.execute(
-            `INSERT INTO tickets
-             (id, workspace_id, title, description, status, priority, estimate_minutes, start_date, deadline,
-              created_by, updated_by)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-            [
-                id,
-                workspaceId,
-                ticket.title,
-                ticket.description,
-                statuses[ticket.status],
-                priorities[ticket.priority],
-                ticket.minutes,
-                ticket.startDate,
-                ticket.deadline,
-                userId,
-                userId,
-            ],
-        );
-        await db.execute(
-            "INSERT INTO ticket_activity (ticket_id, actor_id, action, changes) VALUES (?, ?, 'created', JSON_OBJECT())",
-            [id, userId],
-        );
-        if (assignees.length) {
-            await db.query(
-                "INSERT INTO ticket_assignees (ticket_id, user_id, assigned_by) VALUES ?",
-                [assignees.map((user) => [id, user, userId])],
-            );
-        }
-        if (ticket.tags.length) await replaceTags(db, id, workspaceId, ticket.tags);
-        return getTicket(userId, id, db);
-    });
+    const [members] = await db.query<RowDataPacket[]>(
+        `SELECT m.user_id, m.role FROM workspace_members m
+                                           JOIN workspaces w ON w.id = m.workspace_id AND w.deleted_at IS NULL
+                                           JOIN users u ON u.id = m.user_id AND u.is_active = 1 AND u.deleted_at IS NULL
+         WHERE m.workspace_id = ? AND m.deleted_at IS NULL AND m.user_id IN (?) FOR SHARE`,
+        [workspaceId, [userId, ...assignees]],
+    );
+    const roles = new Map(members.map((m) => [m.user_id.toLowerCase(), m.role]));
+    if (!roles.has(userId.toLowerCase()) || roles.get(userId.toLowerCase()) === "viewer") {
+        throw new HttpError(403, "Workspace write permission required");
+    }
+    if (assignees.some((id) => !roles.has(id))) {
+        throw new HttpError(400, "Assignees must be active workspace members");
+    }
+    const id = randomUUID();
+    await db.execute(
+        `INSERT INTO tickets
+         (id, workspace_id, title, description, status, priority, estimate_minutes, start_date, deadline,
+          created_by, updated_by)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+            id,
+            workspaceId,
+            ticket.title,
+            ticket.description,
+            statuses[ticket.status],
+            priorities[ticket.priority],
+            ticket.minutes,
+            ticket.startDate,
+            ticket.deadline,
+            userId,
+            userId,
+        ],
+    );
+    await db.execute(
+        "INSERT INTO ticket_activity (ticket_id, actor_id, action, changes) VALUES (?, ?, 'created', JSON_OBJECT())",
+        [id, userId],
+    );
+    if (assignees.length) {
+        await db.query("INSERT INTO ticket_assignees (ticket_id, user_id, assigned_by) VALUES ?", [
+            assignees.map((user) => [id, user, userId]),
+        ]);
+    }
+    if (ticket.tags.length) await replaceTags(db, id, workspaceId, ticket.tags);
+    await applyWorkflowRules(db, id, workspaceId, userId, "created", ticket.status);
+    return getTicket(userId, id, db);
 }
 
 export async function deleteTicket(userId: string, id: string) {
@@ -213,115 +227,145 @@ export async function deleteTicket(userId: string, id: string) {
 }
 
 export async function updateTicket(userId: string, id: string, body: unknown) {
-    const patch = parseUpdate(body);
-    return inTransaction(async (db) => {
-        // Serialize concurrent moves and assignment changes on the same ticket.
-        await db.execute("SELECT id FROM tickets WHERE id = ? AND deleted_at IS NULL FOR UPDATE", [
-            id,
-        ]);
-        const ticket = await getTicket(userId, id, db);
-        const fields = Object.keys(patch);
-        if (!ticket.canEdit && !(ticket.canMove && fields.every((field) => field === "status")))
-            throw new HttpError(403, "Ticket write permission required");
+    return inTransaction((db) => updateTicketInTransaction(db, userId, id, body));
+}
 
-        const updated = parseCreate({
-            ...ticket,
-            ...patch,
-        });
-        if (patch.assignees !== undefined) {
-            if (updated.assignees.length) {
-                const [members] = await db.query<RowDataPacket[]>(
-                    `SELECT m.user_id FROM workspace_members m
-                                               JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL AND u.is_active = 1
-                     WHERE m.workspace_id = ? AND m.deleted_at IS NULL AND m.user_id IN (?) FOR SHARE`,
-                    [ticket.workspaceId, updated.assignees],
-                );
-                if (members.length !== updated.assignees.length)
-                    throw new HttpError(400, "Assignees must be active workspace members");
-            }
-            const removed = ticket.assignees.filter((user) => !updated.assignees.includes(user));
-            const added = updated.assignees.filter((user) => !ticket.assignees.includes(user));
-            for (const user of removed) {
+export async function updateTicketInTransaction(
+    db: PoolConnection,
+    userId: string,
+    id: string,
+    body: unknown,
+) {
+    const patch = parseUpdate(body);
+    // Serialize concurrent moves and assignment changes on the same ticket.
+    await db.execute("SELECT id FROM tickets WHERE id = ? AND deleted_at IS NULL FOR UPDATE", [id]);
+    const ticket = await getTicket(userId, id, db);
+    const fields = Object.keys(patch);
+    if (!ticket.canEdit && !(ticket.canMove && fields.every((field) => field === "status")))
+        throw new HttpError(403, "Ticket write permission required");
+
+    const updated = parseCreate({
+        ...ticket,
+        ...patch,
+    });
+    if (patch.assignees !== undefined) {
+        if (updated.assignees.length) {
+            const [members] = await db.query<RowDataPacket[]>(
+                `SELECT m.user_id FROM workspace_members m
+                    JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL AND u.is_active = 1
+                    WHERE m.workspace_id = ? AND m.deleted_at IS NULL AND m.user_id IN (?) FOR SHARE`,
+                [ticket.workspaceId, updated.assignees],
+            );
+            if (members.length !== updated.assignees.length)
+                throw new HttpError(400, "Assignees must be active workspace members");
+        }
+        const removed = ticket.assignees.filter((user) => !updated.assignees.includes(user));
+        const added = updated.assignees.filter((user) => !ticket.assignees.includes(user));
+        for (const user of removed) {
+            await db.execute(
+                "UPDATE ticket_assignees SET deleted_at = CURRENT_TIMESTAMP(3) WHERE ticket_id = ? AND user_id = ? AND deleted_at IS NULL",
+                [id, user],
+            );
+            await db.execute(
+                "INSERT INTO ticket_activity (ticket_id, actor_id, action, changes) VALUES (?, ?, 'unassigned', JSON_OBJECT('assignee', ?))",
+                [id, userId, user],
+            );
+        }
+        for (const user of added) {
+            const [result] = await db.execute<ResultSetHeader>(
+                "UPDATE ticket_assignees SET deleted_at = NULL, assigned_by = ?, assigned_at = CURRENT_TIMESTAMP(3) WHERE ticket_id = ? AND user_id = ? AND deleted_at IS NOT NULL",
+                [userId, id, user],
+            );
+            if (!result.affectedRows) {
+                // The existing INSERT trigger writes activity and notification.
                 await db.execute(
-                    "UPDATE ticket_assignees SET deleted_at = CURRENT_TIMESTAMP(3) WHERE ticket_id = ? AND user_id = ? AND deleted_at IS NULL",
-                    [id, user],
+                    "INSERT INTO ticket_assignees (ticket_id, user_id, assigned_by) VALUES (?, ?, ?)",
+                    [id, user, userId],
                 );
+            } else {
+                // A restored assignment does not invoke the INSERT trigger.
                 await db.execute(
-                    "INSERT INTO ticket_activity (ticket_id, actor_id, action, changes) VALUES (?, ?, 'unassigned', JSON_OBJECT('assignee', ?))",
+                    "INSERT INTO ticket_activity (ticket_id, actor_id, action, changes) VALUES (?, ?, 'assigned', JSON_OBJECT('assignee', ?))",
                     [id, userId, user],
                 );
-            }
-            for (const user of added) {
-                const [result] = await db.execute<ResultSetHeader>(
-                    "UPDATE ticket_assignees SET deleted_at = NULL, assigned_by = ?, assigned_at = CURRENT_TIMESTAMP(3) WHERE ticket_id = ? AND user_id = ? AND deleted_at IS NOT NULL",
-                    [userId, id, user],
-                );
-                if (!result.affectedRows) {
-                    // The existing INSERT trigger writes activity and notification.
+                if (user !== userId)
                     await db.execute(
-                        "INSERT INTO ticket_assignees (ticket_id, user_id, assigned_by) VALUES (?, ?, ?)",
-                        [id, user, userId],
+                        "INSERT INTO notifications (user_id, type, ticket_id, title, body) VALUES (?, 'ticket_assigned', ?, LEFT(CONCAT('You were assigned: ', ?), 500), 'A ticket was assigned to you.')",
+                        [user, id, updated.title],
                     );
-                } else {
-                    // A restored assignment does not invoke the INSERT trigger.
-                    await db.execute(
-                        "INSERT INTO ticket_activity (ticket_id, actor_id, action, changes) VALUES (?, ?, 'assigned', JSON_OBJECT('assignee', ?))",
-                        [id, userId, user],
-                    );
-                    if (user !== userId)
-                        await db.execute(
-                            "INSERT INTO notifications (user_id, type, ticket_id, title, body) VALUES (?, 'ticket_assigned', ?, LEFT(CONCAT('You were assigned: ', ?), 500), 'A ticket was assigned to you.')",
-                            [user, id, updated.title],
-                        );
-                }
             }
         }
-        if ("tags" in patch) {
-            await replaceTags(db, id, ticket.workspaceId, updated.tags);
+    }
+    if ("tags" in patch) {
+        await replaceTags(db, id, ticket.workspaceId, updated.tags);
+        await db.execute(
+            "INSERT INTO ticket_activity (ticket_id,actor_id,action,changes) VALUES (?,?,'updated',JSON_OBJECT('tags',JSON_ARRAY()))",
+            [id, userId],
+        );
+    }
+    // Only update supplied fields. Existing triggers record activity & notify watchers.
+    const columns = {
+        title: ["title", updated.title],
+        description: ["description", updated.description],
+        status: ["status", statuses[updated.status]],
+        priority: ["priority", priorities[updated.priority]],
+        estimate: ["estimate_minutes", updated.minutes],
+        startDate: ["start_date", updated.startDate],
+        endDate: ["deadline", updated.deadline],
+    } as const;
+    const changes = (Object.keys(columns) as (keyof typeof columns)[])
+        .filter((key) => key in patch)
+        .map((key) => columns[key]);
+    if (changes.length) {
+        await db.execute(
+            `UPDATE tickets SET ${changes.map(([column]) => column + " = ?").join(", ")}, updated_by = ? WHERE id = ?`,
+            [...changes.map(([, value]) => value), userId, id],
+        );
+    }
+    if ("startDate" in patch && ticket.startDate !== updated.startDate) {
+        await db.execute(
+            "INSERT INTO ticket_activity (ticket_id, actor_id, action, changes) VALUES (?, ?, 'updated', JSON_OBJECT('start_date', JSON_OBJECT('from', ?, 'to', ?)))",
+            [id, userId, ticket.startDate ?? null, updated.startDate],
+        );
+        // The old trigger already notifies deadline edits. Notify start-only changes here.
+        if (
+            Object.keys(patch).every(
+                (key) =>
+                    key === "startDate" ||
+                    (key === "endDate" &&
+                        ticket.endDate === (updated.deadline?.slice(0, 10) ?? null)),
+            )
+        ) {
             await db.execute(
-                "INSERT INTO ticket_activity (ticket_id,actor_id,action,changes) VALUES (?,?,'updated',JSON_OBJECT('tags',JSON_ARRAY()))",
-                [id, userId],
+                "CALL notify_ticket_watchers(?, ?, ?, 'ticket_updated', LEFT(CONCAT('Ticket updated: ', ?), 500), 'Changed: start date')",
+                [id, ticket.createdBy, userId, updated.title],
             );
         }
-        // Only update supplied fields. Existing triggers record activity & notify watchers.
-        const columns = {
-            title: ["title", updated.title],
-            description: ["description", updated.description],
-            status: ["status", statuses[updated.status]],
-            priority: ["priority", priorities[updated.priority]],
-            estimate: ["estimate_minutes", updated.minutes],
-            startDate: ["start_date", updated.startDate],
-            endDate: ["deadline", updated.deadline],
-        } as const;
-        const changes = (Object.keys(columns) as (keyof typeof columns)[])
-            .filter((key) => key in patch)
-            .map((key) => columns[key]);
-        if (changes.length) {
-            await db.execute(
-                `UPDATE tickets SET ${changes.map(([column]) => column + " = ?").join(", ")}, updated_by = ? WHERE id = ?`,
-                [...changes.map(([, value]) => value), userId, id],
-            );
-        }
-        if ("startDate" in patch && ticket.startDate !== updated.startDate) {
-            await db.execute(
-                "INSERT INTO ticket_activity (ticket_id, actor_id, action, changes) VALUES (?, ?, 'updated', JSON_OBJECT('start_date', JSON_OBJECT('from', ?, 'to', ?)))",
-                [id, userId, ticket.startDate ?? null, updated.startDate],
-            );
-            // The old trigger already notifies deadline edits. Notify start-only changes here.
-            if (
-                Object.keys(patch).every(
-                    (key) =>
-                        key === "startDate" ||
-                        (key === "endDate" &&
-                            ticket.endDate === (updated.deadline?.slice(0, 10) ?? null)),
-                )
-            ) {
-                await db.execute(
-                    "CALL notify_ticket_watchers(?, ?, ?, 'ticket_updated', LEFT(CONCAT('Ticket updated: ', ?), 500), 'Changed: start date')",
-                    [id, ticket.createdBy, userId, updated.title],
-                );
-            }
-        }
-        return getTicket(userId, id, db);
-    });
+    }
+    if (ticket.canEdit && "status" in patch && ticket.status !== updated.status) {
+        await applyWorkflowRules(
+            db,
+            id,
+            ticket.workspaceId,
+            userId,
+            "status_changed",
+            updated.status,
+        );
+    }
+    return getTicket(userId, id, db);
+}
+
+export async function listTicketsPage(
+    db: PoolConnection,
+    userId: string,
+    workspaceId: string,
+    after: string | null,
+) {
+    const [rows] = await db.execute<RowDataPacket[]>(
+        selectTickets +
+            " AND m.user_id IS NOT NULL AND t.workspace_id=? AND (? IS NULL OR t.id>?) ORDER BY t.id LIMIT 101",
+        [userId, userId, userId, workspaceId, after, after],
+    );
+    const items = rows.slice(0, 100).map(toTicket);
+    return { items, nextCursor: rows.length > 100 ? items[99].id : null };
 }

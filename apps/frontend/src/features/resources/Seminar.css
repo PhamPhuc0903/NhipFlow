@@ -9,7 +9,7 @@
     font-size: 22px;
     margin: 0;
     font-weight: 600;
-    color: #1e293b;
+    color: var(--tm-fg-1e293b);
 }
 .tm-space-navigation,
 .tm-page-toolbar {
@@ -28,7 +28,7 @@
     align-items: center;
     gap: 10px;
     padding: 10px 0;
-    border-bottom: 1px solid #e5e7eb;
+    border-bottom: 1px solid var(--tm-border-e5e7eb);
     flex-wrap: wrap;
 }
 .tm-member-row:last-child {
@@ -67,8 +67,8 @@
 .tm-note-document {
     width: min(100%, 900px);
     margin: 0 auto;
-    background: white;
-    border: 1px solid #e5e7eb;
+    background: var(--tm-bg-white);
+    border: 1px solid var(--tm-border-e5e7eb);
     border-radius: 10px;
     padding: 24px;
     min-height: 480px;
@@ -85,7 +85,7 @@
     gap: 6px;
     margin: 16px 0;
     padding: 10px;
-    background: #f7f8fa;
+    background: var(--tm-bg-f7f8fa);
     border-radius: 8px;
 }
 .tm-editor-tools label {
@@ -110,7 +110,7 @@
     padding: 3px;
 }
 .tm-note-block.selected {
-    border-color: #bfd4ef;
+    border-color: var(--tm-border-bfd4ef);
 }
 .tm-note-block textarea {
     min-width: 0;
@@ -143,14 +143,14 @@
 }
 .tm-personal-event {
     border: 0;
-    border-left: 2px solid #a78bfa;
-    background: #f0e9fc;
-    color: #5b21b6;
+    border-left: 2px solid var(--tm-border-a78bfa);
+    background: var(--tm-bg-f0e9fc);
+    color: var(--tm-fg-5b21b6);
     text-align: left;
     cursor: pointer;
 }
 .tm-event-list-button {
-    background: #faf7ff;
+    background: var(--tm-bg-faf7ff);
     cursor: pointer;
     text-align: left;
     width: 100%;
@@ -169,7 +169,7 @@
     flex-wrap: wrap;
 }
 .tm-agenda-ticket span {
-    color: #64748b;
+    color: var(--tm-fg-64748b);
 }
 
 .tm-feature-page {
@@ -198,7 +198,7 @@
     padding: 18px;
 }
 .tm-note-card:hover {
-    border-color: #b0c1ed;
+    border-color: var(--tm-border-b0c1ed);
 }
 .tm-note-document {
     border: 1px solid var(--border-color);
@@ -206,7 +206,7 @@
     padding: 28px;
 }
 .tm-editor-tools {
-    background: #f4f6fa;
+    background: var(--tm-bg-f4f6fa);
     border: 1px solid var(--border-color);
 }
 .tm-recents .tm-member-row {

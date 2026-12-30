@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Input } from "antd";
+import { Input, Modal } from "antd";
 
 type Props = {
     value: string;
@@ -23,18 +23,45 @@ export function InlineTicketField({
     onCommit,
 }: Props) {
     const [draft, setDraft] = useState(value);
+    const [source, setSource] = useState(value);
+    const [focused, setFocused] = useState(false);
+    const [modal, holder] = Modal.useModal();
     const [saving, setSaving] = useState(false);
     const cancelled = useRef(false);
+    if (!focused && !saving && source !== value) {
+        setSource(value);
+        setDraft(value);
+    }
+
     async function commit() {
         if (cancelled.current) {
             cancelled.current = false;
             setDraft(value);
             return;
         }
-        if (draft === value) return;
+        if (draft === source) {
+            setDraft(value);
+            setSource(value);
+            return;
+        }
         setSaving(true);
         try {
+            if (source !== value) {
+                const overwrite = await modal.confirm({
+                    title: "This field changed while you were editing",
+                    content:
+                        "Keep your draft and overwrite the current value? Cancel to use the latest saved value.",
+                    okText: "Save my draft",
+                    cancelText: "Use latest",
+                });
+                if (!overwrite) {
+                    setDraft(value);
+                    setSource(value);
+                    return;
+                }
+            }
             if (!(await onCommit(draft))) setDraft(value);
+            else setSource(draft);
         } finally {
             setSaving(false);
         }
@@ -48,7 +75,11 @@ export function InlineTicketField({
         className: "detail-inline " + (className ?? ""),
         onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
             setDraft(event.target.value),
-        onBlur: () => void commit(),
+        onFocus: () => setFocused(true),
+        onBlur: () => {
+            setFocused(false);
+            void commit();
+        },
         onKeyDown: (event: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
             if (event.key === "Escape") {
                 event.preventDefault();
@@ -60,5 +91,10 @@ export function InlineTicketField({
             }
         },
     };
-    return multiline ? <Input.TextArea {...inputProps} rows={12} /> : <Input {...inputProps} />;
+    return (
+        <>
+            {holder}
+            {multiline ? <Input.TextArea {...inputProps} rows={12} /> : <Input {...inputProps} />}
+        </>
+    );
 }

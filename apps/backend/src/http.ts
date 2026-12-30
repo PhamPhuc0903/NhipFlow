@@ -61,7 +61,7 @@ function sessionGuard(allowNotificationPatch = false, allowAuthMutation = false)
         const hash = createHash("sha256").update(token).digest("hex");
         const [rows] = await pool.execute<RowDataPacket[]>(
             `SELECT s.user_id FROM user_sessions s
-                                       JOIN users u ON u.id = s.user_id AND u.is_active = 1 AND u.deleted_at IS NULL
+             JOIN users u ON u.id = s.user_id AND u.is_active = 1 AND u.deleted_at IS NULL
              WHERE s.token_hash = ? AND s.revoked_at IS NULL AND s.deleted_at IS NULL
                AND s.expires_at > CURRENT_TIMESTAMP(3) LIMIT 1`,
             [hash],
@@ -80,17 +80,27 @@ export const requireAuthSession = sessionGuard(false, true);
 
 // Browser ticket mutations use the existing HttpOnly session, with a separate CSRF guard.
 // Bearer clients continue to work without browser-specific headers.
-export const requireTicketSession: RequestHandler = async (req, res, next) => {
-    if (req.method !== "GET" && !req.get("authorization")) {
-        if (req.get("x-tm-request") !== "tickets") throw new HttpError(401, "Session required");
-        const origin = req.get("origin");
-        const allowed =
-            origin &&
-            (origin === req.protocol + "://" + req.get("host") ||
-                origin === process.env.FRONTEND_ORIGIN ||
-                req.get("sec-fetch-site") === "same-origin");
-        if (!allowed || !req.is("application/json"))
-            throw new HttpError(403, "Invalid ticket request");
-    }
-    return requireAuthSession(req, res, next);
-};
+function ticketGuard(binaryUpload = false): RequestHandler {
+    return async (req, res, next) => {
+        if (req.method !== "GET" && !req.get("authorization")) {
+            if (req.get("x-tm-request") !== "tickets") throw new HttpError(401, "Session required");
+            const origin = req.get("origin");
+            const allowed =
+                origin &&
+                (origin === req.protocol + "://" + req.get("host") ||
+                    origin === process.env.FRONTEND_ORIGIN ||
+                    req.get("sec-fetch-site") === "same-origin");
+            if (
+                !allowed ||
+                !(
+                    req.is("application/json") ||
+                    (binaryUpload && req.method === "POST" && req.is("application/octet-stream"))
+                )
+            )
+                throw new HttpError(403, "Invalid ticket request");
+        }
+        return requireAuthSession(req, res, next);
+    };
+}
+export const requireTicketSession = ticketGuard();
+export const requireAttachmentSession = ticketGuard(true);

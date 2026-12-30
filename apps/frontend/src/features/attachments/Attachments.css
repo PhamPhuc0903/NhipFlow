@@ -1,0 +1,77 @@
+.ticket-extra-panel {
+    display: grid;
+    gap: 12px;
+    min-width: 0;
+    border: 1px solid var(--border-color);
+    border-radius: 9px;
+    background: var(--tm-surface);
+    padding: 15px;
+    margin-block: 16px;
+}
+.extra-panel-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.extra-panel-heading h2 {
+    font-size: 14px;
+    font-weight: 650;
+    color: var(--tm-ink);
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+.extra-panel-heading h2 small,
+.extra-panel-heading p {
+    font-size: 12px;
+    color: var(--tm-muted);
+    font-weight: 400;
+}
+.extra-panel-heading p {
+    margin-top: 3px;
+}
+.attachment-file-input {
+    display: none;
+}
+.attachment-list {
+    display: grid;
+    gap: 7px;
+}
+.attachment-row {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 9px;
+    background: var(--tm-canvas);
+    border: 1px solid var(--border-color);
+    border-radius: 7px;
+}
+.extra-file-icon {
+    display: inline-grid;
+    width: 35px;
+    height: 35px;
+    place-items: center;
+    border-radius: 6px;
+    background: var(--tm-accent);
+    color: var(--tm-brand);
+    flex-shrink: 0;
+    font-size: 17px;
+}
+.attachment-name {
+    flex: 1;
+    min-width: 0;
+}
+.attachment-name strong {
+    font-size: 13px;
+    display: block;
+    overflow-wrap: anywhere;
+}
+.attachment-name span {
+    display: block;
+    font-size: 11px;
+    color: var(--tm-muted);
+    overflow-wrap: anywhere;
+}

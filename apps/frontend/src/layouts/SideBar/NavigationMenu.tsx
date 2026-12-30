@@ -2,7 +2,16 @@ import { Badge } from "antd";
 import { useEffect, useState } from "react";
 import { unreadCount } from "../../features/notifications/NotificationApi";
 import {
+    DatabaseOutlined,
+    ApiOutlined,
     DashboardOutlined,
+    MessageOutlined,
+    CheckSquareOutlined,
+    TeamOutlined,
+    BarChartOutlined,
+    ThunderboltOutlined,
+    SlidersOutlined,
+    BarsOutlined,
     FolderOpenOutlined,
     FileTextOutlined,
     ClockCircleOutlined,
@@ -60,6 +69,24 @@ export function NavigationMenu({ collapsed = false, onNavigate }: Props) {
                                 >
                                     {item.href === "/dashboard" ? (
                                         <DashboardOutlined />
+                                    ) : item.href === "/my-work" ? (
+                                        <CheckSquareOutlined />
+                                    ) : item.href === "/chat" ? (
+                                        <MessageOutlined />
+                                    ) : item.href === "/workload" ? (
+                                        <TeamOutlined />
+                                    ) : item.href === "/timeline" ? (
+                                        <BarsOutlined />
+                                    ) : item.href === "/fields" ? (
+                                        <SlidersOutlined />
+                                    ) : item.href === "/integrations" ? (
+                                        <ApiOutlined />
+                                    ) : item.href === "/workflows" ? (
+                                        <ThunderboltOutlined />
+                                    ) : item.href === "/data" ? (
+                                        <DatabaseOutlined />
+                                    ) : item.href === "/reports" ? (
+                                        <BarChartOutlined />
                                     ) : item.href === "/pages" ? (
                                         <FileTextOutlined />
                                     ) : item.href === "/recents" ? (

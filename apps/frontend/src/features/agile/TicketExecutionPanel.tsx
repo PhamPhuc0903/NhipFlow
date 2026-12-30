@@ -1,3 +1,4 @@
+import { useLiveRevision } from "../realtime/LiveStore";
 import {
     CheckSquareOutlined,
     ClockCircleOutlined,
@@ -49,7 +50,9 @@ export function TicketExecutionPanel({ ticket }: { ticket: Ticket }) {
     const [selecting, setSelecting] = useState(false);
     const [candidates, setCandidates] = useState<Ticket[]>([]);
     const [blocker, setBlocker] = useState<string>();
+    const live = useLiveRevision();
     useEffect(() => {
+        if (busy) return;
         const c = new AbortController();
         agileApi
             .execution(id, c.signal)
@@ -63,7 +66,7 @@ export function TicketExecutionPanel({ ticket }: { ticket: Ticket }) {
                 if (!c.signal.aborted) setError(ticketError(e));
             });
         return () => c.abort();
-    }, [id, reload]);
+    }, [id, reload, live, busy]);
     useEffect(() => {
         if (!selecting) return;
         const c = new AbortController();

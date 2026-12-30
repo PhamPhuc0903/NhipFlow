@@ -39,6 +39,7 @@ export interface Ticket extends CreateTicketInput {
     checklistDone: number;
     loggedMinutes: number;
     blocked: boolean;
+    following?: boolean;
 }
 
 export interface ScheduleItem {
@@ -100,9 +101,15 @@ export interface TicketStatusActivity {
     createdAt: string;
 }
 
+export interface TicketWorkflowActivity {
+    id: string;
+    kind: "recurring" | "priority" | "due";
+    createdAt: string;
+}
 export interface TicketThread {
     comments: TicketComment[];
     activities: TicketStatusActivity[];
+    workflowActivities: TicketWorkflowActivity[];
 }
 
 export interface ManagedMember extends WorkspaceMember {

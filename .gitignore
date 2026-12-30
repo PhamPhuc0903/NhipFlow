@@ -175,3 +175,7 @@ vite.config.ts.timestamp-*
 
 # Turbo Repo
 .turbo
+
+# Local database backup files (contain confidential data)
+/backups/
+*.sql.sha256

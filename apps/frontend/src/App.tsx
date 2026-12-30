@@ -11,7 +11,17 @@ import { RegisterPage } from "./features/auth/RegisterPage";
 import ProfilePage from "./features/auth/ProfilePage";
 import { MainLayout } from "./layouts/MainLayout/MainLayout";
 
+const IntegrationsPage = lazy(() => import("./features/integrations/IntegrationsPage"));
+const MyWorkPage = lazy(() => import("./features/personal/MyWorkPage"));
+const SpaceChatPage = lazy(() => import("./features/personal/SpaceChatPage"));
+const DataPage = lazy(() => import("./features/data/DataPage"));
+const WorkloadPage = lazy(() => import("./features/workload/WorkloadPage"));
+const AnalyticsPage = lazy(() => import("./features/analytics/AnalyticsPage"));
 const AgilePlanPage = lazy(() => import("./features/agile/AgilePlanPage"));
+const FieldsPage = lazy(() => import("./features/fields/FieldsPage"));
+const TimelinePage = lazy(() => import("./features/timeline/TimelinePage"));
+const WorkflowsPage = lazy(() => import("./features/workflows/WorkflowsPage"));
+const ReportsPage = lazy(() => import("./features/reports/ReportsPage"));
 const DashboardPage = lazy(() => import("./features/dashboard/DashboardPage"));
 const NotificationsPage = lazy(() => import("./features/notifications/NotificationsPage"));
 const TasksPage = lazy(() => import("./features/tasks/TasksPage"));
@@ -38,6 +48,30 @@ function App() {
                 </Route>
                 <Route element={<RequireAuth />}>
                     <Route element={<MainLayout />}>
+                        <Route
+                            path="/integrations"
+                            element={
+                                <Suspense fallback={<Spin />}>
+                                    <IntegrationsPage />
+                                </Suspense>
+                            }
+                        />
+                        <Route
+                            path="/my-work"
+                            element={
+                                <Suspense fallback={<Spin />}>
+                                    <MyWorkPage />
+                                </Suspense>
+                            }
+                        />
+                        <Route
+                            path="/chat"
+                            element={
+                                <Suspense fallback={<Spin />}>
+                                    <SpaceChatPage />
+                                </Suspense>
+                            }
+                        />
                         <Route
                             path="/pages"
                             element={
@@ -70,6 +104,14 @@ function App() {
                                 </Suspense>
                             }
                         />
+                        <Route
+                            path="/data"
+                            element={
+                                <Suspense fallback={<Spin className="page-empty" />}>
+                                    <DataPage />
+                                </Suspense>
+                            }
+                        />
                         <Route path="/profile" element={<ProfilePage />} />
                         <Route path="/" element={<Navigate to="/dashboard" replace />} />
                         <Route
@@ -77,6 +119,46 @@ function App() {
                             element={
                                 <Suspense fallback={<Spin className="page-empty" />}>
                                     <DashboardPage />
+                                </Suspense>
+                            }
+                        />
+                        <Route
+                            path="/workload"
+                            element={
+                                <Suspense fallback={<Spin className="page-empty" />}>
+                                    <WorkloadPage />
+                                </Suspense>
+                            }
+                        />
+                        <Route
+                            path="/fields"
+                            element={
+                                <Suspense fallback={<Spin className="page-empty" />}>
+                                    <FieldsPage />
+                                </Suspense>
+                            }
+                        />
+                        <Route
+                            path="/timeline"
+                            element={
+                                <Suspense fallback={<Spin className="page-empty" />}>
+                                    <TimelinePage />
+                                </Suspense>
+                            }
+                        />
+                        <Route
+                            path="/workflows"
+                            element={
+                                <Suspense fallback={<Spin className="page-empty" />}>
+                                    <WorkflowsPage />
+                                </Suspense>
+                            }
+                        />
+                        <Route
+                            path="/reports"
+                            element={
+                                <Suspense fallback={<Spin className="page-empty" />}>
+                                    <ReportsPage />
                                 </Suspense>
                             }
                         />
@@ -133,6 +215,14 @@ function App() {
                             element={
                                 <Suspense fallback={<Spin className="page-empty" />}>
                                     <TasksPage />
+                                </Suspense>
+                            }
+                        />
+                        <Route
+                            path="/spaces/:spaceId/analytics"
+                            element={
+                                <Suspense fallback={<Spin className="page-empty" />}>
+                                    <AnalyticsPage />
                                 </Suspense>
                             }
                         />

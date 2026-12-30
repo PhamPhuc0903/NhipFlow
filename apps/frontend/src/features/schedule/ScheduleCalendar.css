@@ -10,7 +10,7 @@
     align-items: center;
     flex-wrap: wrap;
     gap: 8px 20px;
-    background: #f7f8fa;
+    background: var(--tm-bg-f7f8fa);
     border-radius: 8px;
     padding: 12px 16px;
     margin-bottom: 20px;
@@ -25,7 +25,7 @@
 
 /* AntD provides the calendar's date navigation and table; custom cells match the design. */
 .schedule-calendar .ant-picker-panel {
-    border: 1px solid #d5d8dd !important;
+    border: 1px solid var(--tm-border-d5d8dd) !important;
     border-radius: 14px;
     overflow: hidden;
 }
@@ -38,22 +38,22 @@
     width: 100%;
 }
 .schedule-calendar .ant-picker-content th {
-    border-bottom: 1px solid #d5d8dd;
-    border-right: 1px solid #d5d8dd;
+    border-bottom: 1px solid var(--tm-border-d5d8dd);
+    border-right: 1px solid var(--tm-border-d5d8dd);
     text-align: center;
     font-size: 12px;
     text-transform: uppercase;
     font-weight: 600;
     height: 48px;
     padding: 6px !important;
-    color: #28303a;
+    color: var(--tm-fg-28303a);
 }
 .schedule-calendar .ant-picker-content th:last-child {
     border-right: 0;
 }
 .schedule-calendar .ant-picker-content td {
-    border-right: 1px solid #d5d8dd;
-    border-bottom: 1px solid #d5d8dd;
+    border-right: 1px solid var(--tm-border-d5d8dd);
+    border-bottom: 1px solid var(--tm-border-d5d8dd);
     vertical-align: top;
     padding: 0 !important;
 }
@@ -66,18 +66,18 @@
 .schedule-cell {
     height: clamp(104px, calc((100dvh - 240px) / 6), 148px);
     padding: 7px 6px;
-    background: white;
-    color: #1f2937;
+    background: var(--tm-bg-white);
+    color: var(--tm-fg-1f2937);
     cursor: pointer;
 }
 .schedule-cell:hover {
-    background: #f8fafc;
+    background: var(--tm-bg-f8fafc);
 }
 .schedule-cell-outside {
-    background: #fafafa;
+    background: var(--tm-bg-fafafa);
 }
 .schedule-cell-outside .schedule-day-number {
-    color: #9ca3af;
+    color: var(--tm-fg-9ca3af);
 }
 .schedule-cell-header {
     display: flex;
@@ -104,8 +104,8 @@
     white-space: nowrap;
 }
 .schedule-day-number[aria-current="date"] {
-    background: #e0edf4;
-    color: #145581;
+    background: var(--tm-bg-e0edf4);
+    color: var(--tm-fg-145581);
 }
 .schedule-day-add {
     position: absolute;
@@ -115,7 +115,7 @@
     width: 24px;
     height: 24px;
     opacity: 0;
-    color: #475569;
+    color: var(--tm-fg-475569);
 }
 .schedule-cell:hover .schedule-day-add,
 .schedule-cell:focus-within .schedule-day-add {
@@ -124,7 +124,7 @@
 .schedule-day-add:hover,
 .schedule-day-number:hover,
 .schedule-more:hover {
-    background: #eaf0f5;
+    background: var(--tm-bg-eaf0f5);
 }
 .schedule-cell-events {
     display: flex;
@@ -140,8 +140,8 @@
     min-width: 0;
     padding: 4px 5px;
     border-radius: 4px;
-    color: #234b82;
-    background: #e8f1ff;
+    color: var(--tm-fg-234b82);
+    background: var(--tm-bg-e8f1ff);
     border-left: 2px solid #75a5e9;
     font-size: 11px;
     line-height: 1.3;
@@ -152,23 +152,23 @@
     color: inherit;
 }
 .schedule-event[data-priority="low"] {
-    color: #475569;
-    background: #f1f5f9;
+    color: var(--tm-fg-475569);
+    background: var(--tm-bg-f1f5f9);
     border-left-color: #aab4c1;
 }
 .schedule-event[data-priority="high"] {
-    color: #92400e;
-    background: #fef3c7;
+    color: var(--tm-fg-92400e);
+    background: var(--tm-bg-fef3c7);
     border-left-color: #e0ae42;
 }
 .schedule-event[data-priority="urgent"] {
-    color: #a61b31;
-    background: #ffe4e6;
+    color: var(--tm-fg-a61b31);
+    background: var(--tm-bg-ffe4e6);
     border-left-color: #db6375;
 }
 .schedule-event[data-completed="true"] {
-    color: #236247;
-    background: #e3f1e9;
+    color: var(--tm-fg-236247);
+    background: var(--tm-bg-e3f1e9);
     border-left-color: #43a878;
 }
 .schedule-event-name {
@@ -191,7 +191,7 @@
 }
 .schedule-more {
     font-size: 11px;
-    color: #475569;
+    color: var(--tm-fg-475569);
     text-align: left;
     padding: 1px 6px;
 }
@@ -204,7 +204,7 @@
 }
 .schedule-day-count {
     margin-bottom: 12px;
-    color: #657180;
+    color: var(--tm-fg-657180);
 }
 .schedule-day-list {
     display: flex;
@@ -216,9 +216,9 @@
     flex-direction: column;
     gap: 7px;
     padding: 12px 14px;
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--tm-border-e5e7eb);
     border-radius: 8px;
-    color: #1f2937;
+    color: var(--tm-fg-1f2937);
     text-decoration: none;
 }
 .schedule-day-ticket:hover {
@@ -238,17 +238,17 @@
 }
 .schedule-day-tag {
     font-size: 11px;
-    color: #526475;
+    color: var(--tm-fg-526475);
     padding: 1px 6px;
     flex-shrink: 0;
     border-radius: 4px;
-    background: #f3f4f6;
+    background: var(--tm-bg-f3f4f6);
 }
 .schedule-day-meta {
     display: flex;
     gap: 7px;
     align-items: baseline;
-    color: #687381;
+    color: var(--tm-fg-687381);
     font-size: 12px;
     overflow-wrap: anywhere;
 }
@@ -278,7 +278,7 @@
     display: flex;
     align-items: center;
     gap: 7px;
-    color: #687381;
+    color: var(--tm-fg-687381);
     font-size: 13px;
 }
 .schedule-editor-row > .ant-select {
@@ -309,7 +309,7 @@
     align-items: center;
     gap: 5px;
     font-size: 12px;
-    color: #687381;
+    color: var(--tm-fg-687381);
 }
 .schedule-editor-dates {
     align-items: start;
@@ -391,7 +391,7 @@
     padding-bottom: 12px;
 }
 .schedule-toolbar {
-    background: white;
+    background: var(--tm-bg-white);
     border: 1px solid var(--border-color);
     border-radius: 8px;
     margin-bottom: 12px;
@@ -404,15 +404,15 @@
     box-shadow: var(--tm-shadow);
 }
 .schedule-calendar .ant-picker-content th {
-    color: #64748b;
+    color: var(--tm-fg-64748b);
     font-weight: 600;
-    background: #f5f7fa;
+    background: var(--tm-bg-f5f7fa);
 }
 .schedule-cell {
     transition: background 120ms;
 }
 .schedule-cell:hover {
-    background: #f5f8fd;
+    background: var(--tm-bg-f5f8fd);
 }
 .schedule-day-ticket:hover {
     border-color: var(--tm-brand);
@@ -435,5 +435,5 @@
 }
 .schedule-day-number[aria-current="date"] {
     color: white;
-    background: var(--tm-brand);
+    background: var(--tm-brand-solid, var(--tm-brand));
 }

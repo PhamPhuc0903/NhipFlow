@@ -3,6 +3,7 @@ import type { RowDataPacket } from "mysql2/promise";
 import type { TicketComment, TicketThread } from "@ticket-management/shared";
 import { HttpError, uuid } from "../../http";
 import { apiStatus, statuses } from "./TicketLabels";
+import { prepareMentions } from "../personal/Mentions";
 import { getTicket, inTransaction } from "./TicketService";
 
 function toComment(row: RowDataPacket): TicketComment {
@@ -41,7 +42,19 @@ export async function getThread(userId: string, id: string): Promise<TicketThrea
              ORDER BY a.created_at, a.id`,
             [id],
         );
+        const [workflow] = await db.execute<RowDataPacket[]>(
+            `SELECT CAST(id AS CHAR) AS id,
+                    IF(action='recurring','recurring',JSON_UNQUOTE(JSON_EXTRACT(changes,'$.action'))) AS kind,
+                    DATE_FORMAT(created_at, '%Y-%m-%d %H:%i:%s.%f') AS created_at
+             FROM ticket_activity WHERE ticket_id=? AND deleted_at IS NULL AND action IN ('automation','recurring')
+             ORDER BY created_at,id`,
+            [id],
+        );
         return {
+            // Do not expose private schedule/rule names in a shared ticket.
+            workflowActivities: workflow
+                .filter((row) => ["recurring", "priority", "due"].includes(row.kind))
+                .map((row) => ({ id: row.id, kind: row.kind, createdAt: row.created_at })),
             comments: comments.map(toComment),
             activities: activity
                 .filter((row) => Object.values(statuses).includes(row.status))
@@ -78,11 +91,16 @@ export async function addComment(userId: string, id: string, body: unknown) {
                 throw new HttpError(400, "Reply must refer to an existing comment on this ticket");
         }
         const commentId = randomUUID();
+        await prepareMentions(db, ticket.workspaceId, id, userId, commentId, text);
         await db.execute(
             "INSERT INTO ticket_comments (id, ticket_id, author_id, parent_id, body) VALUES (?, ?, ?, ?, ?)",
             [commentId, id, userId, parent, text],
         );
-        // Existing MySQL trigger records activity and notifies ticket watchers.
+        // MySQL has generated at most one alert for each eligible recipient.
+        await db.execute(
+            "DELETE FROM pending_comment_mentions WHERE ticket_id=? AND comment_id=?",
+            [id, commentId],
+        );
         const [rows] = await db.execute<RowDataPacket[]>(selectComment + " AND c.id = ?", [
             id,
             commentId,

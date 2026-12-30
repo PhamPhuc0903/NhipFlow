@@ -35,8 +35,8 @@
     color: var(--tm-brand);
 }
 .breadcrumb .ant-breadcrumb-link a[aria-current="page"] {
-    background: #f3f6fd;
-    color: #2b4da9;
+    background: var(--tm-bg-f3f6fd);
+    color: var(--tm-fg-2b4da9);
     border-bottom-color: var(--tm-brand);
     font-weight: 650;
     border-radius: 5px 5px 0 0;

@@ -1,5 +1,14 @@
 import { Button, Space } from "antd";
-import { FileTextOutlined, AppstoreOutlined, RocketOutlined } from "@ant-design/icons";
+import {
+    LineChartOutlined,
+    TeamOutlined,
+    FileTextOutlined,
+    AppstoreOutlined,
+    RocketOutlined,
+    ThunderboltOutlined,
+    BarsOutlined,
+    SlidersOutlined,
+} from "@ant-design/icons";
 import { Link } from "react-router-dom";
 import type { TaskWorkspace } from "@ticket/shared";
 import { SpaceSettings } from "./SpaceSettings";
@@ -8,7 +17,7 @@ export function SpaceNavigation({
     active,
 }: {
     space: TaskWorkspace;
-    active: "tasks" | "pages" | "plan";
+    active: "tasks" | "pages" | "plan" | "analytics" | "workload";
 }) {
     return (
         <div className="tm-space-navigation">
@@ -29,6 +38,22 @@ export function SpaceNavigation({
                         Planning
                     </Button>
                 </Link>
+                <Link to={"/spaces/" + space.id + "/analytics"}>
+                    <Button
+                        type={active === "analytics" ? "primary" : "default"}
+                        icon={<LineChartOutlined />}
+                    >
+                        Analytics
+                    </Button>
+                </Link>
+                <Link to={"/workload?space=" + space.id}>
+                    <Button
+                        type={active === "workload" ? "primary" : "default"}
+                        icon={<TeamOutlined />}
+                    >
+                        Workload
+                    </Button>
+                </Link>
                 <Link to={"/spaces/" + space.id + "/pages"}>
                     <Button
                         type={active === "pages" ? "primary" : "default"}
@@ -36,6 +61,15 @@ export function SpaceNavigation({
                     >
                         Pages
                     </Button>
+                </Link>
+                <Link to={"/timeline?space=" + space.id}>
+                    <Button icon={<BarsOutlined />}>Timeline</Button>
+                </Link>
+                <Link to={"/fields?space=" + space.id}>
+                    <Button icon={<SlidersOutlined />}>Fields</Button>
+                </Link>
+                <Link to={"/workflows?space=" + space.id}>
+                    <Button icon={<ThunderboltOutlined />}>Workflows</Button>
                 </Link>
             </Space>
             <SpaceSettings space={space} />

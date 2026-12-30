@@ -1,3 +1,6 @@
+import { TimerProvider } from "../../features/personal/TimerProvider";
+import { TimerDialog } from "../../features/personal/TimerControls";
+import { LiveConnection } from "../../features/realtime/LiveConnection";
 import { Drawer, Grid } from "antd";
 import { useCallback, useEffect, useState } from "react";
 import { Outlet, useLocation, useMatch } from "react-router-dom";
@@ -37,7 +40,10 @@ export const MainLayout = () => {
             ),
         [],
     );
-    if (/^\/spaces\/[^/]+(?:\/(?:pages|plan))?$/.test(pathname) && recents[0] !== pathname) {
+    if (
+        /^\/spaces\/[^/]+(?:\/(?:pages|plan|analytics))?$/.test(pathname) &&
+        recents[0] !== pathname
+    ) {
         setRecents([pathname, ...recents.filter((p) => p !== pathname)].slice(0, 20));
     }
     useEffect(() => {
@@ -65,35 +71,44 @@ export const MainLayout = () => {
     const [drawerOpen, setDrawerOpen] = useState(false);
 
     return (
-        <WorkspaceProvider>
-            <TicketTabContext.Provider value={{ titles, remember, recents }}>
-                <div className="main-layout">
-                    {!isMobile && (
-                        <SideBar collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />
-                    )}
+        <>
+            <LiveConnection />
+            <WorkspaceProvider>
+                <TimerProvider>
+                    <TimerDialog />
+                    <TicketTabContext.Provider value={{ titles, remember, recents }}>
+                        <div className="main-layout">
+                            {!isMobile && (
+                                <SideBar
+                                    collapsed={collapsed}
+                                    onToggle={() => setCollapsed(!collapsed)}
+                                />
+                            )}
 
-                    <div className="main-body">
-                        <Header
-                            onMenuClick={isMobile ? () => setDrawerOpen(true) : undefined}
-                            search={isSchedule ? { query, onChange: setQuery } : undefined}
-                        />
-                        <BreadCrumbs />
-                        <main className="main-content">
-                            <Outlet context={{ query, setQuery }} />
-                        </main>
-                    </div>
+                            <div className="main-body">
+                                <Header
+                                    onMenuClick={isMobile ? () => setDrawerOpen(true) : undefined}
+                                    search={isSchedule ? { query, onChange: setQuery } : undefined}
+                                />
+                                <BreadCrumbs />
+                                <main className="main-content">
+                                    <Outlet context={{ query, setQuery }} />
+                                </main>
+                            </div>
 
-                    <Drawer
-                        title="Workspace"
-                        placement="left"
-                        size={260}
-                        open={isMobile && drawerOpen}
-                        onClose={() => setDrawerOpen(false)}
-                    >
-                        <NavigationMenu onNavigate={() => setDrawerOpen(false)} />
-                    </Drawer>
-                </div>
-            </TicketTabContext.Provider>
-        </WorkspaceProvider>
+                            <Drawer
+                                title="Workspace"
+                                placement="left"
+                                size={260}
+                                open={isMobile && drawerOpen}
+                                onClose={() => setDrawerOpen(false)}
+                            >
+                                <NavigationMenu onNavigate={() => setDrawerOpen(false)} />
+                            </Drawer>
+                        </div>
+                    </TicketTabContext.Provider>
+                </TimerProvider>
+            </WorkspaceProvider>
+        </>
     );
 };

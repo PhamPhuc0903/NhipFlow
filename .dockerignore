@@ -19,3 +19,6 @@
 **/*.sql.gz
 .github
 .local
+
+backups/
+**/*.sql.sha256

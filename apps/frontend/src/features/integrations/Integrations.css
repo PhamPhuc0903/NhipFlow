@@ -1,0 +1,62 @@
+.integration-page {
+    padding: 24px;
+    max-width: 1250px;
+    margin: 0 auto;
+    width: 100%;
+}
+.integration-stack {
+    display: grid;
+    gap: 16px;
+}
+.integration-form {
+    display: grid;
+    grid-template-columns: minmax(160px, 2fr) minmax(140px, 1fr) minmax(110px, 1fr) auto;
+    gap: 12px;
+    align-items: end;
+}
+.integration-form .ant-form-item {
+    margin-bottom: 0;
+}
+.integration-github-form {
+    grid-template-columns: minmax(180px, 2fr) minmax(130px, 1fr) auto;
+}
+.integration-repo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border-color);
+    flex-wrap: wrap;
+}
+.integration-repo:last-child {
+    border-bottom: 0;
+}
+.integration-code {
+    overflow-wrap: anywhere;
+    white-space: normal;
+    margin-bottom: 0 !important;
+}
+.integration-ticket {
+    margin: 12px 0;
+}
+.integration-artifact {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border-color);
+}
+.integration-artifact a {
+    overflow-wrap: anywhere;
+}
+@media (max-width: 760px) {
+    .integration-page {
+        padding: 12px;
+    }
+    .integration-form,
+    .integration-github-form {
+        grid-template-columns: 1fr;
+    }
+}

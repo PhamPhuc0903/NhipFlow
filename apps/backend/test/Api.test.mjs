@@ -3,6 +3,7 @@ import { once } from "node:events";
 import { after, before, test } from "node:test";
 import { app } from "../dist/App.js";
 import { parseCreate } from "../dist/modules/tickets/TicketValidation.js";
+import { nextOccurrence } from "../dist/modules/workflows/RecurringWorker.js";
 import { mapGoogleEvent, monthRange } from "../dist/modules/google/GoogleEvents.js";
 
 let server;
@@ -22,6 +23,8 @@ test("health is public", async () => {
 
 // These requests must be rejected before a database connection is needed.
 for (const [method, path] of [
+    ["GET", "/workflows/123"],
+    ["POST", "/workflows/123/recurring"],
     ["GET", "/tickets"],
     ["GET", "/tickets/123"],
     ["POST", "/tickets"],
@@ -255,4 +258,46 @@ test("Google event conversion handles exclusive all-day end, local timezone and 
     assert.equal(timed.endsAt, "2028-02-29 04:00:00");
     assert.equal(monthRange("2028-12").timeMax, "2029-01-01T00:00:00+07:00");
     assert.throws(() => monthRange("2028-13"));
+});
+
+test("monthly recurrence preserves the original day in short months", () => {
+    assert.equal(nextOccurrence("2027-01-31", "2027-01-31", "monthly", 31), "2027-02-28");
+    assert.equal(nextOccurrence("2027-02-28", "2027-02-28", "monthly", 31), "2027-03-31");
+    assert.equal(nextOccurrence("2028-01-31", "2028-01-31", "monthly", 31), "2028-02-29");
+});
+
+test("HTTPS email provider sends and rejects safely without an SMTP server", async (t) => {
+    const { mailConfigured, sendMail } = await import("../dist/modules/mail/MailService.js");
+    const original = { key: process.env.RESEND_API_KEY, from: process.env.MAIL_FROM };
+    t.after(() => {
+        for (const [name, value] of [
+            ["RESEND_API_KEY", original.key],
+            ["MAIL_FROM", original.from],
+        ]) {
+            if (value === undefined) delete process.env[name];
+            else process.env[name] = value;
+        }
+    });
+    process.env.RESEND_API_KEY = "test-not-a-real-key";
+    process.env.MAIL_FROM = "Ticket Management <sender@example.invalid>";
+    const receiver = { to: "user@example.invalid", subject: "Test", text: "Notification" };
+    const mock = t.mock.method(globalThis, "fetch", async (url, options) => {
+        assert.equal(url, "https://api.resend.com/emails");
+        assert.equal(options.method, "POST");
+        assert.equal(options.headers.Authorization, "Bearer test-not-a-real-key");
+        assert.equal(options.headers["Idempotency-Key"], "outbox/test-id");
+        assert.equal(options.redirect, "error");
+        assert.deepEqual(JSON.parse(options.body), {
+            from: process.env.MAIL_FROM,
+            to: [receiver.to],
+            subject: receiver.subject,
+            text: receiver.text,
+        });
+        return new Response("{}", { status: 200 });
+    });
+    assert.equal(mailConfigured(), true);
+    await sendMail({ ...receiver, idempotencyKey: "outbox/test-id" });
+    assert.equal(mock.mock.callCount(), 1);
+    mock.mock.mockImplementation(async () => new Response("secret details", { status: 429 }));
+    await assert.rejects(sendMail(receiver), /Email provider rejected the request \(429\)/);
 });
