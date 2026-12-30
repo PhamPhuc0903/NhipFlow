@@ -51,6 +51,12 @@ function RuleDescription({ rule }: { rule: AutomationRule }) {
                       (rule.targetStatus ? " · " + pretty(rule.targetStatus) : "")
                     : "Enters " + pretty(rule.targetStatus ?? "")}
             </span>
+            {rule.conditionPriority && (
+                <span>
+                    <span className="workflow-flow-label">If</span>
+                    {pretty(rule.conditionPriority)} priority
+                </span>
+            )}
             <ArrowRightOutlined className="workflow-arrow" />
             <span>
                 <span className="workflow-flow-label">Then</span>

@@ -9,6 +9,7 @@ export const navigation = [
     { label: "Workload", href: "/workload", icon: TaskIcon },
     { label: "Timeline", href: "/timeline", icon: ScheduleIcon },
     { label: "Custom Fields", href: "/fields", icon: TaskIcon },
+    { label: "Integrations", href: "/integrations", icon: SpaceIcon },
     { label: "Workflows", href: "/workflows", icon: TaskIcon },
     { label: "Reports", href: "/reports", icon: TaskIcon },
     { label: "Spaces", href: "/spaces", icon: SpaceIcon },

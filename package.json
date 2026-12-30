@@ -41,6 +41,8 @@
         "test:production": "npm run build --workspace=apps/backend && node --env-file-if-exists=apps/backend/.env --test scripts/TestProduction.mjs",
         "db:backup": "node scripts/DatabaseBackup.mjs backup",
         "db:restore-check": "node scripts/DatabaseBackup.mjs restore-check",
+        "db:integrations": "node --env-file-if-exists=apps/backend/.env scripts/SetupIntegrations.mjs",
+        "test:integrations": "npm run build --workspace=apps/backend && node --env-file-if-exists=apps/backend/.env --test scripts/TestIntegrations.mjs",
         "db:personal": "node --env-file-if-exists=apps/backend/.env scripts/SetupPersonal.mjs",
         "test:personal": "npm run build --workspace=apps/backend && node --env-file-if-exists=apps/backend/.env --test scripts/TestPersonal.mjs"
     },

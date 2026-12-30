@@ -83,5 +83,8 @@ export function ruleInput(input: unknown): AutomationInput {
     } else if (a.kind === "due") {
         action = { kind: "due", days: offset(a.days) };
     } else throw new HttpError(400, "Invalid rule action");
-    return { name: name(b.name), trigger, targetStatus, action };
+    const conditionPriority =
+        b.conditionPriority == null ? null : PRIORITIES.find((p) => p === b.conditionPriority);
+    if (conditionPriority === undefined) throw new HttpError(400, "Invalid condition priority");
+    return { name: name(b.name), trigger, targetStatus, conditionPriority, action };
 }

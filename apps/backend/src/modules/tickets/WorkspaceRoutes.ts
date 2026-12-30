@@ -136,6 +136,18 @@ workspaceRoutes.patch("/:id/members/:user", async (req, res) => {
             id,
             target,
         ]);
+        if (role === "viewer") {
+            await db.execute(
+                "UPDATE tm_api_tokens SET revoked_at=NOW(3) WHERE workspace_id=? AND user_id=? AND scope='write' AND revoked_at IS NULL",
+                [id, target],
+            );
+        }
+        if (old === "admin" && role !== "admin") {
+            await db.execute(
+                "UPDATE github_integrations SET enabled=FALSE WHERE workspace_id=? AND configured_by=?",
+                [id, target],
+            );
+        }
         await recordAudit(db, id, res.locals.userId, "role_changed", target, {
             from: old,
             to: role,
@@ -173,19 +185,31 @@ workspaceRoutes.delete("/:id/members/:user", async (req, res) => {
         // Use an earlier timestamp so even rejoining in the same millisecond cannot revive it.
         await db.execute(
             `UPDATE ticket_assignees a JOIN tickets t ON t.id=a.ticket_id
-            SET a.deleted_at=TIMESTAMPADD(MICROSECOND,-1000,a.deleted_at)
-            WHERE t.workspace_id=? AND a.user_id=? AND t.deleted_at=a.deleted_at`,
+                SET a.deleted_at=TIMESTAMPADD(MICROSECOND,-1000,a.deleted_at)
+             WHERE t.workspace_id=? AND a.user_id=? AND t.deleted_at=a.deleted_at`,
             [id, target],
         );
         await db.execute(
             `UPDATE ticket_shares s JOIN tickets t ON t.id=s.ticket_id
-            SET s.deleted_at=TIMESTAMPADD(MICROSECOND,-1000,s.deleted_at)
-            WHERE t.workspace_id=? AND s.shared_with_user_id=? AND t.deleted_at=s.deleted_at`,
+                SET s.deleted_at=TIMESTAMPADD(MICROSECOND,-1000,s.deleted_at)
+             WHERE t.workspace_id=? AND s.shared_with_user_id=? AND t.deleted_at=s.deleted_at`,
             [id, target],
         );
         await db.execute(
             `UPDATE page_shares s JOIN pages p ON p.id=s.page_id
-            SET s.deleted_at=NOW(3) WHERE p.workspace_id=? AND s.shared_with_user_id=? AND s.deleted_at IS NULL`,
+                SET s.deleted_at=NOW(3) WHERE p.workspace_id=? AND s.shared_with_user_id=? AND s.deleted_at IS NULL`,
+            [id, target],
+        );
+        await db.execute(
+            "UPDATE tm_api_tokens SET revoked_at=NOW(3) WHERE workspace_id=? AND user_id=? AND revoked_at IS NULL",
+            [id, target],
+        );
+        await db.execute(
+            "UPDATE github_integrations SET enabled=FALSE WHERE workspace_id=? AND configured_by=?",
+            [id, target],
+        );
+        await db.execute(
+            "DELETE l FROM github_ticket_links l JOIN github_integrations g ON g.id=l.integration_id WHERE g.workspace_id=? AND l.actor_id=?",
             [id, target],
         );
         await recordAudit(db, id, res.locals.userId, "member_removed", target, { role: old });

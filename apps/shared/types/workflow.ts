@@ -41,6 +41,7 @@ export interface AutomationInput {
     name: string;
     trigger: "created" | "status_changed";
     targetStatus: Status | null;
+    conditionPriority?: Priority | null;
     action: AutomationAction;
 }
 export interface AutomationRule extends AutomationInput {

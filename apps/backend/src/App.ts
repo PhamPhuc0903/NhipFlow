@@ -33,6 +33,9 @@ import { experienceRoutes } from "./modules/experience/ExperienceRoutes";
 import { personalRoutes } from "./modules/personal/PersonalRoutes";
 import { dataRoutes } from "./modules/production/DataRoutes";
 
+import { tokenRoutes, publicTicketRoutes } from "./modules/integrations/ApiTokenRoutes";
+import { githubRoutes, githubHooks } from "./modules/integrations/GithubRoutes";
+
 export const app = express();
 app.disable("x-powered-by");
 if (process.env.TRUST_PROXY === "1") app.set("trust proxy", 1);
@@ -47,6 +50,11 @@ app.use((_req, res, next) => {
     });
     next();
 });
+app.use(
+    "/api/hooks/github",
+    express.raw({ type: "application/json", limit: "1mb", inflate: false }),
+    githubHooks,
+);
 app.use(express.json());
 
 app.get("/api/health", (_req, res) => {
@@ -115,10 +123,13 @@ app.get("/api/ready", async (_req, res) => {
             timeout: 3000,
         });
         const [feature] = await pool.query<import("mysql2/promise").RowDataPacket[]>({
-            sql: "SELECT feature FROM tm_schema_features WHERE feature='advanced_collaboration_v1'",
+            sql: "SELECT feature FROM tm_schema_features WHERE feature IN ('advanced_collaboration_v1','integrations_v1')",
             timeout: 3000,
         });
-        if (!feature.length) throw new Error("Missing collaboration migration");
+        if (feature.length !== 2) throw new Error("Missing schema migration");
+        await pool.query({ sql: "SELECT id FROM tm_api_tokens LIMIT 0", timeout: 3000 });
+        await pool.query({ sql: "SELECT id FROM github_integrations LIMIT 0", timeout: 3000 });
+        await pool.query({ sql: "SELECT id FROM automation_executions LIMIT 0", timeout: 3000 });
         res.json({ status: "ready" });
     } catch {
         res.status(503).json({ status: "unavailable" });
@@ -136,6 +147,8 @@ app.use("/api/fields", requireTicketSession, fieldRoutes);
 app.use("/api/timeline", requireTicketSession, timelineRoutes);
 app.use("/api/analytics", requireTicketSession, analyticsRoutes);
 app.use("/api/history", requireTicketSession, ticketHistoryRoutes);
+app.use("/api/v1", publicTicketRoutes);
+app.use("/api/integrations", requireTicketSession, tokenRoutes, githubRoutes);
 app.use("/api/personal", requireTicketSession, personalRoutes);
 app.use("/api/data", requireTicketSession, dataRoutes);
 app.use("/api/experience", requireTicketSession, experienceRoutes);
