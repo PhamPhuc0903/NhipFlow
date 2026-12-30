@@ -168,5 +168,10 @@ Kết nối GitHub qua signed webhook, API tokens theo Space và nhật ký auto
 
 ## Deploy production
 
-Railway: [Hướng dẫn deploy ứng dụng và MySQL mới](docs/railway.md).
+- [CI/CD, rulesets và quy trình staging → production](docs/devops.md).
+- [Cấu hình Railway, MySQL và tích hợp bên ngoài](docs/railway.md).
+
+GitHub Actions là đầu mối triển khai duy nhất: merge `development` vào `production`
+sẽ chạy CI và tự deploy staging khi đã bật. Production cần chạy thủ công workflow
+`Production Deploy` với run ID staging đã kiểm tra.
 Docker Compose local không thay đổi.

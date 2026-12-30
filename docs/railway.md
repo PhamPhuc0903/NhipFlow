@@ -14,14 +14,15 @@ sử dụng database, seed hoặc thông tin đăng nhập local.
 
 ## 1. GitHub và Railway
 
-Merge bản cập nhật lên nhánh production thực tế của repo (kiểm tra tên nhánh trước).
-Tạo project Railway mới và kết nối repo private. Hai service trong cùng project,
-cùng environment production và cùng region (ưu tiên Singapore nếu có).
+Đọc [DevOps CI/CD](devops.md) trước. Sử dụng một Railway project với hai environment
+`staging` và `production`, mỗi environment có hai service và volume riêng.
+Không bật Railway GitHub auto-deploy cho app; GitHub Actions là đầu mối phát hành.
+Trong mỗi environment, đặt hai service cùng region (ưu tiên Singapore nếu có).
 Chọn plan phù hợp và xác nhận hạn mức/chi phí trước khi tạo tài nguyên.
 
 ### Service mysql
 
-Tạo service từ cùng repo và cùng nhánh, đặt tên chính xác `mysql`.
+Tạo empty service, đặt tên chính xác `mysql`. Khởi tạo bằng CLI từ source production theo [DevOps](devops.md).
 Root Directory để mặc định (gốc repository), **không** đặt thành `docker/mysql`.
 Không dùng template MySQL trống nếu không tự cài các routines, views và event SQL gốc.
 
@@ -47,7 +48,7 @@ Bật backup theo lịch Daily/Weekly và kiểm tra chi phí lưu trữ. Không
 
 ### Service ticket-management
 
-Tạo service từ cùng repo, nhánh production. Dockerfile gốc không cần biến
+Tạo empty service app; GitHub Actions tải source từ nhánh production. Dockerfile gốc không cần biến
 `RAILWAY_DOCKERFILE_PATH`. Trong Settings:
 
 - Public Networking → Generate Domain, đích port 3000.
@@ -87,7 +88,7 @@ Tạo khóa ngẫu nhiên tại terminal local:
 node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 ```
 
-Sau khi database chạy, deploy app. Log cần có `Cloud schema and migrations ready.`
+Sau khi database chạy, kích hoạt pipeline staging theo [DevOps](devops.md). Log cần có `Cloud schema and migrations ready.`
 và dòng Node lắng nghe port 3000. Nếu schema base thiếu, app dừng thay vì khởi tạo
 không đầy đủ hoặc seed dữ liệu.
 

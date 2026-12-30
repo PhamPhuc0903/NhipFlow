@@ -38,6 +38,8 @@ import { dataRoutes } from "./modules/production/DataRoutes";
 import { tokenRoutes, publicTicketRoutes } from "./modules/integrations/ApiTokenRoutes";
 import { githubRoutes, githubHooks } from "./modules/integrations/GithubRoutes";
 
+import { releaseCommit } from "./ReleaseInfo";
+
 export const app = express();
 app.disable("x-powered-by");
 if (process.env.TRUST_PROXY === "1") app.set("trust proxy", 1);
@@ -63,6 +65,12 @@ app.use(express.json());
 
 app.get("/api/health", (_req, res) => {
     res.json({ status: "ok", message: "NhipFlow API is running" });
+});
+
+// The commit is compiled into the deployed application, not supplied at startup.
+app.get("/api/version", (_req, res) => {
+    res.set("Cache-Control", "no-store");
+    res.json({ commit: releaseCommit });
 });
 
 // Liveness stays independent of MySQL. Readiness gates Docker startup.

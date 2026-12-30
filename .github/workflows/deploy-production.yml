@@ -1,0 +1,123 @@
+name: Production Deploy
+
+on:
+    workflow_dispatch:
+        inputs:
+            staging_run_id:
+                description: Successful CI run ID containing Deploy staging
+                required: true
+                type: string
+            confirmation:
+                description: Type DEPLOY after testing staging
+                required: true
+                type: string
+
+permissions:
+    contents: read
+    actions: read
+
+jobs:
+    validate-release:
+        name: Validate staging release
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        outputs:
+            sha: ${{ steps.proof.outputs.sha }}
+        steps:
+            - name: Validate workflow, source, and successful staging job
+              id: proof
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  RUN_ID: ${{ inputs.staging_run_id }}
+                  CONFIRMATION: ${{ inputs.confirmation }}
+              run: |
+                  set -euo pipefail
+                  test "$GITHUB_REF" = refs/heads/production || { echo "::error::Select production when running this workflow"; exit 1; }
+                  test "$CONFIRMATION" = DEPLOY || { echo "::error::Confirmation must be DEPLOY"; exit 1; }
+                  [[ "$RUN_ID" =~ ^[0-9]+$ ]] || { echo "::error::Invalid CI run ID"; exit 1; }
+                  workflow_id=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml" --jq '.id')
+                  run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID")
+                  sha=$(jq -er --arg repo "$GITHUB_REPOSITORY" --argjson workflow "$workflow_id" '
+                      select(.workflow_id == $workflow and .head_repository.full_name == $repo
+                          and .head_branch == "production" and .event == "push"
+                          and .status == "completed" and .conclusion == "success")
+                      | .head_sha | select(test("^[0-9a-f]{40}$"))
+                  ' <<< "$run")
+                  gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs?filter=latest&per_page=100" |
+                      jq -e 'any(.jobs[]; .name == "Deploy staging" and .conclusion == "success")' >/dev/null
+                  latest=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/production" --jq '.object.sha')
+                  test "$sha" = "$latest" || { echo "::error::The approved run is not the current production tip"; exit 1; }
+                  test "$sha" = "$GITHUB_SHA" || { echo "::error::The dispatch commit does not match staging"; exit 1; }
+                  echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+    deploy:
+        name: Deploy production
+        needs: validate-release
+        runs-on: ubuntu-latest
+        timeout-minutes: 35
+        environment:
+            name: production
+            url: ${{ vars.PRODUCTION_PUBLIC_URL }}
+        concurrency:
+            group: nhipflow-release
+            cancel-in-progress: false
+        env:
+            RELEASE_SHA: ${{ needs.validate-release.outputs.sha }}
+            RAILWAY_PROJECT_ID: ${{ vars.RAILWAY_PROJECT_ID }}
+            RAILWAY_SERVICE_ID: ${{ vars.RAILWAY_PRODUCTION_SERVICE_ID }}
+            STAGING_URL: ${{ vars.STAGING_PUBLIC_URL }}
+            PUBLIC_URL: ${{ vars.PRODUCTION_PUBLIC_URL }}
+            ENABLED: ${{ vars.DEPLOY_PRODUCTION_ENABLED }}
+            RUN_ID: ${{ inputs.staging_run_id }}
+        steps:
+            - name: Require explicit production enablement and distinct destinations
+              run: |
+                  test "$ENABLED" = true || { echo "::error::Set DEPLOY_PRODUCTION_ENABLED=true after setup"; exit 1; }
+                  test -n "$RAILWAY_PROJECT_ID"
+                  test -n "$RAILWAY_SERVICE_ID"
+                  test -n "$STAGING_URL"
+                  test -n "$PUBLIC_URL"
+            - name: Checkout exactly the staging commit
+              uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+              with:
+                  ref: ${{ needs.validate-release.outputs.sha }}
+                  persist-credentials: false
+            - name: Setup Node.js
+              uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+              with:
+                  node-version: "22"
+            - name: Validate public HTTPS origins
+              run: |
+                  node --input-type=module -e '
+                      import {validateOrigin} from "./scripts/VerifyDeployment.mjs";
+                      if (validateOrigin(process.env.STAGING_URL) === validateOrigin(process.env.PUBLIC_URL)) {
+                          throw new Error("Staging and production domains must differ");
+                      }'
+            - name: Install pinned Railway CLI
+              run: npm install --global @railway/cli@5.77.0
+            - name: Prepare approved source
+              run: node scripts/PrepareRelease.mjs "$RELEASE_SHA"
+            - name: Verify staging still serves the approved release
+              run: node scripts/VerifyDeployment.mjs "$STAGING_URL" "$RELEASE_SHA" 60
+            - name: Recheck production tip immediately before deploy
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  latest=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/production" --jq '.object.sha')
+                  test "$latest" = "$RELEASE_SHA" || { echo "::error::A newer release exists; approve its staging run instead"; exit 1; }
+            - name: Deploy approved source to Railway production
+              env:
+                  RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+              run: |
+                  test -n "$RAILWAY_TOKEN"
+                  railway up --ci --project "$RAILWAY_PROJECT_ID" --environment production --service "$RAILWAY_SERVICE_ID" --message "production $RELEASE_SHA"
+            - name: Verify live production
+              run: node scripts/VerifyDeployment.mjs "$PUBLIC_URL" "$RELEASE_SHA" 600
+            - name: Record release
+              run: |
+                  {
+                      echo "## Production verified"
+                      echo "- Commit: $RELEASE_SHA"
+                      echo "- Staging CI run: $RUN_ID"
+                      echo "- URL: $PUBLIC_URL"
+                  } >> "$GITHUB_STEP_SUMMARY"
