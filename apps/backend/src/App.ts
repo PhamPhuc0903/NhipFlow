@@ -1,4 +1,6 @@
 import cors from "cors";
+import { existsSync } from "node:fs";
+import path from "node:path";
 import express, { type ErrorRequestHandler } from "express";
 import pool from "../../../lib/database.js";
 import {
@@ -47,6 +49,8 @@ app.use((_req, res, next) => {
         "X-Content-Type-Options": "nosniff",
         "X-Frame-Options": "DENY",
         "Referrer-Policy": "no-referrer",
+        "Content-Security-Policy": "frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+        "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
     });
     next();
 });
@@ -163,6 +167,35 @@ app.use("/api/notifications", requireNotificationSession, notificationRoutes);
 app.use("/api", (_req, res) => {
     res.status(404).json({ message: "API endpoint not found" });
 });
+
+// On Railway the API and React app share an HTTPS origin. Local Compose still uses nginx.
+if (process.env.TM_SERVE_FRONTEND === "true") {
+    const frontend = path.resolve(__dirname, "../../frontend/dist");
+    const index = path.join(frontend, "index.html");
+    if (!existsSync(index)) throw new Error("Missing frontend build");
+    app.use((_req, res, next) => {
+        if (process.env.APP_PUBLIC_URL?.startsWith("https://")) {
+            res.set("Strict-Transport-Security", "max-age=31536000");
+        }
+        next();
+    });
+    app.use(
+        "/assets",
+        express.static(path.join(frontend, "assets"), {
+            index: false,
+            immutable: true,
+            maxAge: "1y",
+        }),
+    );
+    app.use("/assets", (_req, res) => res.sendStatus(404));
+    app.use(express.static(frontend, { index: false, maxAge: 0 }));
+    app.get("/{*spa}", (req, res, next) => {
+        // A missing asset must not return the SPA's HTML as a successful file response.
+        if (!req.accepts("html") || path.extname(req.path)) return next();
+        res.set("Cache-Control", "no-cache");
+        res.sendFile(index);
+    });
+}
 
 const handleError: ErrorRequestHandler = (err, _req, res, next) => {
     if (res.headersSent) return next(err);

@@ -127,3 +127,52 @@ jobs:
             - name: Remove disposable CI stack and data
               if: always()
               run: docker compose down --volumes --remove-orphans
+
+    cloud:
+        name: Railway image smoke test
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@v7.0.1
+
+            - name: Build production images
+              run: |
+                  docker build --target cloud -t tm-cloud-ci .
+                  docker build -f docker/mysql/Dockerfile -t tm-cloud-mysql-ci .
+
+            - name: Test fresh private database and cloud image
+              run: |
+                  set -eu
+                  trap 'docker logs tm-cloud-ci-app 2>/dev/null || true; docker logs --tail 30 tm-cloud-ci-db 2>/dev/null || true; docker rm -f -v tm-cloud-ci-app tm-cloud-ci-db 2>/dev/null || true; docker network rm tm-cloud-ci-network 2>/dev/null || true' EXIT
+                  APP_PASSWORD="$(openssl rand -hex 24)"
+                  ROOT_PASSWORD="$(openssl rand -hex 24)"
+                  docker network create tm-cloud-ci-network
+                  docker run -d --name tm-cloud-ci-db --network tm-cloud-ci-network --network-alias mysql.railway.internal \
+                    -e MYSQL_ROOT_PASSWORD="$ROOT_PASSWORD" -e MYSQL_ROOT_HOST=localhost \
+                    -e MYSQL_DATABASE=noteapp -e MYSQL_USER=tm_app -e MYSQL_PASSWORD="$APP_PASSWORD" \
+                    tm-cloud-mysql-ci
+                  docker run -d --name tm-cloud-ci-app --network tm-cloud-ci-network -p 127.0.0.1:18080:3000 \
+                    -e APP_PUBLIC_URL=https://cloud-ci.example.invalid -e DB_HOST=mysql.railway.internal \
+                    -e RAILWAY_PROJECT_ID=ci -e DB_PORT=3306 -e DB_NAME=noteapp -e DB_USER=tm_app \
+                    -e DB_PASSWORD="$APP_PASSWORD" -e DB_ALLOW_PUBLIC_KEY_RETRIEVAL=true \
+                    -e EMAIL_WORKER_ENABLED=false tm-cloud-ci
+                  ready=0
+                  for attempt in $(seq 1 90); do
+                    if curl --silent --fail http://127.0.0.1:18080/api/ready >/dev/null; then ready=1; break; fi
+                    if [ "$(docker inspect -f '{{.State.Running}}' tm-cloud-ci-app)" != true ]; then break; fi
+                    sleep 2
+                  done
+                  test "$ready" = 1
+                  curl --fail --silent --show-error http://127.0.0.1:18080/tasks | grep -q 'id="root"'
+                  test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:18080/assets/missing.js)" = 404
+                  test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:18080/api/tickets)" = 401
+                  test "$(docker exec tm-cloud-ci-db sh -ec 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u "$MYSQL_USER" "$MYSQL_DATABASE" -N -B -e "SELECT COUNT(*) FROM users"')" = 0
+                  docker restart tm-cloud-ci-app
+                  ready=0
+                  for attempt in $(seq 1 90); do
+                    if curl --silent --fail http://127.0.0.1:18080/api/ready >/dev/null; then ready=1; break; fi
+                    sleep 2
+                  done
+                  test "$ready" = 1

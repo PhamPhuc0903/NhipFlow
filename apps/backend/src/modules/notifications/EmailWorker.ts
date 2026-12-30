@@ -1,12 +1,11 @@
-import nodemailer from "nodemailer";
+import { mailConfigured, sendMail } from "../mail/MailService";
 import pool from "../../../../../lib/database.js";
 import type { RowDataPacket } from "mysql2/promise";
 import { inTransaction } from "../tickets/TicketService";
 import { publicUrl } from "../auth/AuthSecurity";
 
 export async function deliverOneEmail() {
-    if (!process.env.SMTP_HOST) return false;
-    const secure = process.env.SMTP_SECURE === "true";
+    if (!mailConfigured()) return false;
     return inTransaction(async (db) => {
         const [rows] = await db.execute<
             RowDataPacket[]
@@ -38,22 +37,9 @@ export async function deliverOneEmail() {
                 : n.page_id
                   ? "/pages/" + n.page_id
                   : "/notifications";
-        const transport = nodemailer.createTransport({
-            host: process.env.SMTP_HOST,
-            port: Number(process.env.SMTP_PORT ?? (secure ? 465 : 587)),
-            secure,
-            requireTLS: process.env.SMTP_REQUIRE_TLS === "true",
-            auth: process.env.SMTP_USER
-                ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASSWORD ?? "" }
-                : undefined,
-            connectionTimeout: 5000,
-            greetingTimeout: 5000,
-            socketTimeout: 10000,
-        });
         try {
-            await transport.sendMail({
-                from:
-                    process.env.SMTP_FROM || "Ticket Management <no-reply@ticket-management.local>",
+            await sendMail({
+                idempotencyKey: `tm-outbox/${item.id}`,
                 to: item.to_email,
                 subject: item.subject,
                 text: item.body + "\n\nOpen: " + new URL(path, publicUrl()).href,
@@ -64,11 +50,9 @@ export async function deliverOneEmail() {
             );
         } catch {
             await db.execute(
-                "UPDATE email_outbox SET status=IF(attempts>=2,'failed','pending'),attempts=attempts+1,last_error='SMTP delivery failed' WHERE id=?",
+                "UPDATE email_outbox SET status=IF(attempts>=2,'failed','pending'),attempts=attempts+1,last_error='Email delivery failed' WHERE id=?",
                 [item.id],
             );
-        } finally {
-            transport.close();
         }
         return true;
     });
@@ -107,7 +91,7 @@ export function startEmailWorker() {
     const reminders = setInterval(() => void scan(), 60000);
     reminders.unref();
     void scan();
-    if (!process.env.SMTP_HOST || process.env.EMAIL_WORKER_ENABLED === "false") return;
+    if (!mailConfigured() || process.env.EMAIL_WORKER_ENABLED === "false") return;
     let busy = false;
     const timer = setInterval(async () => {
         if (busy) return;
