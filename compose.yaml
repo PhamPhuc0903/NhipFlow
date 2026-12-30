@@ -18,11 +18,11 @@ services:
         networks: [database]
         image: mysql:8.4
         command:
-          [
-              "--default-time-zone=+07:00",
-              "--event-scheduler=ON",
-              "--log-bin-trust-function-creators=ON",
-          ]
+            [
+                "--default-time-zone=+07:00",
+                "--event-scheduler=ON",
+                "--log-bin-trust-function-creators=ON",
+            ]
         environment:
             MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in the root .env}
             MYSQL_ROOT_HOST: localhost
@@ -58,11 +58,11 @@ services:
         image: ticket-management-migrate:local
         environment: *database-env
         command:
-          [
-              "sh",
-              "-c",
-              "node scripts/SetupNotifications.mjs && node scripts/SetupTicketDates.mjs && node scripts/SetupAgile.mjs && node scripts/SetupViews.mjs && node scripts/SetupWorkflows.mjs && node scripts/SetupProjectTools.mjs && node scripts/SetupCollaboration.mjs && node scripts/SetupExperience.mjs && node scripts/SetupProduction.mjs && node scripts/SetupPersonal.mjs && node scripts/SetupIntegrations.mjs",
-          ]
+            [
+                "sh",
+                "-c",
+                "node scripts/SetupNotifications.mjs && node scripts/SetupTicketDates.mjs && node scripts/SetupAgile.mjs && node scripts/SetupViews.mjs && node scripts/SetupWorkflows.mjs && node scripts/SetupProjectTools.mjs && node scripts/SetupCollaboration.mjs && node scripts/SetupExperience.mjs && node scripts/SetupProduction.mjs && node scripts/SetupPersonal.mjs && node scripts/SetupIntegrations.mjs",
+            ]
         depends_on:
             db:
                 condition: service_healthy
