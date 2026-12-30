@@ -46,3 +46,13 @@ USER nginx
 EXPOSE 8080
 ENTRYPOINT ["nginx", "-g", "daemon off;"]
 CMD []
+
+# Default image for Railway: one public HTTPS endpoint, no second frontend service.
+# Compose continues selecting explicit backend, frontend, development and tools targets.
+FROM backend AS cloud
+ENV TM_SERVE_FRONTEND=true
+ENV TRUST_PROXY=1
+ENV TZ=Asia/Ho_Chi_Minh
+COPY --from=build /app/apps/frontend/dist ./apps/frontend/dist
+COPY --from=development /app/scripts/PrepareCloud.mjs ./scripts/PrepareCloud.mjs
+CMD ["sh", "-ec", "if [ -z \"${APP_PUBLIC_URL:-}\" ] && [ -n \"${RAILWAY_PUBLIC_DOMAIN:-}\" ]; then export APP_PUBLIC_URL=\"https://${RAILWAY_PUBLIC_DOMAIN}\"; fi; node scripts/PrepareCloud.mjs; exec node apps/backend/dist/index.js"]

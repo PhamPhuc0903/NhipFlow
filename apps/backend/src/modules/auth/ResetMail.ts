@@ -1,31 +1,8 @@
-import nodemailer from "nodemailer";
+import { mailConfigured, sendMail } from "../mail/MailService";
 import { publicUrl } from "./AuthSecurity";
 
 async function sendAccountMail(email: string, subject: string, text: string) {
-    if (!process.env.SMTP_HOST) throw new Error("SMTP_HOST is not configured");
-    const secure = process.env.SMTP_SECURE === "true";
-    const transport = nodemailer.createTransport({
-        host: process.env.SMTP_HOST,
-        port: Number(process.env.SMTP_PORT ?? (secure ? 465 : 587)),
-        secure,
-        requireTLS: process.env.SMTP_REQUIRE_TLS === "true",
-        auth: process.env.SMTP_USER
-            ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASSWORD ?? "" }
-            : undefined,
-        connectionTimeout: 5000,
-        greetingTimeout: 5000,
-        socketTimeout: 10000,
-    });
-    try {
-        await transport.sendMail({
-            from: process.env.SMTP_FROM || "Ticket Management <no-reply@ticket-management.local>",
-            to: email,
-            subject,
-            text,
-        });
-    } finally {
-        transport.close();
-    }
+    await sendMail({ to: email, subject, text });
 }
 
 export async function sendResetMail(email: string, token: string) {
@@ -41,7 +18,7 @@ export async function sendResetMail(email: string, token: string) {
 }
 
 export async function sendPasswordChangedMail(email: string) {
-    if (!process.env.SMTP_HOST) return;
+    if (!mailConfigured()) return;
     await sendAccountMail(
         email,
         "Your Ticket Management password changed",
