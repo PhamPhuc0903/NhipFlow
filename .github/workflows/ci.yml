@@ -3,31 +3,48 @@ name: CI
 on:
     pull_request:
         branches:
-            - dev
             - development
             - production
-            - product
     push:
         branches:
-            - dev
             - development
             - production
-            - product
 
 permissions:
     contents: read
 
+concurrency:
+    group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+    cancel-in-progress: ${{ github.event_name == 'pull_request' || github.ref != 'refs/heads/production' }}
+
 jobs:
+    validate-pr-source:
+        name: Validate PR source
+        runs-on: ubuntu-latest
+        steps:
+            - name: Only same-repository development can enter production
+              if: github.event_name == 'pull_request' && github.base_ref == 'production'
+              env:
+                  HEAD_BRANCH: ${{ github.head_ref }}
+                  HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+              run: |
+                  if [[ "$HEAD_BRANCH" != "development" || "$HEAD_REPOSITORY" != "$GITHUB_REPOSITORY" ]]; then
+                      echo "::error::Production accepts PRs only from this repository's development branch."
+                      exit 1
+                  fi
+
     quality:
         name: quality
         runs-on: ubuntu-latest
 
         steps:
             - name: Checkout repository
-              uses: actions/checkout@v7.0.1
+              uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+              with:
+                  persist-credentials: false
 
             - name: Setup Node.js
-              uses: actions/setup-node@v7
+              uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
               with:
                   node-version: "22"
                   cache: npm
@@ -57,6 +74,9 @@ jobs:
             - name: Build backend and test API
               run: npm test
 
+            - name: Test deployment verification
+              run: node --test scripts/TestDeployment.mjs
+
     docker:
         name: Docker integration
         runs-on: ubuntu-latest
@@ -64,7 +84,9 @@ jobs:
 
         steps:
             - name: Checkout repository
-              uses: actions/checkout@v7.0.1
+              uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+              with:
+                  persist-credentials: false
 
             - name: Configure local CI passwords
               run: |
@@ -135,7 +157,17 @@ jobs:
 
         steps:
             - name: Checkout repository
-              uses: actions/checkout@v7.0.1
+              uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+              with:
+                  persist-credentials: false
+
+            - name: Setup Node.js
+              uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+              with:
+                  node-version: "22"
+
+            - name: Embed exact tested source
+              run: node scripts/PrepareRelease.mjs "$GITHUB_SHA"
 
             - name: Build production images
               run: |
@@ -165,6 +197,7 @@ jobs:
                     sleep 2
                   done
                   test "$ready" = 1
+                  curl --fail --silent --show-error http://127.0.0.1:18080/api/version | jq -e --arg sha "$GITHUB_SHA" '.commit == $sha'
                   curl --fail --silent --show-error http://127.0.0.1:18080/tasks | grep -q 'id="root"'
                   test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:18080/assets/missing.js)" = 404
                   test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:18080/api/tickets)" = 401
@@ -176,3 +209,80 @@ jobs:
                     sleep 2
                   done
                   test "$ready" = 1
+
+    security:
+        name: Security audit
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+              with:
+                  persist-credentials: false
+            - name: Setup Node.js
+              uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+              with:
+                  node-version: "22"
+            - name: Reject high or critical runtime dependency vulnerabilities
+              run: npm audit --omit=dev --audit-level=high
+
+    deploy-staging:
+        name: Deploy staging
+        needs: [validate-pr-source, quality, docker, cloud, security]
+        if: github.event_name == 'push' && github.ref == 'refs/heads/production' && vars.DEPLOY_STAGING_ENABLED == 'true'
+        runs-on: ubuntu-latest
+        timeout-minutes: 35
+        environment:
+            name: staging
+            url: ${{ vars.STAGING_PUBLIC_URL }}
+        concurrency:
+            group: nhipflow-release
+            cancel-in-progress: false
+        permissions:
+            contents: read
+        env:
+            RELEASE_SHA: ${{ github.sha }}
+            RAILWAY_PROJECT_ID: ${{ vars.RAILWAY_PROJECT_ID }}
+            RAILWAY_SERVICE_ID: ${{ vars.RAILWAY_STAGING_SERVICE_ID }}
+            PUBLIC_URL: ${{ vars.STAGING_PUBLIC_URL }}
+        steps:
+            - name: Checkout tested source
+              uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+              with:
+                  ref: ${{ github.sha }}
+                  persist-credentials: false
+            - name: Setup Node.js
+              uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+              with:
+                  node-version: "22"
+            - name: Install pinned Railway CLI
+              run: npm install --global @railway/cli@5.77.0
+            - name: Validate destination and prepare source
+              run: |
+                  test -n "$RAILWAY_PROJECT_ID"
+                  test -n "$RAILWAY_SERVICE_ID"
+                  node --input-type=module -e 'import { validateOrigin } from "./scripts/VerifyDeployment.mjs"; validateOrigin(process.env.PUBLIC_URL)'
+                  node scripts/PrepareRelease.mjs "$RELEASE_SHA"
+            - name: Reject stale releases
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  latest=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/production" --jq '.object.sha')
+                  test "$latest" = "$RELEASE_SHA" || { echo "::error::A newer production commit exists"; exit 1; }
+            - name: Deploy to Railway staging
+              env:
+                  RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+              run: |
+                  test -n "$RAILWAY_TOKEN"
+                  railway up --ci --project "$RAILWAY_PROJECT_ID" --environment staging --service "$RAILWAY_SERVICE_ID" --message "staging $RELEASE_SHA"
+            - name: Verify live staging release
+              run: node scripts/VerifyDeployment.mjs "$PUBLIC_URL" "$RELEASE_SHA" 600
+            - name: Record verified release
+              run: |
+                  {
+                      echo "## Staging verified"
+                      echo "- Commit: $RELEASE_SHA"
+                      echo "- Run ID: $GITHUB_RUN_ID"
+                      echo "- URL: $PUBLIC_URL"
+                      echo "Use this run ID in Production Deploy after manual acceptance."
+                  } >> "$GITHUB_STEP_SUMMARY"

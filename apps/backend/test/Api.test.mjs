@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { once } from "node:events";
 import { after, before, test } from "node:test";
 import { app } from "../dist/App.js";
+import { releaseCommit } from "../dist/ReleaseInfo.js";
 import { parseCreate } from "../dist/modules/tickets/TicketValidation.js";
 import { nextOccurrence } from "../dist/modules/workflows/RecurringWorker.js";
 import { mapGoogleEvent, monthRange } from "../dist/modules/google/GoogleEvents.js";
@@ -19,6 +20,13 @@ test("health is public", async () => {
     const response = await fetch(baseUrl + "/health");
     assert.equal(response.status, 200);
     assert.equal((await response.json()).status, "ok");
+});
+
+test("version exposes the compiled release identity without caching", async () => {
+    const response = await fetch(baseUrl + "/version");
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    assert.deepEqual(await response.json(), { commit: releaseCommit });
 });
 
 // These requests must be rejected before a database connection is needed.
