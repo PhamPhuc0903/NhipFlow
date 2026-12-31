@@ -14,7 +14,17 @@ export type RepoRow = {
     repo: string;
     enabled: boolean;
     autoStatus: boolean;
-    url: string;
+    url: string | null;
+    mode: "webhook" | "app";
+    revoked: boolean;
+    lastDeliveryAt: string | null;
+};
+export type GithubAppState = {
+    configured: boolean;
+    installUrl: string | null;
+    login: string | null;
+    truncated: boolean;
+    repos: { installationId: string; repositoryId: string; repo: string; private: boolean }[];
 };
 export type Delivery = {
     id: string;
@@ -27,7 +37,13 @@ export type Delivery = {
 export type GithubConfig = { repos: RepoRow[]; deliveries: Delivery[]; configured: boolean };
 export type Secret = { id: string; secret: string; url?: string };
 export type TicketIntegration = {
-    repos: { id: string; repo: string; enabled: boolean; linkId: string | null }[];
+    repos: {
+        id: string;
+        repo: string;
+        enabled: boolean;
+        mode: "webhook" | "app";
+        linkId: string | null;
+    }[];
     artifacts: {
         repo: string;
         kind: string;
@@ -35,6 +51,7 @@ export type TicketIntegration = {
         ref: string;
         url: string;
         state: string;
+        updatedAt: string;
     }[];
 };
 export type Execution = {

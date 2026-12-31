@@ -17,7 +17,8 @@ import {
     Typography,
 } from "antd";
 import { ApiOutlined, GithubOutlined, ReloadOutlined } from "@ant-design/icons";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { GithubAppPanel } from "./GithubAppPanel";
 import dayjs from "dayjs";
 import { useWorkspaces } from "../spaces/WorkspaceContext";
 import { ticketError } from "../tickets/TicketApi";
@@ -279,15 +280,16 @@ function GithubPanel({ space }: { space: string }) {
                 <Alert
                     type="warning"
                     showIcon
-                    message="GitHub is not configured on this server"
+                    message="Manual GitHub webhooks are not configured on this server"
                     description="Ask your server administrator to set TM_INTEGRATIONS_KEY."
                 />
             )}
+            <GithubAppPanel space={space} onConnected={() => setRev((n) => n + 1)} />
             <Card
                 title={
                     <Space>
                         <GithubOutlined />
-                        Connect a repository
+                        Manual webhook connection
                     </Space>
                 }
             >
@@ -339,17 +341,61 @@ function GithubPanel({ space }: { space: string }) {
                     data.repos.map((repo) => (
                         <div className="integration-repo" key={repo.id}>
                             <div>
-                                <Typography.Text strong>{repo.repo}</Typography.Text>{" "}
-                                <Tag color={repo.enabled ? "green" : undefined}>
-                                    {repo.enabled ? "Enabled" : "Disabled"}
-                                </Tag>
-                                <Typography.Paragraph
-                                    type="secondary"
-                                    copyable
-                                    className="integration-code"
+                                <a
+                                    href={"https://github.com/" + repo.repo}
+                                    target="_blank"
+                                    rel="noreferrer"
                                 >
-                                    {repo.url}
-                                </Typography.Paragraph>
+                                    <Typography.Text strong>{repo.repo}</Typography.Text>
+                                </a>{" "}
+                                <Tag>{repo.mode === "app" ? "GitHub App" : "Webhook"}</Tag>
+                                <Tag
+                                    color={
+                                        repo.revoked
+                                            ? "red"
+                                            : !repo.enabled
+                                              ? "default"
+                                              : repo.lastDeliveryAt
+                                                ? "green"
+                                                : "gold"
+                                    }
+                                >
+                                    {repo.revoked
+                                        ? "Reauthorize required"
+                                        : !repo.enabled
+                                          ? "Disabled"
+                                          : repo.lastDeliveryAt
+                                            ? "Webhook verified"
+                                            : "Awaiting delivery"}
+                                </Tag>
+                                {repo.lastDeliveryAt && (
+                                    <div>
+                                        <Typography.Text type="secondary">
+                                            Last delivery: {formatDate(repo.lastDeliveryAt)}
+                                        </Typography.Text>
+                                    </div>
+                                )}
+                                {repo.url && (
+                                    <Typography.Paragraph
+                                        type="secondary"
+                                        copyable
+                                        className="integration-code"
+                                    >
+                                        {repo.url}
+                                    </Typography.Paragraph>
+                                )}
+                                <a
+                                    href={
+                                        "https://github.com/" +
+                                        repo.repo +
+                                        "/settings/" +
+                                        (repo.mode === "app" ? "installations" : "hooks")
+                                    }
+                                    target="_blank"
+                                    rel="noreferrer"
+                                >
+                                    Manage on GitHub
+                                </a>
                             </div>
                             <Space wrap>
                                 <span>
@@ -357,7 +403,7 @@ function GithubPanel({ space }: { space: string }) {
                                     <Switch
                                         size="small"
                                         checked={repo.enabled}
-                                        disabled={busy}
+                                        disabled={busy || repo.revoked}
                                         onChange={(enabled) =>
                                             mutate("/github/" + repo.id, "PATCH", { enabled })
                                         }
@@ -374,24 +420,27 @@ function GithubPanel({ space }: { space: string }) {
                                         }
                                     />
                                 </span>
-                                <Button
-                                    disabled={busy}
-                                    onClick={() =>
-                                        Modal.confirm({
-                                            title: "Rotate webhook secret?",
-                                            content: "Update the secret in GitHub after rotation.",
-                                            onOk: () =>
-                                                mutate(
-                                                    "/github/" + repo.id + "/rotate",
-                                                    "POST",
-                                                    {},
-                                                    true,
-                                                ),
-                                        })
-                                    }
-                                >
-                                    Rotate secret
-                                </Button>
+                                {repo.mode !== "app" && (
+                                    <Button
+                                        disabled={busy}
+                                        onClick={() =>
+                                            Modal.confirm({
+                                                title: "Rotate webhook secret?",
+                                                content:
+                                                    "Update the secret in GitHub after rotation.",
+                                                onOk: () =>
+                                                    mutate(
+                                                        "/github/" + repo.id + "/rotate",
+                                                        "POST",
+                                                        {},
+                                                        true,
+                                                    ),
+                                            })
+                                        }
+                                    >
+                                        Rotate secret
+                                    </Button>
+                                )}
                                 <Button
                                     danger
                                     disabled={busy}
@@ -502,7 +551,15 @@ function History({ space }: { space: string }) {
 
 export default function IntegrationsPage() {
     const { workspaces, error } = useWorkspaces();
-    const [spaceId, setSpace] = useState("");
+    const [params, setParams] = useSearchParams();
+    const [spaceId, setSpace] = useState(() => params.get("space") ?? "");
+    const [githubNotice, setGithubNotice] = useState(() => params.get("githubApp") ?? "");
+    useEffect(() => {
+        if (!params.has("githubApp")) return;
+        const next = new URLSearchParams(params);
+        next.delete("githubApp");
+        setParams(next, { replace: true });
+    }, [params, setParams]);
     const space = workspaces?.find((w) => w.id === spaceId) ?? workspaces?.[0];
     const manager = space?.role === "owner" || space?.role === "admin";
     return (
@@ -524,6 +581,19 @@ export default function IntegrationsPage() {
                 />
             </div>
             {error && <Alert type="error" message={error} />}
+            {githubNotice && (
+                <Alert
+                    type={githubNotice === "authorized" ? "success" : "warning"}
+                    message={
+                        githubNotice === "authorized"
+                            ? "GitHub authorized. Select a repository to finish connecting."
+                            : "GitHub authorization failed or expired. Try again."
+                    }
+                    closable
+                    onClose={() => setGithubNotice("")}
+                    className="integration-app-alert"
+                />
+            )}
             {!workspaces && !error ? (
                 <Spin />
             ) : !space ? (

@@ -12,7 +12,12 @@ docker compose run --rm demo node --test scripts/TestIntegrations.mjs
 
 Không xóa volume database. Migration 11 chỉ thêm bảng, cột và feature marker; có thể chạy lại. Nếu không dùng Docker chạy `npm run db:integrations` sau các migration cũ. Không cần cài package mới.
 
-## GitHub
+## GitHub App (khuyên dùng)
+
+Xem [GitHub App](github-app.md) để kết nối repository thật bằng OAuth, đồng bộ review và CI/CD.
+Manual webhook bên dưới vẫn được hỗ trợ.
+
+## GitHub — Manual webhook
 
 1. Chạy `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"` trên máy chủ, rồi lưu kết quả vào **.env** (root) dưới tên `TM_INTEGRATIONS_KEY`. Giữ key bí mật và ổn định; thay key sẽ vô hiệu hóa mọi chữ ký webhook trước đó. Không commit .env.
 2. Đặt `APP_PUBLIC_URL` thành origin HTTPS công khai của TM và chạy lại Compose. GitHub không thể gửi webhook đến localhost; chỉ tạo repo hoặc kiểm thử JSON cục bộ không đủ để chứng minh kết nối thật.
@@ -47,4 +52,4 @@ Workflows → Automation: thêm điều kiện Priority (optional). Điều ki�
 
 Bản restore-check vẫn chạy trong container tách biệt. Nếu backup có bảng mới, script revoke API tokens và tắt GitHub integrations, ngoài vô hiệu hóa session và reset token cũ. Không chạy restore thay thế trực tiếp database đang dùng.
 
-Đồng bộ Google Calendar hai chiều, báo cáo email theo lịch, GitHub App và webhook outbound là các phần mở rộng riêng, chưa thuộc bản này.
+Đồng bộ Google Calendar hai chiều, báo cáo email theo lịch, GitHub issue sync hai chiều và webhook outbound là các phần mở rộng riêng, chưa thuộc bản này.

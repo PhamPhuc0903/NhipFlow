@@ -1,11 +1,20 @@
 import { useEffect, useState } from "react";
 import { Alert, Button, Card, Empty, Select, Space, Tag, Typography } from "antd";
-import { GithubOutlined, BranchesOutlined, LinkOutlined } from "@ant-design/icons";
+import {
+    GithubOutlined,
+    BranchesOutlined,
+    LinkOutlined,
+    PullRequestOutlined,
+    CheckCircleOutlined,
+    CodeOutlined,
+    CommentOutlined,
+} from "@ant-design/icons";
 import type { Ticket } from "@ticket/shared";
 import { integration, type TicketIntegration } from "./IntegrationApi";
 import { useLiveRevision } from "../realtime/LiveStore";
 import { ticketError } from "../tickets/TicketApi";
 import "./Integrations.css";
+import dayjs from "dayjs";
 
 export function GithubTicketPanel({ ticket }: { ticket: Ticket }) {
     const base = "/tickets/" + ticket.id;
@@ -40,6 +49,36 @@ export function GithubTicketPanel({ ticket }: { ticket: Ticket }) {
     if (!data && !error) return null;
     const linked = data?.repos.filter((r) => r.linkId) ?? [];
     const available = data?.repos.filter((r) => r.enabled && !r.linkId) ?? [];
+    const key = "TM-" + ticket.id;
+    const branch = "feature/" + key;
+    const groups = [
+        { title: "Branches", kinds: ["branch"], icon: <BranchesOutlined /> },
+        { title: "Commits", kinds: ["commit"], icon: <CodeOutlined /> },
+        {
+            title: "Pull requests & reviews",
+            kinds: ["pull_request", "review"],
+            icon: <PullRequestOutlined />,
+        },
+        {
+            title: "CI / CD checks",
+            kinds: ["check_run", "workflow_run"],
+            icon: <CheckCircleOutlined />,
+        },
+    ];
+    const stateColor = (state: string) =>
+        ["success", "merged", "approved", "pushed", "active"].includes(state)
+            ? "green"
+            : [
+                    "failure",
+                    "changes_requested",
+                    "timed_out",
+                    "action_required",
+                    "startup_failure",
+                ].includes(state)
+              ? "red"
+              : ["open", "in_progress", "queued", "requested", "pending", "waiting"].includes(state)
+                ? "blue"
+                : undefined;
     return (
         <Card
             className="integration-ticket"
@@ -54,7 +93,7 @@ export function GithubTicketPanel({ ticket }: { ticket: Ticket }) {
             {error && <Alert type="error" message={error} />}
             <Typography.Text type="secondary">Ticket key</Typography.Text>
             <Typography.Paragraph copyable className="integration-code">
-                {"TM-" + ticket.id}
+                {key}
             </Typography.Paragraph>
             {ticket.canEdit && available.length > 0 && (
                 <Space.Compact block>
@@ -81,7 +120,10 @@ export function GithubTicketPanel({ ticket }: { ticket: Ticket }) {
                 <div className="integration-artifact" key={r.id}>
                     <Space>
                         <GithubOutlined />
-                        {r.repo}
+                        <a href={"https://github.com/" + r.repo} target="_blank" rel="noreferrer">
+                            {r.repo}
+                        </a>
+                        {r.mode === "app" && <Tag>App</Tag>}
                         {!r.enabled && <Tag>Disabled</Tag>}
                     </Space>
                     {ticket.canEdit && (
@@ -99,20 +141,71 @@ export function GithubTicketPanel({ ticket }: { ticket: Ticket }) {
             {!linked.length ? (
                 <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No linked repositories" />
             ) : (
-                <Typography.Paragraph type="secondary">
-                    Include the key in a branch, commit message or pull request to link development
-                    activity.
-                </Typography.Paragraph>
-            )}
-            {data?.artifacts.map((a) => (
-                <div className="integration-artifact" key={a.repo + a.kind + a.ref}>
-                    <a href={a.url} target="_blank" rel="noreferrer">
-                        <BranchesOutlined /> {a.kind === "pull_request" ? "#" + a.ref + " " : ""}
-                        {a.title}
-                    </a>
-                    <Tag>{a.state}</Tag>
+                <div className="integration-dev-group">
+                    <Typography.Text type="secondary">
+                        Create a branch in your repository
+                    </Typography.Text>
+                    <Typography.Paragraph copyable code className="integration-code">
+                        {"git switch -c " + branch}
+                    </Typography.Paragraph>
+                    <Typography.Text type="secondary">
+                        Use the ticket key in a branch or PR title to automatically link activity.
+                    </Typography.Text>
+                    {linked
+                        .filter((r) => r.enabled)
+                        .map((r) => (
+                            <div key={r.id}>
+                                <Button
+                                    type="link"
+                                    size="small"
+                                    href={
+                                        "https://github.com/" +
+                                        r.repo +
+                                        "/compare/" +
+                                        encodeURIComponent(branch) +
+                                        "?expand=1"
+                                    }
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    icon={<PullRequestOutlined />}
+                                >
+                                    Open PR in {r.repo}
+                                </Button>
+                            </div>
+                        ))}
                 </div>
-            ))}
+            )}
+            {groups.map((group) => {
+                const artifacts = data?.artifacts.filter((a) => group.kinds.includes(a.kind)) ?? [];
+                if (!artifacts.length) return null;
+                return (
+                    <div className="integration-dev-group" key={group.title}>
+                        <Typography.Text strong>
+                            {group.icon} {group.title} ({artifacts.length})
+                        </Typography.Text>
+                        {artifacts.map((a) => (
+                            <div className="integration-artifact" key={a.repo + a.kind + a.ref}>
+                                <div className="integration-artifact-main">
+                                    <a href={a.url} target="_blank" rel="noreferrer">
+                                        {a.kind === "review" && <CommentOutlined />}{" "}
+                                        {a.kind === "pull_request" ? "#" + a.ref + " " : ""}
+                                        {a.title}
+                                    </a>
+                                    <Typography.Text
+                                        type="secondary"
+                                        style={{ display: "block", fontSize: 12 }}
+                                    >
+                                        {a.repo} · {dayjs(a.updatedAt).format("MMM D, HH:mm")}
+                                    </Typography.Text>
+                                </div>
+                                <Tag color={stateColor(a.state)}>
+                                    {a.state.replaceAll("_", " ")}
+                                </Tag>
+                            </div>
+                        ))}
+                    </div>
+                );
+            })}
         </Card>
     );
 }
