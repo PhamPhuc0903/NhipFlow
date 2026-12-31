@@ -14,7 +14,7 @@ function usernames(text: string) {
 
 export const mentionAudience = `FROM workspace_members m
     JOIN users u ON u.id=m.user_id AND u.is_active=1 AND u.deleted_at IS NULL
-    WHERE m.workspace_id=? AND m.deleted_at IS NULL AND u.id<>? AND can_view_ticket(?,u.id)=1`;
+    WHERE m.workspace_id=? AND m.deleted_at IS NULL AND u.id<>? AND tm_can_view_ticket(?,u.id)=1`;
 
 export async function prepareMentions(
     db: PoolConnection,

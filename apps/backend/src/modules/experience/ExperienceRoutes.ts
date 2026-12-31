@@ -52,21 +52,21 @@ experienceRoutes.get("/search", async (req, res) => {
         pool.execute<RowDataPacket[]>(
             `SELECT t.id,t.title,w.name spaceName FROM tickets t
                                                            JOIN workspaces w ON w.id=t.workspace_id AND w.deleted_at IS NULL
-             WHERE t.deleted_at IS NULL AND t.title LIKE ? ESCAPE '!' AND can_view_ticket(t.id,?)=1
+             WHERE t.deleted_at IS NULL AND t.title LIKE ? ESCAPE '!' AND tm_can_view_ticket(t.id,?)=1
              ORDER BY (t.title LIKE ? ESCAPE '!') DESC,t.updated_at DESC,t.id LIMIT 12`,
             [match, user, prefix],
         ),
         pool.execute<RowDataPacket[]>(
             `SELECT p.id,p.title,w.name spaceName FROM pages p
                                                            JOIN workspaces w ON w.id=p.workspace_id AND w.deleted_at IS NULL
-             WHERE p.deleted_at IS NULL AND p.is_archived=0 AND p.title LIKE ? ESCAPE '!' AND can_view_page(p.id,?)=1
+             WHERE p.deleted_at IS NULL AND p.is_archived=0 AND p.title LIKE ? ESCAPE '!' AND tm_can_view_page(p.id,?)=1
              ORDER BY (p.title LIKE ? ESCAPE '!') DESC,p.updated_at DESC,p.id LIMIT 12`,
             [match, user, prefix],
         ),
         pool.execute<RowDataPacket[]>(
             `SELECT w.id,w.name title,m.role spaceName FROM workspaces w JOIN workspace_members m
                                                                               ON m.workspace_id=w.id AND m.user_id=? AND m.deleted_at IS NULL
-             WHERE w.deleted_at IS NULL AND w.name LIKE ? ESCAPE '!'
+             WHERE w.deleted_at IS NULL AND w.name LIKE ? ESCAPE '!' AND (w.organization_id IS NULL OR EXISTS (SELECT 1 FROM organization_members o WHERE o.organization_id=w.organization_id AND o.user_id=m.user_id))
              ORDER BY (w.name LIKE ? ESCAPE '!') DESC,w.name,w.id LIMIT 12`,
             [user, match, prefix],
         ),
@@ -115,7 +115,7 @@ experienceRoutes.get("/workload/:space", async (req, res) => {
             `SELECT t.id,t.title,t.status,t.estimate_minutes,
                     DATE_FORMAT(t.start_date,'%Y-%m-%d') startDate,DATE_FORMAT(t.deadline,'%Y-%m-%d') endDate,
                     (SELECT JSON_ARRAYAGG(a.user_id) FROM ticket_assignees a WHERE a.ticket_id=t.id AND a.deleted_at IS NULL) assignees
-             FROM tickets t WHERE t.workspace_id=? AND t.deleted_at IS NULL AND t.status<>'completed' AND can_view_ticket(t.id,?)=1
+             FROM tickets t WHERE t.workspace_id=? AND t.deleted_at IS NULL AND t.status<>'completed' AND tm_can_view_ticket(t.id,?)=1
              ORDER BY t.deadline IS NULL,t.deadline,t.id`,
             [space, user],
         );

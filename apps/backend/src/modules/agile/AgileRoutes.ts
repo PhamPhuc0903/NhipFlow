@@ -66,7 +66,7 @@ async function plan(space: string, user: string): Promise<AgilePlan> {
         `SELECT m.sprint_id AS sprintId,m.ticket_id AS ticketId,m.final_completed AS finalCompleted,m.final_estimate_minutes AS finalEstimateMinutes
          FROM agile_sprint_tickets m JOIN agile_sprints s ON s.id=m.sprint_id
                                      JOIN tickets t ON t.id=m.ticket_id AND t.deleted_at IS NULL AND t.workspace_id=s.workspace_id
-         WHERE s.workspace_id=? AND can_view_ticket(t.id,?)=1`,
+         WHERE s.workspace_id=? AND tm_can_view_ticket(t.id,?)=1`,
         [space, user],
     );
     return {
@@ -135,8 +135,8 @@ agileRoutes.patch("/spaces/:space/sprints/:sprint", async (req, res) => {
             // Freeze completion and effort at close; incomplete tickets automatically rejoin backlog.
             await db.execute(
                 `UPDATE agile_sprint_tickets m JOIN tickets t ON t.id=m.ticket_id
-                    SET m.closed_at=NOW(3),m.final_completed=(t.status='completed'),m.final_estimate_minutes=t.estimate_minutes
-                 WHERE m.sprint_id=? AND m.closed_at IS NULL`,
+                SET m.closed_at=NOW(3),m.final_completed=(t.status='completed'),m.final_estimate_minutes=t.estimate_minutes
+                WHERE m.sprint_id=? AND m.closed_at IS NULL`,
                 [sprint],
             );
             await db.execute(
@@ -208,12 +208,12 @@ async function execution(id: string, user: string): Promise<TicketExecution> {
     );
     const [blockers] = await pool.execute<RowDataPacket[]>(
         `SELECT t.id,t.title,t.status FROM agile_dependencies d JOIN tickets t ON t.id=d.blocker_id
-        WHERE d.ticket_id=? AND t.deleted_at IS NULL AND can_view_ticket(t.id,?)=1 ORDER BY t.title,t.id`,
+         WHERE d.ticket_id=? AND t.deleted_at IS NULL AND tm_can_view_ticket(t.id,?)=1 ORDER BY t.title,t.id`,
         [id, user],
     );
     const [blocking] = await pool.execute<RowDataPacket[]>(
         `SELECT t.id,t.title,t.status FROM agile_dependencies d JOIN tickets t ON t.id=d.ticket_id
-        WHERE d.blocker_id=? AND t.deleted_at IS NULL AND can_view_ticket(t.id,?)=1 ORDER BY t.title,t.id`,
+        WHERE d.blocker_id=? AND t.deleted_at IS NULL AND tm_can_view_ticket(t.id,?)=1 ORDER BY t.title,t.id`,
         [id, user],
     );
     return {
@@ -360,7 +360,7 @@ agileRoutes.post("/tickets/:id/dependencies", async (req, res) => {
             throw new HttpError(400, "Dependencies must belong to the same space");
         const [rows] = await db.execute<RowDataPacket[]>(
             `SELECT d.ticket_id,d.blocker_id FROM agile_dependencies d JOIN tickets t ON t.id=d.ticket_id
-                                                                       JOIN tickets b ON b.id=d.blocker_id WHERE t.workspace_id=? AND t.deleted_at IS NULL AND b.deleted_at IS NULL`,
+            JOIN tickets b ON b.id=d.blocker_id WHERE t.workspace_id=? AND t.deleted_at IS NULL AND b.deleted_at IS NULL`,
             [ticket.workspaceId],
         );
         const edges = new Map<string, string[]>();

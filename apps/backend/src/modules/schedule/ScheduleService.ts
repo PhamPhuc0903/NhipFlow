@@ -18,7 +18,7 @@ export async function getSchedule(
          WHERE t.deleted_at IS NULL
            AND COALESCE(t.start_date, DATE(t.deadline)) <= ?
            AND COALESCE(DATE(t.deadline), t.start_date) >= ?
-           AND can_view_ticket(t.id, ?) = 1
+           AND tm_can_view_ticket(t.id, ?) = 1
          ORDER BY COALESCE(t.start_date, DATE(t.deadline)), t.deadline, t.id`,
         [to, from, userId],
     );

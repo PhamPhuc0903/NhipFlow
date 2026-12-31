@@ -9,9 +9,13 @@ export function NewSpaceButton({
     label = "New space",
     onCreated,
     disabled,
+    organizationId,
+    organizationName,
 }: {
     label?: string;
     disabled?: boolean;
+    organizationId?: string;
+    organizationName?: string;
     onCreated?: (space: TaskWorkspace) => void;
 }) {
     const { createSpace } = useWorkspaces();
@@ -27,7 +31,7 @@ export function NewSpaceButton({
         setSaving(true);
         setError("");
         try {
-            const space = await createSpace(name.trim());
+            const space = await createSpace(name.trim(), organizationId);
             setOpen(false);
             setName("");
             onCreated?.(space);
@@ -53,7 +57,11 @@ export function NewSpaceButton({
                 {label}
             </Button>
             <Modal
-                title="Create a space"
+                title={
+                    organizationName
+                        ? "Create a space in " + organizationName
+                        : "Create an independent space"
+                }
                 open={open}
                 onCancel={() => {
                     if (!saving) setOpen(false);

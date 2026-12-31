@@ -5,7 +5,7 @@ export const WorkspaceContext = createContext<{
     workspaces: TaskWorkspace[] | null;
     error: string;
     reload: () => void;
-    createSpace: (name: string) => Promise<TaskWorkspace>;
+    createSpace: (name: string, organizationId?: string) => Promise<TaskWorkspace>;
 } | null>(null);
 
 export function useWorkspaces() {

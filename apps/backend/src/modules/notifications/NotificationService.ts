@@ -6,8 +6,8 @@ import { HttpError } from "../../http";
 
 // Notifications may outlive a share or an assignment. Recheck access on reads and writes.
 const visible = `n.user_id = ? AND n.deleted_at IS NULL AND n.is_suppressed=FALSE
-    AND (n.ticket_id IS NULL OR can_view_ticket(n.ticket_id, n.user_id) = 1)
-    AND (n.page_id IS NULL OR can_view_page(n.page_id, n.user_id) = 1)`;
+    AND (n.ticket_id IS NULL OR tm_can_view_ticket(n.ticket_id, n.user_id) = 1)
+    AND (n.page_id IS NULL OR tm_can_view_page(n.page_id, n.user_id) = 1)`;
 const inbox = "LEFT JOIN notification_inbox i ON i.notification_id = n.id";
 const folders = {
     News: "i.trashed_at IS NULL AND i.clear_batch_id IS NULL",
@@ -28,9 +28,9 @@ export async function listNotifications(
         `SELECT n.id, n.ticket_id, n.page_id, n.is_read, n.title AS subject, n.body,
                 COALESCE(t.title, p.title) AS item_title, UNIX_TIMESTAMP(n.created_at) * 1000 AS created_ms
          FROM notifications n
-         ${inbox}
+             ${inbox}
          LEFT JOIN tickets t ON t.id = n.ticket_id
-         LEFT JOIN pages p ON p.id = n.page_id
+             LEFT JOIN pages p ON p.id = n.page_id
          WHERE ${visible} AND ${folders[folder]} ${cursor}
          ORDER BY n.created_at DESC, n.id DESC LIMIT ${pageSize + 1}`,
         before ? [userId, userId, before] : [userId],
@@ -69,7 +69,7 @@ export async function clearNotifications(userId: string, id?: string) {
 export async function undoClearAll(userId: string, batchId: string) {
     const [result] = await pool.execute<ResultSetHeader>(
         `UPDATE notification_inbox i JOIN notifications n ON n.id = i.notification_id
-         SET i.clear_batch_id = NULL
+            SET i.clear_batch_id = NULL
          WHERE ${visible} AND i.clear_batch_id = ? AND i.trashed_at IS NULL`,
         [userId, batchId],
     );
@@ -99,7 +99,7 @@ export async function changeNotification(userId: string, id: string, action: unk
         const restore = action === "restore";
         const [result] = await pool.execute<ResultSetHeader>(
             `UPDATE notification_inbox i JOIN notifications n ON n.id = i.notification_id
-             SET ${restore ? "i.trashed_at" : "i.clear_batch_id"} = NULL
+                SET ${restore ? "i.trashed_at" : "i.clear_batch_id"} = NULL
              WHERE ${visible} AND n.id = ? AND ${restore ? folders.Deleted : folders.Cleared}`,
             [userId, id],
         );

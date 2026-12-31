@@ -10,9 +10,10 @@ export async function activeRole(
 ) {
     const [rows] = await db.execute<RowDataPacket[]>(
         `SELECT m.role FROM workspace_members m
-         JOIN workspaces w ON w.id=m.workspace_id AND w.deleted_at IS NULL
-         JOIN users u ON u.id=m.user_id AND u.deleted_at IS NULL AND u.is_active=1
-         WHERE m.workspace_id=? AND m.user_id=? AND m.deleted_at IS NULL ${lock ? "FOR SHARE" : ""}`,
+                                JOIN workspaces w ON w.id=m.workspace_id AND w.deleted_at IS NULL
+                                JOIN users u ON u.id=m.user_id AND u.deleted_at IS NULL AND u.is_active=1
+         WHERE m.workspace_id=? AND m.user_id=? AND m.deleted_at IS NULL
+           AND (w.organization_id IS NULL OR EXISTS (SELECT 1 FROM organization_members o WHERE o.organization_id=w.organization_id AND o.user_id=m.user_id)) ${lock ? "FOR SHARE" : ""}`,
         [space, user],
     );
     return rows.length ? String(rows[0].role) : null;
