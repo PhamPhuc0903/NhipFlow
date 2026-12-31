@@ -6,6 +6,7 @@
 }
 .integration-stack {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 16px;
 }
 .integration-form {
@@ -57,6 +58,37 @@
     }
     .integration-form,
     .integration-github-form {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
+}
+
+.integration-app-alert {
+    margin-bottom: 12px;
+}
+.integration-app-actions {
+    max-width: 100%;
+    margin-bottom: 10px;
+}
+.integration-app-select {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    margin-top: 14px;
+    border-top: 1px solid var(--border-color);
+    padding-top: 16px;
+}
+.integration-app-select > .ant-select {
+    width: 100%;
+}
+.integration-app-select > .ant-btn {
+    justify-self: start;
+}
+.integration-dev-group {
+    margin-top: 14px;
+}
+.integration-artifact-main {
+    min-width: 0;
+}
+.integration-artifact-main small {
+    display: block;
 }
