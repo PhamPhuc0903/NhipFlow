@@ -520,8 +520,8 @@ async function processDelivery(
             for (const a of incoming.filter((a) => a.ids.includes(ticketId))) {
                 await db.execute(
                     `INSERT INTO github_artifacts(link_id,kind,external_key,title,ref,url,state) VALUES (?,?,?,?,?,?,?)
-                    ON DUPLICATE KEY UPDATE title=IF(state='merged',title,VALUES(title)),
-                    state=IF(state='merged' OR (kind IN ('check_run','workflow_run') AND state IN ('success','failure','cancelled','skipped','neutral','timed_out','action_required','stale','startup_failure','completed') AND VALUES(state) IN ('queued','requested','waiting','pending','in_progress','created','rerequested')),state,VALUES(state))`,
+                        ON DUPLICATE KEY UPDATE title=IF(state='merged',title,VALUES(title)),
+                                             state=IF(state='merged' OR (kind IN ('check_run','workflow_run') AND state IN ('success','failure','cancelled','skipped','neutral','timed_out','action_required','stale','startup_failure','completed') AND VALUES(state) IN ('queued','requested','waiting','pending','in_progress','created','rerequested')),state,VALUES(state))`,
                     [link.id, a.kind, tokenHash(a.ref), a.title, a.ref, a.url, a.state],
                 );
                 next = a.next ?? next;
@@ -627,8 +627,8 @@ githubRoutes.get("/spaces/:space/executions", async (req, res) => {
     await requireRole(pool, space, user, true);
     const [rows] = await pool.execute<RowDataPacket[]>(
         `SELECT CAST(e.id AS CHAR) AS id,e.ticket_id AS ticketId,t.title,e.rule_name AS rule,e.trigger_type AS triggerType,
-                e.action_type AS action,e.result,e.created_at AS createdAt FROM automation_executions e JOIN tickets t ON t.id=e.ticket_id
-         WHERE e.workspace_id=? AND t.deleted_at IS NULL AND can_view_ticket(t.id,?)=1 ORDER BY e.id DESC LIMIT 100`,
+        e.action_type AS action,e.result,e.created_at AS createdAt FROM automation_executions e JOIN tickets t ON t.id=e.ticket_id
+        WHERE e.workspace_id=? AND t.deleted_at IS NULL AND tm_can_view_ticket(t.id,?)=1 ORDER BY e.id DESC LIMIT 100`,
         [space, user],
     );
     res.json({ data: rows });

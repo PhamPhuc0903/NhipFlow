@@ -204,7 +204,7 @@ fieldRoutes.get("/spaces/:space/match", async (req, res) => {
     }
     const [rows] = await pool.execute<RowDataPacket[]>(
         `SELECT t.id,v.field_value FROM tickets t JOIN workspaces w ON w.id=t.workspace_id AND w.deleted_at IS NULL
-        LEFT JOIN ticket_custom_values v ON v.ticket_id=t.id AND v.field_id=? WHERE t.workspace_id=? AND t.deleted_at IS NULL AND can_view_ticket(t.id,?)=1`,
+                                                  LEFT JOIN ticket_custom_values v ON v.ticket_id=t.id AND v.field_id=? WHERE t.workspace_id=? AND t.deleted_at IS NULL AND tm_can_view_ticket(t.id,?)=1`,
         [id, space, user],
     );
     res.json({

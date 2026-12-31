@@ -20,8 +20,8 @@ export async function deliverOneEmail() {
                                                            LEFT JOIN notification_preferences p ON p.user_id=u.id AND p.deleted_at IS NULL
              WHERE n.id=? AND n.deleted_at IS NULL AND n.is_suppressed=FALSE AND COALESCE(p.email_enabled,1)=1 AND
                  CASE WHEN n.type='ticket_due_soon' THEN COALESCE(p.email_due_soon,1)=1 ELSE COALESCE(p.email_ticket_change,1)=1 END
-               AND (n.ticket_id IS NULL OR can_view_ticket(n.ticket_id,n.user_id)=1)
-               AND (n.page_id IS NULL OR can_view_page(n.page_id,n.user_id)=1)`,
+               AND (n.ticket_id IS NULL OR tm_can_view_ticket(n.ticket_id,n.user_id)=1)
+               AND (n.page_id IS NULL OR tm_can_view_page(n.page_id,n.user_id)=1)`,
             [item.notification_id],
         );
         if (!notices.length || notices[0].email !== item.to_email) {

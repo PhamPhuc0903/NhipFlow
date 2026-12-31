@@ -1,19 +1,93 @@
-import { FolderOutlined, RightOutlined } from "@ant-design/icons";
-import { Alert, Button, Empty, Spin } from "antd";
+import { FolderOutlined, RightOutlined, TeamOutlined, PlusOutlined } from "@ant-design/icons";
+import { Alert, Button, Empty, Input, Modal, Select, Spin, Tag, Typography } from "antd";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { NewSpaceButton } from "./NewSpaceButton";
 import { useWorkspaces } from "./WorkspaceContext";
+import { organizationApi, type Organization } from "./OrganizationApi";
+import { OrganizationSettings } from "./OrganizationSettings";
+import { useLiveRevision } from "../realtime/LiveStore";
+import { ticketError } from "../tickets/TicketApi";
 import "./Spaces.css";
 
 export default function SpacesPage() {
     const { workspaces, error, reload } = useWorkspaces();
     const navigate = useNavigate();
+    const live = useLiveRevision();
+    const [organizations, setOrganizations] = useState<Organization[]>([]);
+    const [orgError, setOrgError] = useState("");
+    const [orgRevision, setOrgRevision] = useState(0);
+    const [selection, setSelection] = useState("all");
+    const [showSettings, setShowSettings] = useState(false);
+    const [open, setOpen] = useState(false);
+    const [name, setName] = useState("");
+    const [saving, setSaving] = useState(false);
+    const [createError, setCreateError] = useState("");
+    useEffect(() => {
+        const ctl = new AbortController();
+        organizationApi
+            .list(ctl.signal)
+            .then((rows) => {
+                if (!ctl.signal.aborted) {
+                    setOrganizations(rows);
+                    setSelection((current) =>
+                        current === "all" ||
+                        current === "independent" ||
+                        rows.some((o) => o.id === current)
+                            ? current
+                            : "all",
+                    );
+                    setOrgError("");
+                }
+            })
+            .catch((e) => {
+                if (!ctl.signal.aborted) setOrgError(ticketError(e));
+            });
+        return () => ctl.abort();
+    }, [orgRevision, live]);
+    const organization = organizations.find((o) => o.id === selection);
+    const visible = workspaces?.filter(
+        (s) =>
+            selection === "all" ||
+            (selection === "independent" ? !s.organizationId : s.organizationId === selection),
+    );
+    const independent = workspaces?.filter((s) => !s.organizationId) ?? [];
+    const canCreate =
+        selection === "all" ||
+        selection === "independent" ||
+        Boolean(organization && organization.role !== "member");
+    async function createOrganization() {
+        if (!name.trim() || saving) return;
+        setSaving(true);
+        setCreateError("");
+        try {
+            const org = await organizationApi.create(name.trim());
+            setOrganizations((old) => [...old, org]);
+            setSelection(org.id);
+            setShowSettings(true);
+            setOpen(false);
+            setName("");
+        } catch (e) {
+            setCreateError(ticketError(e));
+        } finally {
+            setSaving(false);
+        }
+    }
     return (
         <section className="spaces-page">
             <div className="spaces-heading">
-                <h1>Spaces</h1>
-                {workspaces && (
-                    <NewSpaceButton onCreated={(space) => navigate("/spaces/" + space.id)} />
+                <div>
+                    <h1>Spaces</h1>
+                    <Typography.Text type="secondary">
+                        Organize your projects and manage team access.
+                    </Typography.Text>
+                </div>
+                {workspaces && canCreate && (
+                    <NewSpaceButton
+                        organizationId={organization?.id}
+                        organizationName={organization?.name}
+                        onCreated={(space) => navigate("/spaces/" + space.id)}
+                    />
                 )}
             </div>
             {error && (
@@ -24,24 +98,116 @@ export default function SpacesPage() {
                     action={<Button onClick={reload}>Retry</Button>}
                 />
             )}
+            {orgError && (
+                <Alert
+                    type="error"
+                    showIcon
+                    message={orgError}
+                    action={<Button onClick={() => setOrgRevision((n) => n + 1)}>Retry</Button>}
+                />
+            )}
+            <div className="organization-toolbar">
+                <div className="organization-picker">
+                    <TeamOutlined aria-hidden />
+                    <Select
+                        aria-label="Filter Spaces by organization"
+                        value={selection}
+                        options={[
+                            { label: "All my Spaces", value: "all" },
+                            { label: "Independent Spaces", value: "independent" },
+                            ...organizations.map((o) => ({ value: o.id, label: o.name })),
+                        ]}
+                        onChange={(value) => {
+                            setSelection(value);
+                            setShowSettings(false);
+                        }}
+                    />
+                </div>
+                {organization && <Tag>{organization.role}</Tag>}
+                {organization && (
+                    <Button onClick={() => setShowSettings((v) => !v)}>
+                        {showSettings ? "Hide settings" : "Organization settings"}
+                    </Button>
+                )}
+                <Button
+                    type="primary"
+                    icon={<PlusOutlined />}
+                    onClick={() => {
+                        setCreateError("");
+                        setOpen(true);
+                    }}
+                >
+                    New organization
+                </Button>
+            </div>
+            {organization && showSettings && (
+                <OrganizationSettings
+                    key={organization.id}
+                    organization={organization}
+                    independent={independent}
+                    onChanged={(org) =>
+                        setOrganizations((old) => old.map((o) => (o.id === org.id ? org : o)))
+                    }
+                    onRemoved={() => {
+                        setOrganizations((old) => old.filter((o) => o.id !== organization.id));
+                        setSelection("all");
+                        setShowSettings(false);
+                    }}
+                    onAdopted={reload}
+                />
+            )}
             {!workspaces ? (
                 !error && <Spin />
-            ) : workspaces.length ? (
+            ) : visible?.length ? (
                 <div className="spaces-grid">
-                    {workspaces.map((space) => (
+                    {visible.map((space) => (
                         <Link className="space-card" key={space.id} to={"/spaces/" + space.id}>
                             <FolderOutlined className="space-card-icon" aria-hidden />
                             <div className="space-card-info">
                                 <strong>{space.name}</strong>
-                                <span>{space.role}</span>
+                                <span>
+                                    {space.role} ·{" "}
+                                    {organizations.find((o) => o.id === space.organizationId)
+                                        ?.name ??
+                                        (space.organizationId ? "Organization" : "Independent")}
+                                </span>
                             </div>
                             <RightOutlined aria-hidden />
                         </Link>
                     ))}
                 </div>
             ) : (
-                <Empty description="No spaces yet" />
+                <Empty description="No accessible Spaces in this view" />
             )}
+            <Modal
+                title="Create an organization"
+                open={open}
+                onCancel={() => {
+                    if (!saving) setOpen(false);
+                }}
+                onOk={() => void createOrganization()}
+                okText="Create"
+                confirmLoading={saving}
+                okButtonProps={{ disabled: !name.trim() }}
+                cancelButtonProps={{ disabled: saving }}
+            >
+                {createError && (
+                    <Alert type="error" message={createError} className="organization-alert" />
+                )}
+                <Typography.Paragraph type="secondary">
+                    Create a team for related Spaces. Organization members need explicit access to
+                    each Space.
+                </Typography.Paragraph>
+                <Input
+                    aria-label="New organization name"
+                    placeholder="e.g. Engineering"
+                    value={name}
+                    maxLength={120}
+                    disabled={saving}
+                    onChange={(e) => setName(e.target.value)}
+                    onPressEnter={() => void createOrganization()}
+                />
+            </Modal>
         </section>
     );
 }

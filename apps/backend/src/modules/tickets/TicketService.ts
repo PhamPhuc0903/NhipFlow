@@ -16,7 +16,7 @@ const selectTickets = `
            (SELECT COUNT(*) FROM agile_checklist_items c WHERE c.ticket_id=t.id AND c.is_done=1) AS checklist_done,
            (SELECT COALESCE(SUM(l.minutes),0) FROM agile_worklogs l WHERE l.ticket_id=t.id) AS logged_minutes,
            EXISTS (SELECT 1 FROM agile_dependencies d JOIN tickets b ON b.id=d.blocker_id AND b.deleted_at IS NULL
-                   WHERE d.ticket_id=t.id AND b.status<>'completed' AND can_view_ticket(b.id,?)=1) AS blocked, DATE_FORMAT(t.start_date, '%Y-%m-%d') AS start_date,
+                   WHERE d.ticket_id=t.id AND b.status<>'completed' AND tm_can_view_ticket(b.id,?)=1) AS blocked, DATE_FORMAT(t.start_date, '%Y-%m-%d') AS start_date,
            DATE_FORMAT(t.created_at, '%Y-%m-%d %H:%i:%s.%f') AS created_at,
            (m.role IN ('owner','admin','member') AND t.created_by=m.user_id) AS can_delete,
            (m.user_id IS NOT NULL AND COALESCE((SELECT f.following FROM ticket_follow_preferences f WHERE f.ticket_id=t.id AND f.user_id=m.user_id),1)=1) AS following,
@@ -52,7 +52,7 @@ const selectTickets = `
             WHERE a.ticket_id = t.id AND a.deleted_at IS NULL) AS assignees
     FROM tickets t JOIN workspaces w ON w.id = t.workspace_id AND w.deleted_at IS NULL
                    LEFT JOIN workspace_members m ON m.workspace_id = t.workspace_id AND m.user_id = ? AND m.deleted_at IS NULL
-    WHERE t.deleted_at IS NULL AND can_view_ticket(t.id, ?) = 1`;
+    WHERE t.deleted_at IS NULL AND tm_can_view_ticket(t.id, ?) = 1`;
 
 function toTicket(row: RowDataPacket): Ticket {
     return {
@@ -252,8 +252,8 @@ export async function updateTicketInTransaction(
         if (updated.assignees.length) {
             const [members] = await db.query<RowDataPacket[]>(
                 `SELECT m.user_id FROM workspace_members m
-                    JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL AND u.is_active = 1
-                    WHERE m.workspace_id = ? AND m.deleted_at IS NULL AND m.user_id IN (?) FOR SHARE`,
+                                           JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL AND u.is_active = 1
+                 WHERE m.workspace_id = ? AND m.deleted_at IS NULL AND m.user_id IN (?) FOR SHARE`,
                 [ticket.workspaceId, updated.assignees],
             );
             if (members.length !== updated.assignees.length)

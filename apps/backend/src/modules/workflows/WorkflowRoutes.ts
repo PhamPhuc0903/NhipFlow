@@ -97,7 +97,7 @@ workflowRoutes.get("/:space", async (req, res) => {
     const [recurring] = await pool.execute<RowDataPacket[]>(
         `SELECT r.*,DATE_FORMAT(r.next_date,'%Y-%m-%d') AS next_day,
                 DATE_FORMAT(r.last_run_date,'%Y-%m-%d') AS last_day,
-                IF(can_view_ticket(r.last_ticket_id,?)=1,r.last_ticket_id,NULL) AS visible_ticket
+                IF(tm_can_view_ticket(r.last_ticket_id,?)=1,r.last_ticket_id,NULL) AS visible_ticket
          FROM workflow_recurring r WHERE r.workspace_id=? AND r.user_id=? ORDER BY r.name,r.id`,
         [user, space, user],
     );

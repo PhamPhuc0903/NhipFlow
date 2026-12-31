@@ -38,8 +38,10 @@ export const ticketApi = {
         request<{ data: TaskWorkspace[] }>("/workspaces", "GET", undefined, signal).then(
             (r) => r.data,
         ),
-    createWorkspace: (name: string) =>
-        request<{ data: TaskWorkspace }>("/workspaces", "POST", { name }).then((r) => r.data),
+    createWorkspace: (name: string, organizationId?: string) =>
+        request<{ data: TaskWorkspace }>("/workspaces", "POST", { name, organizationId }).then(
+            (r) => r.data,
+        ),
     members: (id: string, signal?: AbortSignal) =>
         request<{ data: WorkspaceMember[] }>(
             `/workspaces/${id}/members`,

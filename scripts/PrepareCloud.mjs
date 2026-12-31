@@ -55,6 +55,7 @@ const migrations = [
     "SetupProduction.mjs",
     "SetupPersonal.mjs",
     "SetupIntegrations.mjs",
+    "SetupOrganizations.mjs",
 ];
 
 async function waitForSchema() {

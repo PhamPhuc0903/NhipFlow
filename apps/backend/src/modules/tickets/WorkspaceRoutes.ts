@@ -7,6 +7,7 @@ import { inTransaction } from "./TicketService";
 
 import { recordAudit } from "../production/AuditService";
 import { workspaceRole } from "./WorkspaceAccess";
+import { organizationManager, organizationRole } from "../organizations/OrganizationAccess";
 
 export const workspaceRoutes = Router();
 
@@ -41,9 +42,9 @@ async function members(id: string) {
 }
 workspaceRoutes.get("/", async (_req, res) => {
     const [rows] = await pool.execute<RowDataPacket[]>(
-        `SELECT w.id, w.name, m.role FROM workspace_members m
-                                              JOIN workspaces w ON w.id=m.workspace_id AND w.deleted_at IS NULL
-         WHERE m.user_id=? AND m.deleted_at IS NULL ORDER BY w.name,w.id`,
+        `SELECT w.id, w.name, m.role, w.organization_id AS organizationId FROM workspace_members m
+                                                                                   JOIN workspaces w ON w.id=m.workspace_id AND w.deleted_at IS NULL
+         WHERE m.user_id=? AND m.deleted_at IS NULL AND (w.organization_id IS NULL OR EXISTS (SELECT 1 FROM organization_members o WHERE o.organization_id=w.organization_id AND o.user_id=m.user_id)) ORDER BY w.name,w.id`,
         [res.locals.userId],
     );
     res.json({ success: true, data: rows });
@@ -51,26 +52,32 @@ workspaceRoutes.get("/", async (_req, res) => {
 workspaceRoutes.post("/", async (req, res) => {
     const name = spaceName(req.body?.name);
     const id = randomUUID();
+    const organizationId =
+        req.body?.organizationId == null ? null : uuid(req.body.organizationId, "organization ID");
     await inTransaction(async (db) => {
-        await db.execute("INSERT INTO workspaces (id,name,owner_id) VALUES (?,?,?)", [
-            id,
-            name,
-            res.locals.userId,
-        ]);
+        if (organizationId) await organizationManager(db, organizationId, res.locals.userId);
+        await db.execute(
+            "INSERT INTO workspaces (id,name,owner_id,organization_id) VALUES (?,?,?,?)",
+            [id, name, res.locals.userId, organizationId],
+        );
         await recordAudit(db, id, res.locals.userId, "space_created", null, { name });
     });
-    res.status(201).json({ success: true, data: { id, name, role: "owner" } });
+    res.status(201).json({ success: true, data: { id, name, role: "owner", organizationId } });
 });
 workspaceRoutes.patch("/:id", async (req, res) => {
     const id = uuid(req.params.id, "workspace ID");
     const name = spaceName(req.body?.name);
-    const role = await inTransaction(async (db) => {
+    const data = await inTransaction(async (db) => {
         const role = await manager(db, id, res.locals.userId);
         await db.execute("UPDATE workspaces SET name=? WHERE id=?", [name, id]);
         await recordAudit(db, id, res.locals.userId, "space_renamed", null, { name });
-        return role;
+        const [[space]] = await db.execute<RowDataPacket[]>(
+            "SELECT organization_id AS organizationId FROM workspaces WHERE id=?",
+            [id],
+        );
+        return { id, name, role, organizationId: space.organizationId };
     });
-    res.json({ success: true, data: { id, name, role } });
+    res.json({ success: true, data });
 });
 workspaceRoutes.delete("/:id", async (req, res) => {
     const id = uuid(req.params.id, "workspace ID");
@@ -103,6 +110,11 @@ workspaceRoutes.post("/:id/members", async (req, res) => {
         );
         if (users.length !== 1) throw new HttpError(404, "Registered account not found");
         const target = users[0].id;
+        const [[space]] = await db.execute<RowDataPacket[]>(
+            "SELECT organization_id FROM workspaces WHERE id=?",
+            [id],
+        );
+        if (space.organization_id) await organizationRole(db, space.organization_id, target, true);
         const [existing] = await db.execute<RowDataPacket[]>(
             "SELECT role,deleted_at FROM workspace_members WHERE workspace_id=? AND user_id=? FOR UPDATE",
             [id, target],
