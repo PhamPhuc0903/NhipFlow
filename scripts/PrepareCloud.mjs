@@ -24,6 +24,20 @@ if (process.env.TM_INTEGRATIONS_KEY && !/^[a-f0-9]{64}$/i.test(process.env.TM_IN
 if (Boolean(process.env.GOOGLE_CLIENT_ID) !== Boolean(process.env.GOOGLE_CLIENT_SECRET))
     throw new Error("Configure both Google OAuth credentials or neither");
 
+const githubApp = [
+    "GITHUB_APP_SLUG",
+    "GITHUB_APP_CLIENT_ID",
+    "GITHUB_APP_CLIENT_SECRET",
+    "GITHUB_APP_WEBHOOK_SECRET",
+];
+if (
+    githubApp.some((name) => process.env[name]?.trim()) &&
+    (!githubApp.every((name) => process.env[name]?.trim()) ||
+        !/^[a-z0-9][a-z0-9-]{0,99}$/i.test(process.env.GITHUB_APP_SLUG.trim()) ||
+        process.env.GITHUB_APP_WEBHOOK_SECRET.trim().length < 32)
+)
+    throw new Error("Configure all GitHub App variables together, with a strong webhook secret");
+
 if (Boolean(process.env.RESEND_API_KEY) !== Boolean(process.env.MAIL_FROM))
     throw new Error("Configure both RESEND_API_KEY and MAIL_FROM or neither");
 

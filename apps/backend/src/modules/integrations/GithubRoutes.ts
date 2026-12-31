@@ -1,5 +1,6 @@
 import { createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { Router } from "express";
+import type { Request } from "express";
 import type { PoolConnection, RowDataPacket } from "mysql2/promise";
 import type { Status } from "@ticket-management/shared";
 import pool from "../../../../../lib/database.js";
@@ -8,6 +9,12 @@ import { limitAccount, limitIp, tokenHash, publicUrl } from "../auth/AuthSecurit
 import { getTicket, inTransaction, updateTicketInTransaction } from "../tickets/TicketService";
 import { object } from "../workflows/WorkflowValidation";
 import { activeRole, isManager, requireRole } from "./IntegrationAccess";
+import {
+    githubAppConfig,
+    githubNumber,
+    githubRepoName as repoName,
+    requireGithubApp,
+} from "./GithubAppConfig";
 
 export const githubRoutes = Router();
 export const githubHooks = Router();
@@ -20,15 +27,6 @@ function secret(salt: string) {
     return createHmac("sha256", Buffer.from(key, "hex"))
         .update("tm-github-v1:" + salt)
         .digest("hex");
-}
-function repoName(value: unknown) {
-    if (
-        typeof value !== "string" ||
-        !/^[a-z0-9][a-z0-9-]{0,38}\/[a-z0-9_.-]{1,100}$/i.test(value) ||
-        [".", ".."].includes(value.split("/")[1])
-    )
-        throw new HttpError(400, "Enter a GitHub repository as owner/name");
-    return value.toLowerCase();
 }
 async function lockConfig(db: PoolConnection, id: string) {
     const [rows] = await db.execute<RowDataPacket[]>(
@@ -43,12 +41,12 @@ githubRoutes.get("/spaces/:space/github", async (req, res) => {
         user = res.locals.userId;
     await requireRole(pool, space, user, true);
     const [repos] = await pool.execute<RowDataPacket[]>(
-        "SELECT id,repo,enabled,auto_status AS autoStatus FROM github_integrations WHERE workspace_id=? ORDER BY repo",
+        "SELECT id,repo,enabled,auto_status AS autoStatus,app_installation_id,app_access_revoked,verified_at FROM github_integrations WHERE workspace_id=? ORDER BY repo",
         [space],
     );
     const [deliveries] = await pool.execute<RowDataPacket[]>(
         `SELECT d.delivery_id AS id,g.repo,d.event_type AS event,d.matched,d.moved,d.created_at AS createdAt
-        FROM github_deliveries d JOIN github_integrations g ON g.id=d.integration_id WHERE g.workspace_id=? ORDER BY d.created_at DESC,d.delivery_id DESC LIMIT 50`,
+         FROM github_deliveries d JOIN github_integrations g ON g.id=d.integration_id WHERE g.workspace_id=? ORDER BY d.created_at DESC,d.delivery_id DESC LIMIT 50`,
         [space],
     );
     res.json({
@@ -58,7 +56,10 @@ githubRoutes.get("/spaces/:space/github", async (req, res) => {
                 repo: r.repo,
                 enabled: Boolean(r.enabled),
                 autoStatus: Boolean(r.autoStatus),
-                url: publicUrl().origin + hookPath(r.id),
+                mode: r.app_installation_id ? "app" : "webhook",
+                revoked: Boolean(r.app_access_revoked),
+                lastDeliveryAt: r.verified_at,
+                url: r.app_installation_id ? null : publicUrl().origin + hookPath(r.id),
             })),
             deliveries,
             configured: /^[a-f0-9]{64}$/i.test(process.env.TM_INTEGRATIONS_KEY ?? ""),
@@ -113,10 +114,25 @@ githubRoutes.patch("/github/:id", async (req, res) => {
     await inTransaction(async (db) => {
         const r = await lockConfig(db, id);
         await requireRole(db, r.workspace_id, user, true, true);
-        if (b.enabled === true) secret(r.secret_salt);
+        if (b.enabled === true) {
+            if (r.app_installation_id) {
+                requireGithubApp();
+                if (r.app_access_revoked)
+                    throw new HttpError(
+                        409,
+                        "Authorize GitHub App again to reconnect this repository",
+                    );
+            } else secret(r.secret_salt);
+        }
         await db.execute(
-            "UPDATE github_integrations SET enabled=?,auto_status=?,configured_by=? WHERE id=?",
-            [b.enabled ?? r.enabled, b.autoStatus ?? r.auto_status, user, id],
+            "UPDATE github_integrations SET enabled=?,auto_status=?,configured_by=?,verified_at=IF(?=0,NULL,verified_at) WHERE id=?",
+            [
+                b.enabled ?? r.enabled,
+                b.autoStatus ?? r.auto_status,
+                user,
+                b.enabled ?? r.enabled,
+                id,
+            ],
         );
     });
     res.json({ data: true });
@@ -129,8 +145,10 @@ githubRoutes.post("/github/:id/rotate", async (req, res) => {
     await inTransaction(async (db) => {
         const r = await lockConfig(db, id);
         await requireRole(db, r.workspace_id, user, true, true);
+        if (r.app_installation_id)
+            throw new HttpError(409, "GitHub App uses the server webhook secret");
         await db.execute(
-            "UPDATE github_integrations SET secret_salt=?,configured_by=? WHERE id=?",
+            "UPDATE github_integrations SET secret_salt=?,configured_by=?,verified_at=NULL WHERE id=?",
             [salt, user, id],
         );
     });
@@ -152,13 +170,13 @@ githubRoutes.get("/tickets/:id", async (req, res) => {
         t = await getTicket(user, id);
     await requireRole(pool, t.workspaceId, user);
     const [repos] = await pool.execute<RowDataPacket[]>(
-        `SELECT g.id,g.repo,g.enabled,l.id AS linkId FROM github_integrations g
-      LEFT JOIN github_ticket_links l ON l.integration_id=g.id AND l.ticket_id=? WHERE g.workspace_id=? AND (g.enabled=1 OR l.id IS NOT NULL) ORDER BY g.repo`,
+        `SELECT g.id,g.repo,g.enabled,IF(g.app_installation_id IS NULL,'webhook','app') AS mode,l.id AS linkId FROM github_integrations g
+                                                                                                                        LEFT JOIN github_ticket_links l ON l.integration_id=g.id AND l.ticket_id=? WHERE g.workspace_id=? AND (g.enabled=1 OR l.id IS NOT NULL) ORDER BY g.repo`,
         [id, t.workspaceId],
     );
     const [artifacts] = await pool.execute<RowDataPacket[]>(
-        `SELECT g.repo,a.kind,a.title,a.ref,a.url,a.state FROM github_artifacts a JOIN github_ticket_links l ON l.id=a.link_id
-        JOIN github_integrations g ON g.id=l.integration_id WHERE l.ticket_id=? AND g.workspace_id=? ORDER BY a.updated_at DESC LIMIT 100`,
+        `SELECT g.repo,a.kind,a.title,a.ref,a.url,a.state,a.updated_at AS updatedAt FROM github_artifacts a JOIN github_ticket_links l ON l.id=a.link_id
+                                                                                                            JOIN github_integrations g ON g.id=l.integration_id WHERE l.ticket_id=? AND g.workspace_id=? ORDER BY a.updated_at DESC LIMIT 100`,
         [id, t.workspaceId],
     );
     res.json({ data: { repos, artifacts } });
@@ -199,13 +217,14 @@ githubRoutes.delete("/tickets/:id/repos/:repo", async (req, res) => {
 });
 
 type Artifact = {
-    kind: "branch" | "commit" | "pull_request";
+    kind: "branch" | "commit" | "pull_request" | "review" | "check_run" | "workflow_run";
     ref: string;
     title: string;
     url: string;
     state: string;
     ids: string[];
     next: Status | null;
+    related?: { kind: "commit" | "pull_request" | "branch"; ref: string }[];
 };
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 function keys(text: string) {
@@ -293,6 +312,97 @@ function artifacts(event: string, body: Record<string, unknown>, repo: string): 
                 ids,
                 next: merged ? "completed" : state === "open" ? "in review" : null,
             });
+    } else if (
+        event === "pull_request_review" &&
+        ["submitted", "edited", "dismissed"].includes(str(body.action))
+    ) {
+        const pr = record(body.pull_request),
+            review = record(body.review);
+        const number = githubNumber(pr.number),
+            id = githubNumber(review.id);
+        if (!number || !id) return [];
+        const branch = str(record(pr.head).ref);
+        const state = body.action === "dismissed" ? "dismissed" : str(review.state).toLowerCase();
+        if (!["approved", "changes_requested", "commented", "dismissed"].includes(state)) return [];
+        result.push({
+            kind: "review",
+            ref: id,
+            title: (
+                "Review · " +
+                (str(record(review.user).login) || "GitHub") +
+                " · #" +
+                number
+            ).slice(0, 255),
+            url: base + "/pull/" + number + "#pullrequestreview-" + id,
+            state,
+            ids: keys(str(pr.title) + " " + str(pr.body) + " " + branch),
+            next: null,
+            related: [{ kind: "pull_request", ref: number }],
+        });
+    } else if (event === "workflow_run" || event === "check_run") {
+        if (
+            !["requested", "in_progress", "completed", "created", "rerequested"].includes(
+                str(body.action),
+            )
+        )
+            return [];
+        const run = record(body[event]);
+        const id = githubNumber(run.id);
+        if (!id) return [];
+        const sha = str(run.head_sha),
+            branch = str(run.head_branch);
+        const suiteBranch = str(record(run.check_suite).head_branch);
+        const related: NonNullable<Artifact["related"]> = [];
+        if (/^[a-f0-9]{40}$/i.test(sha)) related.push({ kind: "commit", ref: sha });
+        if (branch && branch.length <= 255) related.push({ kind: "branch", ref: branch });
+        if (suiteBranch && suiteBranch.length <= 255)
+            related.push({ kind: "branch", ref: suiteBranch });
+        for (const pr of Array.isArray(run.pull_requests) ? run.pull_requests.slice(0, 10) : []) {
+            const number = githubNumber(record(pr).number);
+            if (number) related.push({ kind: "pull_request", ref: number });
+        }
+        const state = (str(run.conclusion) || str(run.status) || str(body.action)).toLowerCase();
+        if (
+            ![
+                "queued",
+                "requested",
+                "waiting",
+                "pending",
+                "in_progress",
+                "completed",
+                "success",
+                "failure",
+                "cancelled",
+                "skipped",
+                "neutral",
+                "timed_out",
+                "action_required",
+                "stale",
+                "startup_failure",
+                "created",
+                "rerequested",
+            ].includes(state)
+        )
+            return [];
+        // Do not follow untrusted URLs from check providers; generate GitHub URLs ourselves.
+        const attempt = githubNumber(run.run_attempt) ?? "1";
+        result.push({
+            kind: event,
+            ref: event === "workflow_run" ? id + ":" + attempt : id,
+            title: (
+                str(run.name) || (event === "workflow_run" ? "Workflow" : "Check") + " #" + id
+            ).slice(0, 255),
+            url:
+                event === "workflow_run"
+                    ? base + "/actions/runs/" + id
+                    : /^[a-f0-9]{40}$/i.test(sha)
+                      ? base + "/commit/" + sha + "/checks"
+                      : base + "/actions",
+            state,
+            ids: keys(branch + " " + suiteBranch + " " + str(run.display_title)),
+            next: null,
+            related,
+        });
     }
     return result;
 }
@@ -303,42 +413,84 @@ function advance(current: Status, next: Status | null) {
     return next === "completed";
 }
 
-githubHooks.post("/:id", async (req, res) => {
-    const id = uuid(req.params.id, "integration");
-    limitIp(req, "github-hook", 600);
+function webhookRequest(req: Request) {
     const delivery = uuid(req.get("x-github-delivery"), "delivery");
-    const event = req.get("x-github-event") ?? "",
-        signature = req.get("x-hub-signature-256") ?? "";
+    const event = req.get("x-github-event") ?? "";
+    const signature = req.get("x-hub-signature-256") ?? "";
     if (
         !Buffer.isBuffer(req.body) ||
         !/^[a-z_]{1,40}$/.test(event) ||
         !/^sha256=[a-f0-9]{64}$/i.test(signature)
     )
         throw new HttpError(401, "Invalid webhook signature or body");
-    const raw: Buffer = req.body;
-    const data = await inTransaction(async (db) => {
+    return { delivery, event, signature, raw: req.body as Buffer };
+}
+type HookRequest = ReturnType<typeof webhookRequest>;
+function verifySignature(hook: HookRequest, key: string) {
+    const expected = createHmac("sha256", key).update(hook.raw).digest();
+    if (!timingSafeEqual(expected, Buffer.from(hook.signature.slice(7), "hex")))
+        throw new HttpError(401, "Invalid webhook signature");
+}
+function parsePayload(raw: Buffer) {
+    try {
+        return object(JSON.parse(raw.toString("utf8")), "payload");
+    } catch {
+        throw new HttpError(400, "Invalid webhook JSON");
+    }
+}
+type AppIdentity = { installationId: string; repositoryId: string };
+async function processDelivery(
+    id: string,
+    hook: HookRequest,
+    appIdentity?: AppIdentity,
+    parsed?: Record<string, unknown>,
+) {
+    return inTransaction(async (db) => {
         const r = await lockConfig(db, id);
-        const expected = createHmac("sha256", secret(r.secret_salt)).update(raw).digest();
-        if (!timingSafeEqual(expected, Buffer.from(signature.slice(7), "hex")))
-            throw new HttpError(401, "Invalid webhook signature");
-        limitAccount("github-hook", id, 300);
-        if (!r.enabled || !isManager(await activeRole(db, r.workspace_id, r.configured_by, true)))
-            throw new HttpError(403, "Integration disabled or manager unavailable");
-        let body: Record<string, unknown>;
-        try {
-            body = object(JSON.parse(raw.toString("utf8")), "payload");
-        } catch {
-            throw new HttpError(400, "Invalid webhook JSON");
+        if (appIdentity) {
+            if (
+                String(r.app_installation_id) !== appIdentity.installationId ||
+                String(r.app_repository_id) !== appIdentity.repositoryId ||
+                r.app_access_revoked
+            )
+                return { matched: 0, moved: 0, replayed: false, ignored: true };
+        } else {
+            if (r.app_installation_id) throw new HttpError(403, "Repository uses GitHub App");
+            verifySignature(hook, secret(r.secret_salt));
         }
-        if (str(record(body.repository).full_name).toLowerCase() !== r.repo)
+        limitAccount("github-hook", id, 300);
+        if (!r.enabled || !isManager(await activeRole(db, r.workspace_id, r.configured_by, true))) {
+            if (appIdentity) return { matched: 0, moved: 0, replayed: false, ignored: true };
+            throw new HttpError(403, "Integration disabled or manager unavailable");
+        }
+        const body = parsed ?? parsePayload(hook.raw);
+        const name = str(record(body.repository).full_name).toLowerCase();
+        if (name !== r.repo) {
+            // Stable IDs prevent impersonation; a rename is deliberately reconciled by reauthorizing.
+            if (appIdentity) return { matched: 0, moved: 0, replayed: false, ignored: true };
             throw new HttpError(403, "Repository mismatch");
+        }
         const [prior] = await db.execute<RowDataPacket[]>(
             "SELECT matched,moved FROM github_deliveries WHERE integration_id=? AND delivery_id=?",
-            [id, delivery],
+            [id, hook.delivery],
         );
         if (prior.length)
             return { matched: prior[0].matched, moved: prior[0].moved, replayed: true };
-        const incoming = artifacts(event, body, r.repo);
+        const incoming = artifacts(hook.event, body, r.repo);
+        // Checks and review events often omit the ticket key. Match already-linked PRs,
+        // branches and commits within this repository only.
+        for (const a of incoming) {
+            for (const relation of a.related ?? []) {
+                const [related] = await db.execute<RowDataPacket[]>(
+                    `SELECT l.ticket_id FROM github_artifacts a JOIN github_ticket_links l ON l.id=a.link_id
+                     WHERE l.integration_id=? AND a.kind=? AND a.external_key=? ORDER BY l.ticket_id LIMIT 10`,
+                    [id, relation.kind, tokenHash(relation.ref)],
+                );
+                a.ids = [
+                    ...new Set([...a.ids, ...related.map((row) => String(row.ticket_id))]),
+                ].slice(0, 10);
+            }
+        }
         const ticketIds = [...new Set(incoming.flatMap((a) => a.ids))].slice(0, 10);
         let matched = 0,
             moved = 0;
@@ -368,7 +520,8 @@ githubHooks.post("/:id", async (req, res) => {
             for (const a of incoming.filter((a) => a.ids.includes(ticketId))) {
                 await db.execute(
                     `INSERT INTO github_artifacts(link_id,kind,external_key,title,ref,url,state) VALUES (?,?,?,?,?,?,?)
-                  ON DUPLICATE KEY UPDATE title=IF(state='merged',title,VALUES(title)),state=IF(state='merged',state,VALUES(state))`,
+                    ON DUPLICATE KEY UPDATE title=IF(state='merged',title,VALUES(title)),
+                    state=IF(state='merged' OR (kind IN ('check_run','workflow_run') AND state IN ('success','failure','cancelled','skipped','neutral','timed_out','action_required','stale','startup_failure','completed') AND VALUES(state) IN ('queued','requested','waiting','pending','in_progress','created','rerequested')),state,VALUES(state))`,
                     [link.id, a.kind, tokenHash(a.ref), a.title, a.ref, a.url, a.state],
                 );
                 next = a.next ?? next;
@@ -384,11 +537,88 @@ githubHooks.post("/:id", async (req, res) => {
         }
         await db.execute(
             "INSERT INTO github_deliveries(integration_id,delivery_id,event_type,matched,moved) VALUES (?,?,?,?,?)",
-            [id, delivery, event, matched, moved],
+            [id, hook.delivery, hook.event, matched, moved],
         );
+        await db.execute("UPDATE github_integrations SET verified_at=NOW(3) WHERE id=?", [id]);
         return { matched, moved, replayed: false };
     }, true);
-    res.json({ data });
+}
+
+// GitHub App sends a single signed webhook for all installations. Route by immutable
+// installation/repository IDs, never by user-supplied names or callback parameters.
+githubHooks.post("/app", async (req, res) => {
+    limitIp(req, "github-app-hook", 1200);
+    const hook = webhookRequest(req);
+    const config = githubAppConfig();
+    if (!config.configured) throw new HttpError(503, "GitHub App is not configured");
+    verifySignature(hook, config.webhookSecret);
+    const body = parsePayload(hook.raw);
+    const installationId = githubNumber(record(body.installation).id);
+    if (hook.event === "ping") {
+        res.json({ data: { ok: true } });
+        return;
+    }
+    if (!installationId) throw new HttpError(400, "Missing GitHub installation");
+    if (hook.event === "installation" && ["deleted", "suspend"].includes(str(body.action))) {
+        await pool.execute(
+            "UPDATE github_integrations SET enabled=FALSE,app_access_revoked=TRUE,verified_at=NULL WHERE app_installation_id=?",
+            [installationId],
+        );
+        res.json({ data: { ok: true } });
+        return;
+    }
+    if (hook.event === "installation_repositories" && body.action === "removed") {
+        const removed = Array.isArray(body.repositories_removed) ? body.repositories_removed : [];
+        const ids = removed
+            .map((r) => githubNumber(record(r).id))
+            .filter((r): r is string => Boolean(r));
+        // A malformed payload must never disable all repositories.
+        for (let i = 0; i < ids.length; i += 100) {
+            const chunk = ids.slice(i, i + 100);
+            await pool.execute(
+                "UPDATE github_integrations SET enabled=FALSE,app_access_revoked=TRUE,verified_at=NULL WHERE app_installation_id=? AND app_repository_id IN (" +
+                    chunk.map(() => "?").join(",") +
+                    ")",
+                [installationId, ...chunk],
+            );
+        }
+        res.json({ data: { ok: true } });
+        return;
+    }
+    if (
+        !["push", "pull_request", "pull_request_review", "check_run", "workflow_run"].includes(
+            hook.event,
+        )
+    ) {
+        res.json({ data: { ignored: true } });
+        return;
+    }
+    const repositoryId = githubNumber(record(body.repository).id);
+    if (!repositoryId) throw new HttpError(400, "Missing GitHub repository");
+    const [rows] = await pool.execute<RowDataPacket[]>(
+        "SELECT id FROM github_integrations WHERE app_installation_id=? AND app_repository_id=? AND enabled=TRUE AND app_access_revoked=FALSE ORDER BY id",
+        [installationId, repositoryId],
+    );
+    let matched = 0,
+        moved = 0,
+        connections = 0;
+    for (const row of rows) {
+        const result = await processDelivery(
+            String(row.id),
+            hook,
+            { installationId, repositoryId },
+            body,
+        );
+        matched += Number(result.matched);
+        moved += Number(result.moved);
+        if (!result.ignored) connections++;
+    }
+    res.json({ data: { matched, moved, connections } });
+});
+githubHooks.post("/:id", async (req, res) => {
+    const id = uuid(req.params.id, "integration");
+    limitIp(req, "github-hook", 600);
+    res.json({ data: await processDelivery(id, webhookRequest(req)) });
 });
 
 githubRoutes.get("/spaces/:space/executions", async (req, res) => {
@@ -397,8 +627,8 @@ githubRoutes.get("/spaces/:space/executions", async (req, res) => {
     await requireRole(pool, space, user, true);
     const [rows] = await pool.execute<RowDataPacket[]>(
         `SELECT CAST(e.id AS CHAR) AS id,e.ticket_id AS ticketId,t.title,e.rule_name AS rule,e.trigger_type AS triggerType,
-        e.action_type AS action,e.result,e.created_at AS createdAt FROM automation_executions e JOIN tickets t ON t.id=e.ticket_id
-        WHERE e.workspace_id=? AND t.deleted_at IS NULL AND can_view_ticket(t.id,?)=1 ORDER BY e.id DESC LIMIT 100`,
+                e.action_type AS action,e.result,e.created_at AS createdAt FROM automation_executions e JOIN tickets t ON t.id=e.ticket_id
+         WHERE e.workspace_id=? AND t.deleted_at IS NULL AND can_view_ticket(t.id,?)=1 ORDER BY e.id DESC LIMIT 100`,
         [space, user],
     );
     res.json({ data: rows });

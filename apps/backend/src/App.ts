@@ -37,6 +37,7 @@ import { dataRoutes } from "./modules/production/DataRoutes";
 
 import { tokenRoutes, publicTicketRoutes } from "./modules/integrations/ApiTokenRoutes";
 import { githubRoutes, githubHooks } from "./modules/integrations/GithubRoutes";
+import { githubAppRoutes } from "./modules/integrations/GithubAppRoutes";
 
 import { releaseCommit } from "./ReleaseInfo";
 
@@ -135,12 +136,15 @@ app.get("/api/ready", async (_req, res) => {
             timeout: 3000,
         });
         const [feature] = await pool.query<import("mysql2/promise").RowDataPacket[]>({
-            sql: "SELECT feature FROM tm_schema_features WHERE feature IN ('advanced_collaboration_v1','integrations_v1')",
+            sql: "SELECT feature FROM tm_schema_features WHERE feature IN ('advanced_collaboration_v1','integrations_v1','github_app_v1')",
             timeout: 3000,
         });
-        if (feature.length !== 2) throw new Error("Missing schema migration");
+        if (feature.length !== 3) throw new Error("Missing schema migration");
         await pool.query({ sql: "SELECT id FROM tm_api_tokens LIMIT 0", timeout: 3000 });
-        await pool.query({ sql: "SELECT id FROM github_integrations LIMIT 0", timeout: 3000 });
+        await pool.query({
+            sql: "SELECT id,app_installation_id,verified_at FROM github_integrations LIMIT 0",
+            timeout: 3000,
+        });
         await pool.query({ sql: "SELECT id FROM automation_executions LIMIT 0", timeout: 3000 });
         res.json({ status: "ready" });
     } catch {
@@ -160,7 +164,7 @@ app.use("/api/timeline", requireTicketSession, timelineRoutes);
 app.use("/api/analytics", requireTicketSession, analyticsRoutes);
 app.use("/api/history", requireTicketSession, ticketHistoryRoutes);
 app.use("/api/v1", publicTicketRoutes);
-app.use("/api/integrations", requireTicketSession, tokenRoutes, githubRoutes);
+app.use("/api/integrations", requireTicketSession, tokenRoutes, githubAppRoutes, githubRoutes);
 app.use("/api/personal", requireTicketSession, personalRoutes);
 app.use("/api/data", requireTicketSession, dataRoutes);
 app.use("/api/experience", requireTicketSession, experienceRoutes);
