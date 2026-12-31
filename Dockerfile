@@ -32,12 +32,12 @@ COPY --from=build /app/apps/backend/dist ./apps/backend/dist
 COPY --from=build /app/apps/shared/dist ./apps/shared/dist
 COPY --from=development /app/lib ./lib
 COPY --from=development /app/database/migrations ./database/migrations
-COPY --from=development /app/scripts/SetupNotifications.mjs /app/scripts/SetupTicketDates.mjs /app/scripts/SetupAgile.mjs /app/scripts/SetupViews.mjs /app/scripts/SetupWorkflows.mjs /app/scripts/SetupProjectTools.mjs /app/scripts/SetupCollaboration.mjs /app/scripts/SetupExperience.mjs /app/scripts/SetupProduction.mjs /app/scripts/SetupPersonal.mjs /app/scripts/SetupIntegrations.mjs ./scripts/
+COPY --from=development /app/scripts/SetupNotifications.mjs /app/scripts/SetupTicketDates.mjs /app/scripts/SetupAgile.mjs /app/scripts/SetupViews.mjs /app/scripts/SetupWorkflows.mjs /app/scripts/SetupProjectTools.mjs /app/scripts/SetupCollaboration.mjs /app/scripts/SetupExperience.mjs /app/scripts/SetupProduction.mjs /app/scripts/SetupPersonal.mjs /app/scripts/SetupIntegrations.mjs /app/scripts/SetupOrganizations.mjs ./scripts/
 EXPOSE 3000
 CMD ["node", "apps/backend/dist/index.js"]
 
 FROM backend AS tools
-COPY --from=development /app/scripts/DemoNotifications.mjs /app/scripts/NotificationFixture.mjs /app/scripts/TestNotifications.mjs /app/scripts/TestAuth.mjs /app/scripts/TestTicketDetail.mjs /app/scripts/TestTasks.mjs /app/scripts/TestSeminar.mjs /app/scripts/TestGoogle.mjs /app/scripts/TestAgile.mjs /app/scripts/TestProductivity.mjs /app/scripts/TestWorkflows.mjs /app/scripts/TestProjectTools.mjs /app/scripts/TestCollaboration.mjs /app/scripts/TestExperience.mjs /app/scripts/TestProduction.mjs /app/scripts/TestPersonal.mjs /app/scripts/TestIntegrations.mjs /app/scripts/SeedSeminar.mjs ./scripts/
+COPY --from=development /app/scripts/DemoNotifications.mjs /app/scripts/NotificationFixture.mjs /app/scripts/TestNotifications.mjs /app/scripts/TestAuth.mjs /app/scripts/TestTicketDetail.mjs /app/scripts/TestTasks.mjs /app/scripts/TestSeminar.mjs /app/scripts/TestGoogle.mjs /app/scripts/TestAgile.mjs /app/scripts/TestProductivity.mjs /app/scripts/TestWorkflows.mjs /app/scripts/TestProjectTools.mjs /app/scripts/TestCollaboration.mjs /app/scripts/TestExperience.mjs /app/scripts/TestProduction.mjs /app/scripts/TestPersonal.mjs /app/scripts/TestIntegrations.mjs /app/scripts/TestOrganizations.mjs /app/scripts/SeedSeminar.mjs ./scripts/
 
 FROM nginx:1.28-alpine AS frontend
 COPY docker/nginx/nginx.conf /etc/nginx/nginx.conf

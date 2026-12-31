@@ -14,13 +14,13 @@ import { workspaceRole } from "../tickets/WorkspaceAccess";
 
 export const pageRoutes = Router();
 const select = `SELECT p.id,p.workspace_id,p.title,p.created_by,p.visibility,w.name AS workspace_name,
- DATE_FORMAT(p.updated_at,'%Y-%m-%d %H:%i:%s.%f') AS version,
- (m.role IN ('owner','admin','member') AND p.created_by=m.user_id) AS can_delete,
- (m.role IN ('owner','admin','member') AND (p.created_by=m.user_id OR
- (p.visibility='shared' AND EXISTS (SELECT 1 FROM page_shares s WHERE s.page_id=p.id AND s.shared_with_user_id=m.user_id AND s.permission='edit' AND s.deleted_at IS NULL)))) AS can_edit
- FROM pages p JOIN workspaces w ON w.id=p.workspace_id AND w.deleted_at IS NULL
- LEFT JOIN workspace_members m ON m.workspace_id=p.workspace_id AND m.user_id=? AND m.deleted_at IS NULL
- WHERE p.deleted_at IS NULL AND p.is_archived=0 AND can_view_page(p.id,?)=1`;
+                       DATE_FORMAT(p.updated_at,'%Y-%m-%d %H:%i:%s.%f') AS version,
+                       (m.role IN ('owner','admin','member') AND p.created_by=m.user_id) AS can_delete,
+                       (m.role IN ('owner','admin','member') AND (p.created_by=m.user_id OR
+                                                                  (p.visibility='shared' AND EXISTS (SELECT 1 FROM page_shares s WHERE s.page_id=p.id AND s.shared_with_user_id=m.user_id AND s.permission='edit' AND s.deleted_at IS NULL)))) AS can_edit
+                FROM pages p JOIN workspaces w ON w.id=p.workspace_id AND w.deleted_at IS NULL
+                             LEFT JOIN workspace_members m ON m.workspace_id=p.workspace_id AND m.user_id=? AND m.deleted_at IS NULL
+                WHERE p.deleted_at IS NULL AND p.is_archived=0 AND tm_can_view_page(p.id,?)=1`;
 function summary(row: RowDataPacket): NotePage {
     return {
         id: row.id,
@@ -86,8 +86,8 @@ async function detail(db: PoolConnection | typeof pool, user: string, id: string
     const page = await getPage(db, user, id);
     const [rows] = await db.execute<RowDataPacket[]>(
         `SELECT b.id,b.type,s.content,s.font_family,s.font_size,s.color,s.highlight_color,s.bold,s.italic,s.underline
-      FROM page_blocks b LEFT JOIN block_text_spans s ON s.block_id=b.id AND s.deleted_at IS NULL
-      WHERE b.page_id=? AND b.deleted_at IS NULL ORDER BY b.position,s.position`,
+         FROM page_blocks b LEFT JOIN block_text_spans s ON s.block_id=b.id AND s.deleted_at IS NULL
+         WHERE b.page_id=? AND b.deleted_at IS NULL ORDER BY b.position,s.position`,
         [id],
     );
     const result: NoteBlock[] = rows.map((r) => ({
@@ -160,7 +160,7 @@ pageRoutes.patch("/:id", async (req, res) => {
             );
             await db.execute(
                 `INSERT INTO block_text_spans (id,block_id,position,content,font_family,font_size,color,highlight_color,bold,italic,underline)
-                VALUES (?,?,0,?,?,?,?,?,?,?,?)`,
+                 VALUES (?,?,0,?,?,?,?,?,?,?,?)`,
                 [
                     randomUUID(),
                     blockId,

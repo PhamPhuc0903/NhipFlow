@@ -64,6 +64,7 @@ export interface TaskWorkspace {
     id: string;
     name: string;
     role: WorkspaceRole;
+    organizationId?: string | null;
 }
 
 export interface WorkspaceMember {

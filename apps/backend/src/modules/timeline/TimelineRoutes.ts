@@ -16,10 +16,10 @@ timelineRoutes.get("/", async (req, res) => {
     const ids = new Set(tickets.map((t) => t.id));
     const [rows] = await pool.execute<RowDataPacket[]>(
         `SELECT d.ticket_id,d.blocker_id FROM agile_dependencies d
-         JOIN tickets t ON t.id=d.ticket_id AND t.deleted_at IS NULL
-         JOIN tickets b ON b.id=d.blocker_id AND b.deleted_at IS NULL AND b.workspace_id=t.workspace_id
-         JOIN workspaces w ON w.id=t.workspace_id AND w.deleted_at IS NULL
-         WHERE can_view_ticket(t.id,?)=1 AND can_view_ticket(b.id,?)=1${space ? " AND t.workspace_id=?" : ""}`,
+                                                  JOIN tickets t ON t.id=d.ticket_id AND t.deleted_at IS NULL
+                                                  JOIN tickets b ON b.id=d.blocker_id AND b.deleted_at IS NULL AND b.workspace_id=t.workspace_id
+                                                  JOIN workspaces w ON w.id=t.workspace_id AND w.deleted_at IS NULL
+         WHERE tm_can_view_ticket(t.id,?)=1 AND tm_can_view_ticket(b.id,?)=1${space ? " AND t.workspace_id=?" : ""}`,
         space ? [user, user, space] : [user, user],
     );
     const [[date]] = await pool.query<RowDataPacket[]>(

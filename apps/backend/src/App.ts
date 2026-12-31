@@ -17,6 +17,7 @@ import { googleRoutes } from "./modules/google/GoogleRoutes";
 import { notificationRoutes } from "./modules/notifications/NotificationRoutes";
 import { eventRoutes } from "./modules/schedule/EventRoutes";
 import { scheduleRoutes } from "./modules/schedule/ScheduleRoutes";
+import { organizationRoutes } from "./modules/organizations/OrganizationRoutes";
 import { workspaceRoutes } from "./modules/tickets/WorkspaceRoutes";
 import { pageRoutes } from "./modules/pages/PageRoutes";
 import { shareRoutes } from "./modules/resources/ShareRoutes";
@@ -136,10 +137,14 @@ app.get("/api/ready", async (_req, res) => {
             timeout: 3000,
         });
         const [feature] = await pool.query<import("mysql2/promise").RowDataPacket[]>({
-            sql: "SELECT feature FROM tm_schema_features WHERE feature IN ('advanced_collaboration_v1','integrations_v1','github_app_v1')",
+            sql: "SELECT feature FROM tm_schema_features WHERE feature IN ('advanced_collaboration_v1','integrations_v1','github_app_v1','organizations_v1')",
             timeout: 3000,
         });
-        if (feature.length !== 3) throw new Error("Missing schema migration");
+        if (feature.length !== 4) throw new Error("Missing schema migration");
+        await pool.query({
+            sql: "SELECT tm_can_view_ticket(NULL,NULL),tm_can_view_page(NULL,NULL)",
+            timeout: 3000,
+        });
         await pool.query({ sql: "SELECT id FROM tm_api_tokens LIMIT 0", timeout: 3000 });
         await pool.query({
             sql: "SELECT id,app_installation_id,verified_at FROM github_integrations LIMIT 0",
@@ -170,6 +175,7 @@ app.use("/api/data", requireTicketSession, dataRoutes);
 app.use("/api/experience", requireTicketSession, experienceRoutes);
 app.use("/api/live", requireTicketSession, realtimeRoutes);
 app.use("/api/tickets", requireTicketSession, ticketRoutes);
+app.use("/api/organizations", requireTicketSession, organizationRoutes);
 app.use("/api/workspaces", requireTicketSession, workspaceRoutes);
 app.use("/api/pages", requireTicketSession, pageRoutes);
 app.use("/api/resources", requireTicketSession, shareRoutes);

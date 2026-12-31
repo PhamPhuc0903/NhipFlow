@@ -25,8 +25,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         return () => controller.abort();
     }, [revision, live]);
 
-    async function createSpace(name: string) {
-        const saved = await ticketApi.createWorkspace(name);
+    async function createSpace(name: string, organizationId?: string) {
+        const saved = await ticketApi.createWorkspace(name, organizationId);
         setWorkspaces((current) =>
             [...(current ?? []).filter((space) => space.id !== saved.id), saved].sort((a, b) =>
                 a.name.localeCompare(b.name),
