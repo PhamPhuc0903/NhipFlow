@@ -1,0 +1,382 @@
+import { randomUUID } from "node:crypto";
+import { Router } from "express";
+import type { PoolConnection, RowDataPacket } from "mysql2/promise";
+import type {
+    RequestForm,
+    RequestEntry,
+    RequestDetail,
+    RequestField,
+} from "@ticket-management/shared";
+import pool from "../../../../../lib/database.js";
+import { HttpError, uuid } from "../../http";
+import { recordAudit } from "../production/AuditService";
+import { limitAccount } from "../auth/AuthSecurity";
+import { activeRole, requireRole, isManager } from "../integrations/IntegrationAccess";
+import {
+    lockWorkspace,
+    currentStage,
+    workflowFromRow,
+} from "../spaceWorkflows/SpaceWorkflowService";
+import { createTicketInTransaction, getTicket, inTransaction } from "../tickets/TicketService";
+import { apiPriority, apiStatus } from "../tickets/TicketLabels";
+import {
+    parseForm,
+    parseSubmission,
+    revision,
+    submissionHash,
+    validateAnswers,
+} from "./RequestValidation";
+
+export const requestRoutes = Router();
+const base = "/spaces/:space";
+type Db = PoolConnection | typeof pool;
+function form(r: RowDataPacket): RequestForm {
+    return {
+        id: r.id,
+        name: r.name,
+        description: r.description,
+        reviewerId: r.reviewer_id,
+        reviewerName: r.reviewer_name,
+        priority: r.priority,
+        enabled: Boolean(r.enabled),
+        revision: Number(r.revision),
+        fields: r.fields,
+    };
+}
+async function readForm(db: Db, space: string, id: string, lock = false) {
+    const [rows] = await db.execute<RowDataPacket[]>(
+        "SELECT f.*,u.full_name reviewer_name FROM request_forms f JOIN users u ON u.id=f.reviewer_id WHERE f.workspace_id=? AND f.id=?" +
+            (lock ? " FOR UPDATE" : ""),
+        [space, id],
+    );
+    if (!rows[0]) throw new HttpError(404, "Request form not found");
+    return rows[0];
+}
+async function checkReviewer(db: Db, space: string, id: string) {
+    const role = await activeRole(db, space, id, true);
+    if (!role || role === "viewer")
+        throw new HttpError(409, "Choose an active Space member with write access as the reviewer");
+}
+function canTriage(r: RowDataPacket, user: string, role: string) {
+    return (
+        role !== "viewer" &&
+        (r.requester_id !== user || r.reviewer_id === user) &&
+        Boolean(r.can_edit)
+    );
+}
+function entry(r: RowDataPacket, user: string, role: string): RequestEntry {
+    const status = apiStatus(r.status);
+    return {
+        id: r.id,
+        formId: r.form_id,
+        formName: r.form_name,
+        ticketId: r.ticket_id,
+        title: r.title,
+        requesterName: r.requester_name,
+        reviewerName: r.reviewer_name,
+        status,
+        priority: apiPriority(r.priority),
+        stageLabel: currentStage(workflowFromRow(r), r.workflow_stage_id, status).label,
+        createdAt: r.created_at,
+        reviewedAt: r.reviewed_at,
+        reviewedBy: r.reviewed_by_name,
+        canReview: canTriage(r, user, role),
+        mine: r.requester_id === user,
+    };
+}
+const queueFrom = `FROM request_submissions r JOIN request_forms f ON f.id=r.form_id
+ JOIN tickets t ON t.id=r.ticket_id AND t.workspace_id=f.workspace_id AND t.deleted_at IS NULL
+ JOIN users u ON u.id=r.requester_id JOIN users v ON v.id=r.reviewer_id
+ LEFT JOIN users rb ON rb.id=r.reviewed_by
+ LEFT JOIN space_status_workflows wf ON wf.workspace_id=t.workspace_id
+ WHERE f.workspace_id=? AND tm_can_view_ticket(t.id,?)=1`;
+const selectQueue =
+    `SELECT r.id,r.form_id,r.form_name,r.ticket_id,r.requester_id,r.reviewer_id,
+ r.submitted_title,r.description,r.answers,t.title,t.status,t.priority,t.workflow_stage_id,
+ wf.definition workflow_definition,wf.revision workflow_revision,
+ u.full_name requester_name,v.full_name reviewer_name,rb.full_name reviewed_by_name,
+ DATE_FORMAT(r.created_at,'%Y-%m-%dT%H:%i:%s') created_at,
+ DATE_FORMAT(r.reviewed_at,'%Y-%m-%dT%H:%i:%s') reviewed_at,
+ (t.created_by=? OR (t.visibility='shared' AND EXISTS(SELECT 1 FROM ticket_shares s
+ WHERE s.ticket_id=t.id AND s.shared_with_user_id=? AND s.permission='edit' AND s.deleted_at IS NULL))) can_edit ` +
+    queueFrom;
+async function readEntry(
+    db: Db,
+    space: string,
+    id: string,
+    user: string,
+    role: string,
+): Promise<RequestDetail> {
+    const [rows] = await db.execute<RowDataPacket[]>(selectQueue + " AND r.id=?", [
+        user,
+        user,
+        space,
+        user,
+        id,
+    ]);
+    const r = rows[0];
+    if (!r) throw new HttpError(404, "Request not found");
+    return {
+        ...entry(r, user, role),
+        submittedTitle: r.submitted_title,
+        description: r.description,
+        answers: r.answers,
+    };
+}
+
+requestRoutes.get(base + "/forms", async (req, res) => {
+    const space = uuid(req.params.space, "Space"),
+        user = String(res.locals.userId);
+    const role = await requireRole(pool, space, user);
+    const [rows] = await pool.execute<RowDataPacket[]>(
+        "SELECT f.*,u.full_name reviewer_name FROM request_forms f JOIN users u ON u.id=f.reviewer_id WHERE f.workspace_id=?" +
+            (isManager(role) ? "" : " AND f.enabled=TRUE") +
+            " ORDER BY f.enabled DESC,f.name,f.id",
+        [space],
+    );
+    res.json({ data: rows.map(form) });
+});
+requestRoutes.post(base + "/forms", async (req, res) => {
+    const space = uuid(req.params.space, "Space"),
+        user = String(res.locals.userId),
+        data = parseForm(req.body);
+    limitAccount("request-form-write", user, 40);
+    const result = await inTransaction(async (db) => {
+        await lockWorkspace(db, space, true);
+        await requireRole(db, space, user, true, true);
+        await checkReviewer(db, space, data.reviewerId);
+        const [[count]] = await db.execute<RowDataPacket[]>(
+            "SELECT COUNT(*) n FROM request_forms WHERE workspace_id=?",
+            [space],
+        );
+        if (Number(count.n) >= 100)
+            throw new HttpError(409, "This Space has reached its 100 form limit");
+        const id = randomUUID();
+        await db.execute(
+            "INSERT INTO request_forms(id,workspace_id,name,description,reviewer_id,priority,enabled,fields) VALUES (?,?,?,?,?,?,?,?)",
+            [
+                id,
+                space,
+                data.name,
+                data.description,
+                data.reviewerId,
+                data.priority,
+                data.enabled,
+                JSON.stringify(data.fields),
+            ],
+        );
+        await recordAudit(db, space, user, "request_form_created", data.reviewerId, {
+            formId: id,
+            name: data.name,
+            revision: 1,
+            enabled: Number(data.enabled),
+        });
+        return form(await readForm(db, space, id));
+    }, true);
+    res.status(201).json({ data: result });
+});
+requestRoutes.put(base + "/forms/:id", async (req, res) => {
+    const space = uuid(req.params.space, "Space"),
+        id = uuid(req.params.id, "form"),
+        user = String(res.locals.userId);
+    const data = parseForm(req.body),
+        version = revision(req.body.revision);
+    limitAccount("request-form-write", user, 40);
+    const result = await inTransaction(async (db) => {
+        await lockWorkspace(db, space, true);
+        await requireRole(db, space, user, true, true);
+        const old = await readForm(db, space, id, true);
+        if (Number(old.revision) !== version)
+            throw new HttpError(409, "Form changed. Reload before saving.");
+        // A closed form can be disabled even if the former reviewer has left the Space.
+        if (data.enabled || data.reviewerId !== old.reviewer_id)
+            await checkReviewer(db, space, data.reviewerId);
+        await db.execute(
+            "UPDATE request_forms SET name=?,description=?,reviewer_id=?,priority=?,enabled=?,fields=?,revision=revision+1 WHERE id=?",
+            [
+                data.name,
+                data.description,
+                data.reviewerId,
+                data.priority,
+                data.enabled,
+                JSON.stringify(data.fields),
+                id,
+            ],
+        );
+        await recordAudit(db, space, user, "request_form_updated", data.reviewerId, {
+            formId: id,
+            name: data.name,
+            revision: version + 1,
+            enabled: Number(data.enabled),
+        });
+        return form(await readForm(db, space, id));
+    }, true);
+    res.json({ data: result });
+});
+requestRoutes.post(base + "/forms/:id/submit", async (req, res) => {
+    const space = uuid(req.params.space, "Space"),
+        id = uuid(req.params.id, "form"),
+        user = String(res.locals.userId),
+        input = parseSubmission(req.body),
+        hash = submissionHash(input);
+    limitAccount("request-submit", user, 30);
+    const result = await inTransaction(async (db) => {
+        await lockWorkspace(db, space);
+        const role = await requireRole(db, space, user, false, true);
+        if (role === "viewer") throw new HttpError(403, "Space write permission required");
+        const f = await readForm(db, space, id, true);
+        const [seen] = await db.execute<RowDataPacket[]>(
+            "SELECT id,ticket_id,request_hash FROM request_submissions WHERE form_id=? AND requester_id=? AND request_key=?",
+            [id, user, input.requestKey],
+        );
+        if (seen.length) {
+            if (seen[0].request_hash !== hash)
+                throw new HttpError(
+                    409,
+                    "This request key was already used with different answers",
+                );
+            await getTicket(user, seen[0].ticket_id, db);
+            return { id: seen[0].id, ticketId: seen[0].ticket_id, replayed: true };
+        }
+        if (!f.enabled) throw new HttpError(409, "This form is not accepting requests");
+        if (Number(f.revision) !== input.revision)
+            throw new HttpError(409, "Form changed. Reopen it before submitting.");
+        await checkReviewer(db, space, f.reviewer_id);
+        const answers = validateAnswers(f.fields as RequestField[], input);
+        const description = [
+            input.description,
+            "Request form: " + f.name,
+            ...answers.filter((a) => a.value).map((a) => a.label + ":\n" + a.value),
+        ]
+            .filter(Boolean)
+            .join("\n\n");
+        const ticket = await createTicketInTransaction(db, user, {
+            workspaceId: space,
+            title: input.title,
+            description,
+            status: "open",
+            priority: f.priority,
+            assignees: [f.reviewer_id],
+        });
+        // Explicitly share only with the designated reviewer. Keep existing resource ACL semantics.
+        if (f.reviewer_id !== user) {
+            await db.execute("UPDATE tickets SET visibility='shared' WHERE id=?", [ticket.id]);
+            await db.execute(
+                "INSERT INTO ticket_shares(ticket_id,shared_with_user_id,permission,shared_by) VALUES (?,?,'edit',?)",
+                [ticket.id, f.reviewer_id, user],
+            );
+        }
+        const requestId = randomUUID();
+        await db.execute(
+            `INSERT INTO request_submissions(id,form_id,ticket_id,requester_id,reviewer_id,request_key,request_hash,form_revision,form_name,submitted_title,description,answers)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
+            [
+                requestId,
+                id,
+                ticket.id,
+                user,
+                f.reviewer_id,
+                input.requestKey,
+                hash,
+                input.revision,
+                f.name,
+                input.title,
+                input.description,
+                JSON.stringify(answers),
+            ],
+        );
+        return { id: requestId, ticketId: ticket.id, replayed: false };
+    }, true);
+    res.status(result.replayed ? 200 : 201).json({ data: result });
+});
+requestRoutes.get(base + "/queue", async (req, res) => {
+    const space = uuid(req.params.space, "Space"),
+        user = String(res.locals.userId),
+        role = await requireRole(pool, space, user);
+    const scope = req.query.scope ?? "all",
+        state = req.query.state ?? "all";
+    if (
+        !["all", "mine", "assigned"].includes(String(scope)) ||
+        !["all", "new", "reviewed"].includes(String(state))
+    )
+        throw new HttpError(400, "Invalid queue filter");
+    const page = Number(req.query.page ?? 1);
+    if (!Number.isInteger(page) || page < 1 || page > 100000)
+        throw new HttpError(400, "Invalid queue page");
+    const q = req.query.q ?? "";
+    if (typeof q !== "string" || q.length > 120) throw new HttpError(400, "Invalid search");
+    let where = "";
+    const params: (string | number)[] = [space, user];
+    if (scope === "mine") {
+        where += " AND r.requester_id=?";
+        params.push(user);
+    }
+    if (scope === "assigned") {
+        where +=
+            " AND (r.reviewer_id=? OR EXISTS(SELECT 1 FROM ticket_assignees a WHERE a.ticket_id=t.id AND a.user_id=? AND a.deleted_at IS NULL))";
+        params.push(user, user);
+    }
+    if (state !== "all")
+        where += state === "new" ? " AND r.reviewed_at IS NULL" : " AND r.reviewed_at IS NOT NULL";
+    if (q.trim()) {
+        where += " AND (LOCATE(?,t.title)>0 OR LOCATE(?,r.form_name)>0)";
+        params.push(q.trim(), q.trim());
+    }
+    const [[total]] = await pool.execute<RowDataPacket[]>(
+        "SELECT COUNT(*) n " + queueFrom + where,
+        params,
+    );
+    const [rows] = await pool.execute<RowDataPacket[]>(
+        selectQueue + where + " ORDER BY r.created_at DESC,r.id DESC LIMIT 30 OFFSET ?",
+        [user, user, ...params, (page - 1) * 30],
+    );
+    res.json({
+        data: { items: rows.map((r) => entry(r, user, role)), total: Number(total.n), page },
+    });
+});
+requestRoutes.get(base + "/queue/:id", async (req, res) => {
+    const space = uuid(req.params.space, "Space"),
+        id = uuid(req.params.id, "request"),
+        user = String(res.locals.userId);
+    const role = await requireRole(pool, space, user);
+    res.json({ data: await readEntry(pool, space, id, user, role) });
+});
+requestRoutes.patch(base + "/queue/:id", async (req, res) => {
+    const space = uuid(req.params.space, "Space"),
+        id = uuid(req.params.id, "request"),
+        user = String(res.locals.userId),
+        reviewed = req.body?.reviewed;
+    if (typeof reviewed !== "boolean") throw new HttpError(400, "Choose reviewed or new");
+    limitAccount("request-review", user, 60);
+    const result = await inTransaction(async (db) => {
+        await lockWorkspace(db, space);
+        const role = await requireRole(db, space, user, false, true);
+        const [rows] = await db.execute<RowDataPacket[]>(
+            `SELECT r.id,r.requester_id,r.reviewer_id,r.ticket_id,r.reviewed_at
+            FROM request_submissions r JOIN request_forms f ON f.id=r.form_id WHERE f.workspace_id=? AND r.id=? FOR UPDATE`,
+            [space, id],
+        );
+        if (!rows[0]) throw new HttpError(404, "Request not found");
+        const r = rows[0];
+        // Lock the ticket before checking edit permission; re-use ticket ACL and no manager bypass.
+        await db.execute("SELECT id FROM tickets WHERE id=? AND workspace_id=? FOR UPDATE", [
+            r.ticket_id,
+            space,
+        ]);
+        const ticket = await getTicket(user, r.ticket_id, db);
+        if (!canTriage({ ...r, can_edit: ticket.canEdit } as RowDataPacket, user, role))
+            throw new HttpError(
+                403,
+                "Only an intake reviewer with ticket edit access can review this request",
+            );
+        if (Boolean(r.reviewed_at) !== reviewed)
+            await db.execute(
+                "UPDATE request_submissions SET reviewed_at=" +
+                    (reviewed ? "NOW(3)" : "NULL") +
+                    ",reviewed_by=? WHERE id=?",
+                [reviewed ? user : null, id],
+            );
+        return readEntry(db, space, id, user, role);
+    }, true);
+    res.json({ data: result });
+});

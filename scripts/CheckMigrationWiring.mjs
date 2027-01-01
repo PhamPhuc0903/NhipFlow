@@ -1,0 +1,42 @@
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+
+const read = (p) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
+const cloud = read("scripts/PrepareCloud.mjs");
+const plan = cloud.match(/const migrations = \[([\s\S]*?)\];/)?.[1];
+assert.ok(plan, "Cannot find the Railway migration plan");
+const names = (s) => [...s.matchAll(/Setup[A-Za-z]+\.mjs/g)].map((m) => m[0]);
+const expected = names(plan);
+const compose = read("compose.yaml").match(/^    migrate:\s*\n([\s\S]*?)(?=\n    [\w-]+:)/m)?.[1];
+assert.ok(compose, "Cannot find Compose migrate service");
+assert.deepEqual(names(compose), expected, "Compose migrations must match Railway in order");
+const migrationCopy = read("Dockerfile")
+    .split("\n")
+    .find((line) => line.startsWith("COPY") && line.includes("/app/scripts/Setup"));
+assert.ok(migrationCopy, "Cannot find Dockerfile migration COPY");
+assert.deepEqual(names(migrationCopy), expected, "Docker backend image must copy all migrations");
+const files = readdirSync(new URL("./", import.meta.url)).filter((f) =>
+    /^Setup[A-Za-z]+\.mjs$/.test(f),
+);
+assert.deepEqual(
+    [...expected].sort(),
+    files.sort(),
+    "Every Setup script must occur once in the plan",
+);
+const ci = read(".github/workflows/ci.yml");
+const testScripts = [
+    ...ci.matchAll(
+        /docker compose run [^\n]*? demo node (?:--test )?scripts\/(Test[A-Za-z]+\.mjs)/g,
+    ),
+].map((m) => m[1]);
+assert.ok(testScripts.length, "No Docker integration tests found");
+for (const name of readdirSync(new URL("./", import.meta.url)).filter(
+    (f) => /^Test[A-Za-z]+\.mjs$/.test(f) && f !== "TestDeployment.mjs",
+)) {
+    assert.ok(testScripts.includes(name), name + " missing from integration CI");
+    assert.ok(
+        read("Dockerfile").includes("/app/scripts/" + name),
+        name + " missing from tools image",
+    );
+}
+console.log("Migration plans and Docker test scripts are consistent.");
