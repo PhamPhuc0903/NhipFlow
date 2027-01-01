@@ -12,7 +12,8 @@ export async function recordAudit(
         | "role_changed"
         | "member_removed"
         | "capacity_changed"
-        | "organization_adopted",
+        | "organization_adopted"
+        | "workflow_published",
     target: string | null = null,
     details: Record<string, string | number> = {},
 ) {

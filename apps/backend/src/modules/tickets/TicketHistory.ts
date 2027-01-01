@@ -9,6 +9,7 @@ const labels: Record<string, string> = {
     title: "Title",
     description: "Description",
     status: "Status",
+    workflow_stage: "Workflow stage",
     priority: "Priority",
     deadline: "Due date",
     start_date: "Start date",

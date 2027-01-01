@@ -12,6 +12,7 @@ import {
 import { Link } from "react-router-dom";
 import type { TaskWorkspace } from "@ticket/shared";
 import { SpaceSettings } from "./SpaceSettings";
+import { SpaceWorkflowButton } from "../spaceWorkflows/SpaceWorkflowEditor";
 export function SpaceNavigation({
     space,
     active,
@@ -72,7 +73,12 @@ export function SpaceNavigation({
                     <Button icon={<ThunderboltOutlined />}>Workflows</Button>
                 </Link>
             </Space>
-            <SpaceSettings space={space} />
+            <Space wrap>
+                {(space.role === "owner" || space.role === "admin") && (
+                    <SpaceWorkflowButton space={space.id} name={space.name} />
+                )}
+                <SpaceSettings space={space} />
+            </Space>
         </div>
     );
 }

@@ -9,3 +9,5 @@ export * from "./projecttools";
 export * from "./collaboration";
 export * from "./experience";
 export * from "./personal";
+
+export * from "./spaceWorkflow";

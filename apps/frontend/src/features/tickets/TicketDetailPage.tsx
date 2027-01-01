@@ -31,7 +31,13 @@ import {
     Tag,
     Tooltip,
 } from "antd";
-import type { Priority, Status, Ticket, UpdateTicketInput, WorkspaceMember } from "@ticket/shared";
+import type {
+    Priority,
+    SpaceWorkflow,
+    Ticket,
+    UpdateTicketInput,
+    WorkspaceMember,
+} from "@ticket/shared";
 import dayjs from "dayjs";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
@@ -43,11 +49,21 @@ import { TicketAttachments } from "../attachments/TicketAttachments";
 import { TicketCustomFields } from "../fields/TicketCustomFields";
 import { TicketExecutionPanel } from "../agile/TicketExecutionPanel";
 import { TicketComments } from "./TicketComments";
-import { boardStatuses, priorities } from "./TicketStatuses";
+import { priorities } from "./TicketStatuses";
+import { DEFAULT_SPACE_WORKFLOW, allowsMove } from "@ticket/shared";
+import { spaceWorkflowApi } from "../spaceWorkflows/SpaceWorkflowApi";
 import { ShareButton } from "../resources/ShareButton";
 import { useTicketTabs } from "./TicketTabContext";
 import "../tasks/Tasks.css";
 import "./TicketDetail.css";
+
+function stageTextColor(hex: string) {
+    const rgb = [1, 3, 5]
+        .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+        .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    const luminance = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+    return luminance > 0.179 ? "#000000" : "#ffffff";
+}
 
 function Field({ icon, label, children }: { icon: ReactNode; label: string; children: ReactNode }) {
     return (
@@ -191,11 +207,41 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
         queue.current = task;
         return task;
     }
-    const stageIndex = boardStatuses.findIndex((s) => s.value === current.status);
-    const stage = boardStatuses[stageIndex];
-    const next = boardStatuses[stageIndex + 1];
+    const liveRevision = useLiveRevision();
+    const [workflowData, setWorkflowData] = useState<{
+        space: string;
+        workflow: SpaceWorkflow;
+    } | null>(null);
+    useEffect(() => {
+        if (!current.canMove) return;
+        const ctl = new AbortController();
+        spaceWorkflowApi
+            .get(current.workspaceId, ctl.signal)
+            .then((workflow) => {
+                if (!ctl.signal.aborted) setWorkflowData({ space: current.workspaceId, workflow });
+            })
+            .catch((e) => {
+                if (!ctl.signal.aborted) {
+                    setWorkflowData(null);
+                    setError(ticketError(e));
+                }
+            });
+        return () => ctl.abort();
+    }, [current.workspaceId, current.canMove, liveRevision]);
+    const workflow =
+        workflowData?.space === current.workspaceId ? workflowData.workflow : undefined;
+    const stages = workflow?.stages ?? DEFAULT_SPACE_WORKFLOW.stages;
+    const stage =
+        current.workflowStage ??
+        stages.find((s) => s.category === current.status) ??
+        DEFAULT_SPACE_WORKFLOW.stages[0];
+    const stageIndex = stages.findIndex((s) => s.id === stage.id);
+    const allowed = (id: string) => !workflow || allowsMove(workflow, stage.id, id);
+    const next = stages.slice(stageIndex + 1).find((s) => allowed(s.id));
+    const complete = stages.find((s) => s.category === "completed" && allowed(s.id));
     const priority = priorities.find((p) => p.value === current.priority)!;
     const disabled = !current.canMove || pending > 0;
+    const statusDisabled = disabled || !workflow;
     const selectedMembers = [
         ...members,
         ...current.assigneeMembers.filter((m) => !members.some((member) => member.id === m.id)),
@@ -289,25 +335,33 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
                 <div className="detail-fields">
                     <Field label="Status" icon={<ClockCircleOutlined />}>
                         <div className="detail-status-controls">
-                            <div className="detail-stage" style={{ backgroundColor: stage.color }}>
+                            <div
+                                className="detail-stage"
+                                style={{
+                                    backgroundColor: stage.color,
+                                    color: stageTextColor(stage.color),
+                                }}
+                            >
                                 <Dropdown
                                     trigger={["click"]}
-                                    disabled={disabled}
+                                    disabled={statusDisabled}
                                     menu={{
-                                        items: boardStatuses.map((s) => ({
-                                            key: s.value,
+                                        items: stages.map((s) => ({
+                                            key: s.id,
                                             label: s.label,
+                                            disabled: !allowed(s.id),
                                         })),
-                                        selectedKeys: [current.status],
+                                        selectedKeys: [stage.id],
                                         selectable: true,
-                                        onClick: ({ key }) => void save({ status: key as Status }),
+                                        onClick: ({ key }) => void save({ stageId: key }),
                                     }}
                                 >
                                     <button
                                         className="detail-stage-label"
                                         type="button"
-                                        disabled={disabled}
+                                        disabled={statusDisabled}
                                         aria-label="Change status"
+                                        title={stage.label}
                                     >
                                         {stage.label.toUpperCase()}
                                     </button>
@@ -320,9 +374,9 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
                                     <button
                                         className="detail-next"
                                         type="button"
-                                        disabled={disabled || !next}
+                                        disabled={statusDisabled || !next}
                                         aria-label="Move to next stage"
-                                        onClick={() => next && void save({ status: next.value })}
+                                        onClick={() => next && void save({ stageId: next.id })}
                                     >
                                         <RightOutlined />
                                     </button>
@@ -334,8 +388,12 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
                                     size="small"
                                     aria-label="Mark completed"
                                     type={current.status === "completed" ? "primary" : "default"}
-                                    disabled={disabled || current.status === "completed"}
-                                    onClick={() => void save({ status: "completed" })}
+                                    disabled={
+                                        statusDisabled ||
+                                        current.status === "completed" ||
+                                        !complete
+                                    }
+                                    onClick={() => complete && void save({ stageId: complete.id })}
                                 />
                             </Tooltip>
                         </div>

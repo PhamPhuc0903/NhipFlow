@@ -8,11 +8,11 @@ import {
     RocketOutlined,
 } from "@ant-design/icons";
 import { Button, Checkbox, Tag, Tooltip } from "antd";
-import type { Status, Ticket, UpdateTicketInput, WorkspaceMember } from "@ticket/shared";
+import type { SpaceWorkflow, Ticket, UpdateTicketInput, WorkspaceMember } from "@ticket/shared";
 import dayjs from "dayjs";
 import { Link } from "react-router-dom";
 import { AssigneeSelect } from "./AssigneeSelect";
-import { StatusDot, TicketStatus } from "./TicketStatus";
+import { StatusDot, WorkflowTicketStatus } from "./TicketStatus";
 import "../agile/Agile.css";
 
 export function TicketCard({
@@ -24,8 +24,10 @@ export function TicketCard({
     showSpace,
     detailPath,
     selection,
+    workflow,
 }: {
     ticket: Ticket;
+    workflow?: SpaceWorkflow;
     members: WorkspaceMember[];
     busy: boolean;
     showSpace: boolean;
@@ -64,7 +66,16 @@ export function TicketCard({
                             onChange={(e) => selection.toggle(e.target.checked)}
                         />
                     )}
-                    <StatusDot status={ticket.status} />
+                    {ticket.workflowStage ? (
+                        <span
+                            className="ticket-status-dot"
+                            style={{ background: ticket.workflowStage.color }}
+                            title={ticket.workflowStage.label}
+                            aria-label={ticket.workflowStage.label}
+                        />
+                    ) : (
+                        <StatusDot status={ticket.status} />
+                    )}
                     {showSpace && (
                         <span className="ticket-space-label" title={ticket.workspaceName}>
                             {ticket.workspaceName}
@@ -153,14 +164,15 @@ export function TicketCard({
             </div>
             <div className="ticket-move">
                 {ticket.canMove ? (
-                    <TicketStatus
-                        value={ticket.status}
-                        disabled={busy}
-                        onChange={(status: Status) => onUpdate(ticket, { status })}
+                    <WorkflowTicketStatus
+                        ticket={ticket}
+                        workflow={workflow}
+                        disabled={busy || !workflow}
+                        onChange={(stageId) => onUpdate(ticket, { stageId })}
                     />
                 ) : (
                     <Button type="text" size="small" disabled>
-                        Read only
+                        {ticket.workflowStage?.label ?? "Read only"}
                     </Button>
                 )}
             </div>

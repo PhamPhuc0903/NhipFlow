@@ -88,9 +88,11 @@ export function ScheduleCalendar({
                                         </button>
                                     );
                                 const label = eventDayLabel(event, key);
-                                const status = boardStatuses.find(
-                                    (stage) => stage.value === event.extendedProps.status,
-                                )!;
+                                const status =
+                                    event.extendedProps.workflowStage ??
+                                    boardStatuses.find(
+                                        (stage) => stage.value === event.extendedProps.status,
+                                    )!;
                                 return (
                                     <Link
                                         key={event.id}

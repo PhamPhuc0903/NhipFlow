@@ -97,7 +97,9 @@ export function ScheduleDayDrawer({
                                 dueDate,
                                 estimate,
                             } = event.extendedProps;
-                            const stage = boardStatuses.find((s) => s.value === status)!;
+                            const stage =
+                                event.extendedProps.workflowStage ??
+                                boardStatuses.find((s) => s.value === status)!;
                             return (
                                 <Link
                                     className="schedule-day-ticket"

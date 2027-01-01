@@ -21,6 +21,9 @@ function change(connection: Connection, refresh = false) {
 export function useLive() {
     return useSyncExternalStore(subscribe, getSnapshot);
 }
+export function refreshLive() {
+    change(snapshot.connection, true);
+}
 export function useLiveRevision() {
     return useLive().revision;
 }

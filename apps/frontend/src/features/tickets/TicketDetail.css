@@ -105,6 +105,9 @@
 }
 .detail-stage-label {
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: min(220px, 48vw);
 }
 .detail-next {
     border-left: 1px solid rgba(255, 255, 255, 0.4) !important;
