@@ -5,6 +5,7 @@ import pool from "../../../../../lib/database.js";
 import { HttpError, uuid } from "../../http";
 import { inTransaction } from "../tickets/TicketService";
 import { recordAudit } from "../production/AuditService";
+import { enforceAdmission, governanceEvent } from "../security/GovernanceService";
 import { organizationManager, organizationRole } from "./OrganizationAccess";
 
 export const organizationRoutes = Router();
@@ -31,7 +32,7 @@ async function members(db: PoolConnection | typeof pool, id: string) {
 organizationRoutes.get("/", async (_req, res) => {
     const [rows] = await pool.execute<RowDataPacket[]>(
         `SELECT o.id,o.name,m.role FROM organization_members m
-         JOIN organizations o ON o.id=m.organization_id WHERE m.user_id=?
+                                            JOIN organizations o ON o.id=m.organization_id WHERE m.user_id=?
          ORDER BY o.name,o.id`,
         [res.locals.userId],
     );
@@ -50,6 +51,7 @@ organizationRoutes.post("/", async (req, res) => {
             "INSERT INTO organization_members(organization_id,user_id,role) VALUES (?,?,'owner')",
             [id, res.locals.userId],
         );
+        await governanceEvent(db, id, res.locals.userId, "organization_created");
     });
     res.status(201).json({ data: { id, name: title, role: "owner" } });
 });
@@ -59,6 +61,7 @@ organizationRoutes.patch("/:id", async (req, res) => {
     const role = await inTransaction(async (db) => {
         const role = await organizationManager(db, id, res.locals.userId);
         await db.execute("UPDATE organizations SET name=? WHERE id=?", [title, id]);
+        await governanceEvent(db, id, res.locals.userId, "organization_renamed", { name: title });
         return role;
     });
     res.json({ data: { id, name: title, role } });
@@ -82,10 +85,11 @@ organizationRoutes.post("/:id/members", async (req, res) => {
         if (role === "admin" && actor !== "owner")
             throw new HttpError(403, "Only the owner can appoint admins");
         const [users] = await db.execute<RowDataPacket[]>(
-            "SELECT id FROM users WHERE is_active=1 AND deleted_at IS NULL AND (username=? OR email=?) LIMIT 2",
+            "SELECT id,email,email_verified FROM users WHERE is_active=1 AND deleted_at IS NULL AND (username=? OR email=?) LIMIT 2",
             [handle.trim(), handle.trim()],
         );
         if (users.length !== 1) throw new HttpError(404, "Registered account not found");
+        await enforceAdmission(db, id, users[0]);
         const [current] = await db.execute<RowDataPacket[]>(
             "SELECT role FROM organization_members WHERE organization_id=? AND user_id=?",
             [id, users[0].id],
@@ -95,6 +99,10 @@ organizationRoutes.post("/:id/members", async (req, res) => {
             "INSERT INTO organization_members(organization_id,user_id,role) VALUES (?,?,?)",
             [id, users[0].id, role],
         );
+        await governanceEvent(db, id, res.locals.userId, "member_added", {
+            userId: users[0].id,
+            role,
+        });
         return members(db, id);
     });
     res.status(201).json({ data });
@@ -116,6 +124,11 @@ organizationRoutes.patch("/:id/members/:user", async (req, res) => {
             "UPDATE organization_members SET role=? WHERE organization_id=? AND user_id=?",
             [role, id, target],
         );
+        await governanceEvent(db, id, res.locals.userId, "member_role_changed", {
+            userId: target,
+            before: old,
+            after: role,
+        });
         return members(db, id);
     });
     res.json({ data });
@@ -139,10 +152,10 @@ organizationRoutes.delete("/:id/members/:user", async (req, res) => {
             throw new HttpError(403, "Cannot remove this organization member");
         const [remaining] = await db.execute<RowDataPacket[]>(
             `SELECT 1 FROM workspaces w
-             LEFT JOIN workspace_members m ON m.workspace_id=w.id AND m.user_id=?
-             LEFT JOIN users u ON u.id=m.user_id
+                               LEFT JOIN workspace_members m ON m.workspace_id=w.id AND m.user_id=?
+                               LEFT JOIN users u ON u.id=m.user_id
              WHERE w.organization_id=? AND (w.owner_id=? OR (m.user_id IS NOT NULL AND
-              (m.deleted_at IS NULL OR m.deleted_at=w.deleted_at OR m.deleted_at=u.deleted_at))) LIMIT 1`,
+                                                             (m.deleted_at IS NULL OR m.deleted_at=w.deleted_at OR m.deleted_at=u.deleted_at))) LIMIT 1`,
             [target, id, target],
         );
         if (remaining.length)
@@ -154,6 +167,10 @@ organizationRoutes.delete("/:id/members/:user", async (req, res) => {
             id,
             target,
         ]);
+        await governanceEvent(db, id, res.locals.userId, "member_removed", {
+            userId: target,
+            role: rows[0].role,
+        });
         return members(db, id);
     }, true);
     res.json({ data });
@@ -174,15 +191,16 @@ organizationRoutes.post("/:id/spaces", async (req, res) => {
             throw new HttpError(409, "This Space already belongs to an organization");
         const [missing] = await db.execute<RowDataPacket[]>(
             `SELECT m.user_id FROM workspace_members m
-              LEFT JOIN organization_members o ON o.organization_id=? AND o.user_id=m.user_id
-              LEFT JOIN users u ON u.id=m.user_id
-              WHERE m.workspace_id=? AND (m.deleted_at IS NULL OR m.deleted_at=u.deleted_at)
-                AND o.user_id IS NULL LIMIT 1`,
+                                       LEFT JOIN organization_members o ON o.organization_id=? AND o.user_id=m.user_id
+                                       LEFT JOIN users u ON u.id=m.user_id
+             WHERE m.workspace_id=? AND (m.deleted_at IS NULL OR m.deleted_at=u.deleted_at)
+               AND o.user_id IS NULL LIMIT 1`,
             [id, space],
         );
         if (missing.length)
             throw new HttpError(409, "Add all existing Space members to the organization first");
         await db.execute("UPDATE workspaces SET organization_id=? WHERE id=?", [id, space]);
+        await governanceEvent(db, id, res.locals.userId, "space_adopted", { spaceId: space });
         await recordAudit(db, space, res.locals.userId, "organization_adopted", null, {
             organizationId: id,
         });

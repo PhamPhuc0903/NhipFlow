@@ -17,6 +17,14 @@ import {
 } from "./AuthSecurity";
 import { sendPasswordChangedMail, sendResetMail } from "./ResetMail";
 
+import {
+    clearChallenge,
+    invalidateMfaAttempt,
+    securityEvent,
+    setChallenge,
+    startMfaChallenge,
+} from "../security/SecurityService";
+
 export const authRoutes = Router();
 authRoutes.use((_req, res, next) => {
     res.set("Cache-Control", "no-store");
@@ -38,13 +46,13 @@ async function transaction<T>(run: (db: PoolConnection) => Promise<T>) {
     }
 }
 
-async function account(
+export async function account(
     id: string,
     db: PoolConnection | typeof pool = pool,
 ): Promise<AccountProfile> {
     const [rows] = await db.execute<RowDataPacket[]>(
         `SELECT id, email, username, full_name, DATE_FORMAT(dob, '%Y-%m-%d') dob, nation,
-                avatar_url, email_verified, password_hash IS NOT NULL has_password
+           avatar_url, email_verified, password_hash IS NOT NULL has_password
          FROM users WHERE id = ? AND deleted_at IS NULL AND is_active = 1`,
         [id],
     );
@@ -68,6 +76,7 @@ export async function issueSession(
     id: string,
     req: Request,
     rememberMe = true,
+    method = "session_created",
 ) {
     const token = newToken();
     await db.execute(
@@ -81,6 +90,7 @@ export async function issueSession(
             sessionLifetime(rememberMe),
         ],
     );
+    await securityEvent(db, id, method, req);
     return token;
 }
 
@@ -136,9 +146,10 @@ authRoutes.post("/register", protectAuthMutation, async (req, res) => {
             "INSERT INTO auth_identities (user_id, provider, provider_user_id) VALUES (?, 'local', ?)",
             [id, id],
         );
-        const session = await issueSession(db, id, req, rememberMe);
+        const session = await issueSession(db, id, req, rememberMe, "registered");
         return { profile: await account(id, db), session };
     }).catch(duplicate);
+    clearChallenge(res);
     setSession(res, result.session, rememberMe);
     res.status(201).json(result.profile);
 });
@@ -156,15 +167,28 @@ authRoutes.post("/login", protectAuthMutation, async (req, res) => {
     );
     const row = rows[0];
     if (!(await verifyPassword(secret, row?.password_hash ?? null)) || !row) {
+        if (row) await securityEvent(pool, row.id, "password_login_failed", req);
         throw new HttpError(401, "Incorrect email, username or password.");
     }
     const result = await transaction(async (db) => {
         const current = await lockUser(db, row.id);
         if (!current || current.password_hash !== row.password_hash)
             throw new HttpError(401, "Incorrect email, username or password.");
-        return { profile: await account(row.id, db), session: await issueSession(db, row.id, req) };
+        const challenge = await startMfaChallenge(db, row.id, "password", req);
+        if (challenge) return { challenge };
+        return {
+            profile: await account(row.id, db),
+            session: await issueSession(db, row.id, req, true, "password_login"),
+        };
     });
-    setSession(res, result.session);
+    if ("challenge" in result && result.challenge) {
+        clearSession(res);
+        setChallenge(res, result.challenge);
+        res.status(202).json({ mfaRequired: true });
+        return;
+    }
+    clearChallenge(res);
+    setSession(res, result.session!);
     res.json(result.profile);
 });
 
@@ -172,11 +196,13 @@ authRoutes.get("/me", requireAuthSession, async (_req, res) => {
     res.json(await account(res.locals.userId));
 });
 
-authRoutes.post("/logout", protectAuthMutation, requireAuthSession, async (_req, res) => {
+authRoutes.post("/logout", protectAuthMutation, requireAuthSession, async (req, res) => {
     await pool.execute(
         "UPDATE user_sessions SET revoked_at = CURRENT_TIMESTAMP(3) WHERE token_hash = ? AND user_id = ? AND revoked_at IS NULL",
         [res.locals.sessionHash, res.locals.userId],
     );
+    await securityEvent(pool, res.locals.userId, "logout", req);
+    clearChallenge(res);
     clearSession(res);
     res.status(204).end();
 });
@@ -275,8 +301,11 @@ authRoutes.post("/reset-password", protectAuthMutation, async (req, res) => {
         await db.execute("UPDATE users SET password_hash = ? WHERE id = ?", [digest, row.user_id]);
         await invalidateResets(db, row.user_id);
         await revokeSessions(db, row.user_id);
+        await invalidateMfaAttempt(db, row.user_id);
+        await securityEvent(db, row.user_id, "password_reset", req);
     });
     // Do not implicitly sign in after reset.
+    clearChallenge(res);
     clearSession(res);
     res.status(204).end();
 });
@@ -309,6 +338,8 @@ authRoutes.post("/change-password", protectAuthMutation, requireAuthSession, asy
         await db.execute("UPDATE users SET password_hash = ? WHERE id = ?", [digest, id]);
         await invalidateResets(db, id);
         await revokeSessions(db, id);
+        await invalidateMfaAttempt(db, id);
+        await securityEvent(db, id, "password_changed", req);
         return {
             token: await issueSession(db, id, req, rememberMe),
             rememberMe,
@@ -325,10 +356,10 @@ authRoutes.post("/change-password", protectAuthMutation, requireAuthSession, asy
 
 authRoutes.get("/sessions", requireAuthSession, async (_req, res) => {
     const [rows] = await pool.execute<RowDataPacket[]>(
-        `SELECT id,user_agent userAgent,DATE_FORMAT(created_at,'%Y-%m-%d %H:%i:%s.%f') createdAt,
-        DATE_FORMAT(expires_at,'%Y-%m-%d %H:%i:%s.%f') expiresAt,(token_hash=?) isCurrent
-        FROM user_sessions WHERE user_id=? AND revoked_at IS NULL AND deleted_at IS NULL AND expires_at>NOW(3)
-        ORDER BY isCurrent DESC,created_at DESC,id DESC LIMIT 100`,
+        `SELECT id,user_agent userAgent,ip_address ipAddress,DATE_FORMAT(COALESCE(last_seen_at,created_at),'%Y-%m-%d %H:%i:%s.%f') lastSeenAt,DATE_FORMAT(created_at,'%Y-%m-%d %H:%i:%s.%f') createdAt,
+                DATE_FORMAT(expires_at,'%Y-%m-%d %H:%i:%s.%f') expiresAt,(token_hash=?) isCurrent
+         FROM user_sessions WHERE user_id=? AND revoked_at IS NULL AND deleted_at IS NULL AND expires_at>NOW(3)
+         ORDER BY isCurrent DESC,created_at DESC,id DESC LIMIT 100`,
         [res.locals.sessionHash, res.locals.userId],
     );
     res.json({ data: rows.map((row) => ({ ...row, isCurrent: Boolean(row.isCurrent) })) });
@@ -340,11 +371,12 @@ authRoutes.delete("/sessions/:id", protectAuthMutation, requireAuthSession, asyn
     limitAccount("session-revoke", user, 60);
     const [result] = await pool.execute<ResultSetHeader>(
         `UPDATE user_sessions SET revoked_at=NOW(3) WHERE id=? AND user_id=?
-        AND token_hash<>? AND revoked_at IS NULL AND deleted_at IS NULL AND expires_at>NOW(3)`,
+                                                      AND token_hash<>? AND revoked_at IS NULL AND deleted_at IS NULL AND expires_at>NOW(3)`,
         [id, user, res.locals.sessionHash],
     );
     if (!result.affectedRows)
         throw new HttpError(404, "Other active session not found. Use Log out for this device.");
+    await securityEvent(pool, user, "session_revoked", req);
     res.json({ success: true });
 });
 
@@ -352,14 +384,15 @@ authRoutes.post(
     "/sessions/revoke-others",
     protectAuthMutation,
     requireAuthSession,
-    async (_req, res) => {
+    async (req, res) => {
         const user = res.locals.userId;
         limitAccount("session-revoke-all", user, 10);
         const [result] = await pool.execute<ResultSetHeader>(
             `UPDATE user_sessions SET revoked_at=NOW(3) WHERE user_id=? AND token_hash<>?
-        AND revoked_at IS NULL AND deleted_at IS NULL AND expires_at>NOW(3)`,
+                                                          AND revoked_at IS NULL AND deleted_at IS NULL AND expires_at>NOW(3)`,
             [user, res.locals.sessionHash],
         );
+        if (result.affectedRows) await securityEvent(pool, user, "other_sessions_revoked", req);
         res.json({ data: { count: result.affectedRows } });
     },
 );

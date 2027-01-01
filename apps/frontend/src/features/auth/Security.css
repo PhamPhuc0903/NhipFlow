@@ -1,0 +1,80 @@
+.security-section {
+    display: grid;
+    gap: 12px;
+    margin-bottom: 22px;
+}
+.security-summary {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    align-items: flex-start;
+}
+.security-summary .ant-typography {
+    margin-bottom: 4px;
+}
+.security-form {
+    margin-top: 16px;
+}
+.security-qr {
+    display: grid;
+    gap: 10px;
+    justify-items: center;
+    text-align: center;
+    padding: 12px 0;
+}
+.security-codes {
+    display: grid;
+    gap: 8px;
+    margin: 16px 0;
+    justify-items: start;
+}
+.security-codes code,
+.security-qr code {
+    overflow-wrap: anywhere;
+}
+.governance-card {
+    min-width: 0;
+    max-width: 100%;
+    margin-top: 18px;
+}
+.governance-card .ant-card-body {
+    min-width: 0;
+}
+.governance-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    min-width: 0;
+    width: 100%;
+    overflow-wrap: anywhere;
+}
+.governance-panel > *,
+.governance-panel .ant-collapse,
+.governance-panel .ant-collapse-body {
+    min-width: 0;
+    max-width: 100%;
+}
+.governance-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+}
+.governance-summary > div {
+    min-width: 125px;
+}
+.governance-policy {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 16px;
+}
+.governance-panel .ant-table-wrapper {
+    min-width: 0;
+}
+@media (max-width: 640px) {
+    .governance-policy {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .security-summary {
+        flex-wrap: wrap;
+    }
+}

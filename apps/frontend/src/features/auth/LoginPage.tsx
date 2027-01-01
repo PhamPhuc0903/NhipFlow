@@ -11,9 +11,10 @@ interface LoginValues {
 }
 
 export function LoginPage() {
-    const { login } = useAuth();
+    const { login, verifyMfa } = useAuth();
     const location = useLocation();
     const navigate = useNavigate();
+    const [mfa, setMfa] = useState(() => new URLSearchParams(location.search).get("mfa") === "1");
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
@@ -21,7 +22,11 @@ export function LoginPage() {
         setBusy(true);
         setError(null);
         try {
-            await login(values.identifier, values.password);
+            if (!(await login(values.identifier, values.password))) {
+                setMfa(true);
+                navigate("/login?mfa=1", { replace: true, state: location.state });
+                return;
+            }
             const from = location.state?.from;
             navigate(typeof from === "string" && /^\/(?![/\\])/.test(from) ? from : "/dashboard", {
                 replace: true,
@@ -32,6 +37,62 @@ export function LoginPage() {
             setBusy(false);
         }
     }
+
+    if (mfa)
+        return (
+            <AuthFormLayout
+                title="Verify your sign-in"
+                subtitle="Enter a code from your authenticator or an unused recovery code."
+            >
+                <Form
+                    name="mfa-login"
+                    layout="vertical"
+                    onFinish={async ({ code }: { code: string }) => {
+                        setBusy(true);
+                        setError(null);
+                        try {
+                            await verifyMfa(code.trim());
+                            const from = location.state?.from;
+                            navigate(
+                                typeof from === "string" && /^\/(?![/\\])/.test(from)
+                                    ? from
+                                    : "/dashboard",
+                                { replace: true },
+                            );
+                        } catch (e) {
+                            setError(errorMessage(e));
+                        } finally {
+                            setBusy(false);
+                        }
+                    }}
+                >
+                    {error && <Alert title={error} type="error" showIcon />}
+                    <Form.Item label="Verification code" name="code" rules={[{ required: true }]}>
+                        <Input
+                            autoComplete="one-time-code"
+                            maxLength={32}
+                            autoFocus
+                            placeholder="6-digit code or recovery code"
+                        />
+                    </Form.Item>
+                    <Button block type="primary" htmlType="submit" loading={busy}>
+                        Verify and sign in
+                    </Button>
+                    <Button
+                        block
+                        type="link"
+                        disabled={busy}
+                        onClick={() => {
+                            setMfa(false);
+                            setError(null);
+                            navigate("/login", { replace: true, state: location.state });
+                        }}
+                    >
+                        Back to sign in
+                    </Button>
+                </Form>
+            </AuthFormLayout>
+        );
 
     return (
         <AuthFormLayout

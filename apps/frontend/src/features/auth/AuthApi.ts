@@ -37,16 +37,47 @@ export type ActiveSession = {
     isCurrent: boolean;
     createdAt: string;
     expiresAt: string;
+    lastSeenAt: string;
+    ipAddress: string | null;
+};
+
+export type SecurityEvent = {
+    id: string;
+    action: string;
+    ipAddress: string | null;
+    userAgent: string | null;
+    createdAt: string;
+};
+export type AccountSecurity = {
+    enabled: boolean;
+    configured: boolean;
+    recoveryRemaining: number;
+    events: SecurityEvent[];
 };
 
 export const authApi = {
+    security: () => request<{ data: AccountSecurity }>("/security").then((r) => r.data),
+    startMfa: (password: string) =>
+        request<{ data: { secret: string } }>("/security/setup", "POST", { password }).then(
+            (r) => r.data,
+        ),
+    enableMfa: (code: string) =>
+        request<{ data: { codes: string[] } }>("/security/enable", "POST", { code }).then(
+            (r) => r.data,
+        ),
+    changeMfa: (action: "disable" | "rotate-recovery", password: string, code: string) =>
+        request<{ data: { codes: string[] } }>("/security/" + action, "POST", {
+            password,
+            code,
+        }).then((r) => r.data),
+    verifyMfa: (code: string) => request<AccountProfile>("/security/verify", "POST", { code }),
     sessions: () => request<{ data: ActiveSession[] }>("/sessions"),
     revokeSession: (id: string) => request<{ success: boolean }>("/sessions/" + id, "DELETE"),
     revokeOtherSessions: () =>
         request<{ data: { count: number } }>("/sessions/revoke-others", "POST"),
     me: () => request<AccountProfile>("/me"),
     login: (identifier: string, password: string) =>
-        request<AccountProfile>("/login", "POST", { identifier, password }),
+        request<AccountProfile | { mfaRequired: true }>("/login", "POST", { identifier, password }),
     register: (data: Registration) => request<AccountProfile>("/register", "POST", data),
     logout: () => request<void>("/logout", "POST"),
     profile: (data: ProfileUpdate) => request<AccountProfile>("/profile", "PATCH", data),

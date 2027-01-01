@@ -6,7 +6,8 @@ export interface AuthState {
     loading: boolean;
     error: string | null;
     refresh: () => Promise<void>;
-    login: (identifier: string, password: string) => Promise<void>;
+    login: (identifier: string, password: string) => Promise<boolean>;
+    verifyMfa: (code: string) => Promise<void>;
     register: (data: Registration) => Promise<void>;
     updateProfile: (data: ProfileUpdate) => Promise<void>;
     logout: () => Promise<void>;

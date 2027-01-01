@@ -11,6 +11,8 @@ import {
     requireTicketSession,
 } from "./http";
 import { accountStatsRoutes } from "./modules/auth/AccountStatsRoutes";
+import { securityRoutes } from "./modules/security/SecurityRoutes";
+import { governanceRoutes } from "./modules/security/GovernanceRoutes";
 import { authRoutes } from "./modules/auth/AuthRoutes";
 import { agileRoutes } from "./modules/agile/AgileRoutes";
 import { googleRoutes } from "./modules/google/GoogleRoutes";
@@ -69,6 +71,8 @@ app.use((_req, res, next) => {
         "Content-Security-Policy": "frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
         "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
     });
+    if (process.env.APP_PUBLIC_URL?.startsWith("https://"))
+        res.set("Strict-Transport-Security", "max-age=31536000");
     next();
 });
 app.use(
@@ -150,10 +154,17 @@ app.get("/api/ready", async (_req, res) => {
             timeout: 3000,
         });
         const [feature] = await pool.query<import("mysql2/promise").RowDataPacket[]>({
-            sql: "SELECT feature FROM tm_schema_features WHERE feature IN ('advanced_collaboration_v1','integrations_v1','github_app_v1','organizations_v1','space_status_workflows_v1','github_issues_v1','request_forms_v1','request_governance_v1','service_desk_v1','customer_communication_v1','service_operations_v1','incident_management_v1','asset_inventory_v1','change_release_v1','portfolio_resources_v1','knowledge_management_v1')",
+            sql: "SELECT feature FROM tm_schema_features WHERE feature IN ('advanced_collaboration_v1','integrations_v1','github_app_v1','organizations_v1','space_status_workflows_v1','github_issues_v1','request_forms_v1','request_governance_v1','service_desk_v1','customer_communication_v1','service_operations_v1','incident_management_v1','asset_inventory_v1','change_release_v1','portfolio_resources_v1','knowledge_management_v1','enterprise_security_v1')",
             timeout: 3000,
         });
         for (const sql of [
+            "SELECT last_seen_at FROM user_sessions LIMIT 0",
+            "SELECT enabled,last_step FROM account_mfa LIMIT 0",
+            "SELECT code_hash,used_at FROM account_recovery_codes LIMIT 0",
+            "SELECT token_hash,attempts FROM account_mfa_challenges LIMIT 0",
+            "SELECT action FROM account_security_events LIMIT 0",
+            "SELECT revision,api_mode FROM organization_security_policies LIMIT 0",
+            "SELECT action,details FROM organization_security_events LIMIT 0",
             "SELECT state,current_version,revision FROM knowledge_articles LIMIT 0",
             "SELECT article_id,version FROM knowledge_versions LIMIT 0",
             "SELECT article_id,action FROM knowledge_events LIMIT 0",
@@ -191,7 +202,7 @@ app.get("/api/ready", async (_req, res) => {
             "SELECT state,due_ms FROM service_followups LIMIT 0",
         ])
             await pool.query({ sql, timeout: 3000 });
-        if (feature.length !== 16) throw new Error("Missing schema migration");
+        if (feature.length !== 17) throw new Error("Missing schema migration");
         await pool.query({
             sql: "SELECT tm_can_view_ticket(NULL,NULL),tm_can_view_page(NULL,NULL)",
             timeout: 3000,
@@ -263,7 +274,9 @@ app.get("/api/ready", async (_req, res) => {
     }
 });
 
+app.use("/api/auth/security", securityRoutes);
 app.use("/api/auth", authRoutes);
+app.use("/api/governance", requireTicketSession, governanceRoutes);
 app.use("/api/google", googleRoutes);
 app.use("/api/account-stats", requireTicketSession, accountStatsRoutes);
 app.use("/api/agile", requireTicketSession, agileRoutes);
@@ -319,12 +332,6 @@ if (process.env.TM_SERVE_FRONTEND === "true") {
     const frontend = path.resolve(__dirname, "../../frontend/dist");
     const index = path.join(frontend, "index.html");
     if (!existsSync(index)) throw new Error("Missing frontend build");
-    app.use((_req, res, next) => {
-        if (process.env.APP_PUBLIC_URL?.startsWith("https://")) {
-            res.set("Strict-Transport-Security", "max-age=31536000");
-        }
-        next();
-    });
     app.use(
         "/assets",
         express.static(path.join(frontend, "assets"), {
