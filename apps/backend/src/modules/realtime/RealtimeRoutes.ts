@@ -2,6 +2,7 @@ import { Router } from "express";
 import { createHash } from "node:crypto";
 import type { RowDataPacket } from "mysql2/promise";
 import pool from "../../../../../lib/database.js";
+import { runtime } from "../operations/Runtime";
 import { HttpError } from "../../http";
 
 export const realtimeRoutes = Router();
@@ -36,6 +37,7 @@ async function fingerprint(user: string) {
         .digest("hex");
 }
 realtimeRoutes.get("/", async (req, res) => {
+    if (runtime.draining) throw new HttpError(503, "Server restarting. Please retry.");
     const user = String(res.locals.userId),
         hash = String(res.locals.sessionHash);
     if (total >= 100 || (counts.get(user) ?? 0) >= 5)
@@ -50,12 +52,14 @@ realtimeRoutes.get("/", async (req, res) => {
         if (closed) return;
         closed = true;
         clearTimeout(timer);
+        runtime.streams.delete(close);
         total--;
         const n = (counts.get(user) ?? 1) - 1;
         if (n) counts.set(user, n);
         else counts.delete(user);
         if (!res.writableEnded) res.end();
     }
+    runtime.streams.add(close);
     res.on("close", close);
     req.on("aborted", close);
     res.set({
