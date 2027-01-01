@@ -1,0 +1,201 @@
+.inventory-page {
+    min-width: 0;
+}
+.inventory-page .tm-page-heading {
+    flex-wrap: wrap;
+    gap: 12px;
+}
+.inv-space {
+    width: 220px;
+    max-width: 100%;
+}
+.inv-navigation {
+    margin-bottom: 16px;
+}
+.inv-list,
+.inv-detail {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+}
+.inv-metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 176px), 1fr));
+    gap: 12px;
+}
+.inv-metrics .ant-card-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 86px;
+}
+.inv-metrics strong {
+    font-size: 28px;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+}
+.inv-toolbar,
+.inv-row,
+.inv-picker {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.inv-toolbar {
+    justify-content: space-between;
+}
+.inv-list-toolbar {
+    justify-content: flex-start;
+    margin-bottom: 16px;
+}
+.inv-list-toolbar > .ant-input-affix-wrapper {
+    flex: 1 1 210px;
+    max-width: 380px;
+}
+.inv-list-toolbar > .ant-select {
+    min-width: 150px;
+}
+.inv-list-toolbar > .ant-btn-primary {
+    margin-left: auto;
+}
+.inv-record {
+    border: 0;
+    background: none;
+    text-align: left;
+    color: inherit;
+    cursor: pointer;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    overflow-wrap: anywhere;
+}
+.inv-record:hover strong {
+    text-decoration: underline;
+    color: var(--tm-primary, #3456b8);
+}
+.inv-record small,
+.inv-meta span {
+    color: var(--tm-muted, #65748b);
+}
+.inv-record strong {
+    font-weight: 600;
+}
+.inv-hero h2 {
+    margin: 16px 0 20px;
+    font-size: clamp(20px, 2vw, 27px);
+    overflow-wrap: anywhere;
+}
+.inv-hero .inv-toolbar {
+    margin-bottom: 16px;
+}
+.inv-meta {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+    gap: 14px;
+}
+.inv-meta > div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    overflow-wrap: anywhere;
+}
+.inv-columns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+    gap: 16px;
+}
+.inv-prose,
+.inv-events p {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    line-height: 1.65;
+}
+.inv-form,
+.inv-notice {
+    margin-top: 14px;
+}
+.inv-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 12px;
+}
+.inv-picker {
+    margin: 12px 0;
+}
+.inv-picker > .ant-select {
+    flex: 1 1 190px;
+    min-width: 0;
+    max-width: 500px;
+}
+.inv-rows {
+    margin-top: 12px;
+}
+.inv-row {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--tm-border, #d9e0ec);
+}
+.inv-row:last-child {
+    border-bottom: 0;
+}
+.inv-row > .inv-record,
+.inv-row > a {
+    flex: 1 1 190px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.inv-events article {
+    border-left: 2px solid var(--tm-border, #d9e0ec);
+    padding: 0 0 16px 14px;
+    margin: 0 0 8px;
+}
+.inv-events article > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.inv-events p {
+    margin: 8px 0 0;
+}
+.inv-detail > .ant-segmented {
+    max-width: 100%;
+    align-self: flex-start;
+}
+@media (max-width: 640px) {
+    .inv-grid {
+        grid-template-columns: 1fr;
+    }
+    .inv-metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .inv-metrics strong {
+        font-size: 23px;
+    }
+    .inv-list-toolbar > .ant-input-affix-wrapper {
+        max-width: none;
+    }
+    .inv-list-toolbar > .ant-select {
+        flex: 1 1 130px;
+        min-width: 0;
+    }
+    .inv-list-toolbar > .ant-btn-primary {
+        margin-left: 0;
+    }
+    .inv-detail > .ant-segmented {
+        width: 100%;
+    }
+    .inv-detail > .ant-segmented .ant-segmented-group {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 3px;
+    }
+    .inv-detail > .ant-segmented .ant-segmented-thumb {
+        display: none;
+    }
+    .inv-detail .ant-card-head-title {
+        white-space: normal;
+    }
+}

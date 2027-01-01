@@ -17,3 +17,6 @@ export * from "./requestGovernance";
 export * from "./serviceDesk";
 
 export * from "./serviceOperations";
+
+export * from "./incident";
+export * from "./inventory";

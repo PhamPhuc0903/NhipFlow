@@ -1,0 +1,220 @@
+.incidents-page {
+    min-width: 0;
+}
+.incidents-page .tm-page-heading {
+    flex-wrap: wrap;
+    gap: 12px;
+}
+.inc-space {
+    width: 220px;
+    max-width: 100%;
+}
+.inc-navigation {
+    margin-bottom: 16px;
+}
+.inc-list,
+.inc-detail {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+}
+.inc-metrics {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+.inc-metric .ant-card-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 92px;
+}
+.inc-metric strong {
+    font-size: 28px;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+}
+.inc-critical strong {
+    color: #d14b51;
+}
+.inc-list-toolbar,
+.inc-detail-bar,
+.inc-actions,
+.inc-link-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.inc-list-toolbar {
+    margin-bottom: 16px;
+}
+.inc-list-toolbar > .ant-input-affix-wrapper {
+    flex: 1 1 210px;
+    max-width: 380px;
+}
+.inc-list-toolbar > .ant-select {
+    min-width: 142px;
+}
+.inc-list-toolbar > .ant-btn-primary {
+    margin-left: auto;
+}
+.inc-detail-bar {
+    justify-content: space-between;
+}
+.inc-record-link {
+    background: none;
+    border: 0;
+    color: inherit;
+    cursor: pointer;
+    padding: 0;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.inc-record-link span {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+.inc-record-link:hover span {
+    color: var(--tm-primary, #3456b8);
+    text-decoration: underline;
+}
+.inc-record-link small,
+.inc-meta span,
+.inc-footnote {
+    color: var(--tm-muted, #65748b);
+}
+.inc-title-link {
+    white-space: normal;
+    padding-inline: 0;
+    text-align: left;
+    height: auto;
+}
+.inc-hero h2 {
+    margin: 16px 0 20px;
+    font-size: clamp(20px, 2vw, 27px);
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+.inc-meta {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+    gap: 12px 24px;
+}
+.inc-meta > div {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+.inc-detail > .ant-segmented {
+    align-self: flex-start;
+    max-width: 100%;
+    overflow-x: auto;
+}
+.inc-columns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+    gap: 16px;
+}
+.inc-prose {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    margin: 8px 0 14px;
+    line-height: 1.65;
+}
+.inc-form {
+    margin-top: 16px;
+}
+.inc-form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+.inc-actions {
+    justify-content: flex-end;
+}
+.inc-note {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    align-items: flex-end;
+    margin-bottom: 20px;
+}
+.inc-timeline {
+    margin: 20px 0;
+}
+.inc-event {
+    position: relative;
+    display: grid;
+    grid-template-columns: 16px minmax(0, 1fr);
+    gap: 14px;
+    padding-bottom: 18px;
+}
+.inc-event:not(:last-child)::before {
+    content: "";
+    position: absolute;
+    width: 1px;
+    left: 7px;
+    top: 12px;
+    bottom: -5px;
+    background: var(--tm-border, #d9e0ec);
+}
+.inc-event-dot {
+    background: #6a86cd;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin: 6px 3px;
+    z-index: 1;
+}
+.inc-event p {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    margin: 8px 0 0;
+}
+.inc-link-row {
+    margin: 16px 0;
+}
+.inc-link-row .ant-select {
+    flex: 1 1 220px;
+    max-width: 470px;
+}
+@media (max-width: 640px) {
+    .inc-metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .inc-metric strong {
+        font-size: 23px;
+    }
+    .inc-list-toolbar > .ant-input-affix-wrapper {
+        max-width: none;
+    }
+    .inc-list-toolbar > .ant-select {
+        flex: 1 1 130px;
+        min-width: 0;
+    }
+    .inc-list-toolbar > .ant-btn-primary {
+        margin-left: 0;
+    }
+    .inc-form-grid {
+        grid-template-columns: 1fr;
+        gap: 0;
+    }
+    .inc-detail > .ant-segmented {
+        width: 100%;
+    }
+    .inc-detail > .ant-segmented .ant-segmented-group {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 3px;
+    }
+    .inc-detail > .ant-segmented .ant-segmented-thumb {
+        display: none;
+    }
+    .inc-detail .ant-card-head-title {
+        white-space: normal;
+    }
+}
