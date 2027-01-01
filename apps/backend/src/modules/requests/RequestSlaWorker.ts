@@ -3,6 +3,7 @@ import type { RequestGovernancePolicy } from "@ticket-management/shared";
 import pool from "../../../../../lib/database.js";
 import { inTransaction } from "../tickets/TicketService";
 import { lockWorkspace } from "../spaceWorkflows/SpaceWorkflowService";
+import { runServiceFollowupBatch } from "../portal/ServiceFollowupWorker";
 import { databaseNow, notifyRequest } from "./RequestGovernanceService";
 
 const kinds = ["response", "resolution"] as const;
@@ -13,10 +14,10 @@ const eligible = (kind: (typeof kinds)[number]) => `(g.${kind}_finished_ms IS NU
 export async function runRequestSlaBatch(limit = 50) {
     const [candidates] = await pool.execute<RowDataPacket[]>(
         `SELECT r.id,r.ticket_id,t.workspace_id FROM request_governance g
-         JOIN request_submissions r ON r.id=g.request_id JOIN tickets t ON t.id=r.ticket_id
-         JOIN workspaces w ON w.id=t.workspace_id
+                                                         JOIN request_submissions r ON r.id=g.request_id JOIN tickets t ON t.id=r.ticket_id
+                                                         JOIN workspaces w ON w.id=t.workspace_id
          WHERE t.deleted_at IS NULL AND w.deleted_at IS NULL AND g.approval_state<>'rejected'
-         AND (${kinds.map(eligible).join(" OR ")}) ORDER BY r.id LIMIT ?`,
+           AND (${kinds.map(eligible).join(" OR ")}) ORDER BY r.id LIMIT ?`,
         [Math.max(1, Math.min(100, Math.floor(limit)))],
     );
     let processed = 0;
@@ -31,7 +32,7 @@ export async function runRequestSlaBatch(limit = 50) {
                 if (!ticket) return false;
                 const [[r]] = await db.execute<RowDataPacket[]>(
                     `SELECT r.reviewer_id,r.requester_id,g.* FROM request_submissions r
-                    JOIN request_governance g ON g.request_id=r.id WHERE r.id=? FOR UPDATE`,
+                                                                      JOIN request_governance g ON g.request_id=r.id WHERE r.id=? FOR UPDATE`,
                     [candidate.id],
                 );
                 if (!r || r.approval_state === "rejected") return false;
@@ -96,6 +97,7 @@ export function startRequestSlaWorker() {
         busy = true;
         try {
             await runRequestSlaBatch();
+            await runServiceFollowupBatch();
         } catch {
             console.error("Request SLA worker could not scan deadlines");
         } finally {

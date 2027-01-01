@@ -1,3 +1,4 @@
+import { chooseServiceReviewer, snapshotServiceOperations } from "../portal/ServiceRouting";
 import { portalEvent } from "../portal/PortalEvents";
 import { randomUUID } from "node:crypto";
 import { Router } from "express";
@@ -290,7 +291,6 @@ export async function submitRequest(
         if (!f.enabled) throw new HttpError(409, "This form is not accepting requests");
         if (Number(f.revision) !== input.revision)
             throw new HttpError(409, "Form changed. Reopen it before submitting.");
-        await checkReviewer(db, space, f.reviewer_id);
         const policy: RequestGovernancePolicy = f.governance_policy ?? emptyPolicy();
         await validatePolicyMembers(db, space, policy);
         if (policy.approverIds.includes(user))
@@ -298,6 +298,11 @@ export async function submitRequest(
                 409,
                 "A requester cannot approve their own request. Ask an administrator to use a form with independent approvers.",
             );
+        const route = portal
+            ? await chooseServiceReviewer(db, space, id, f.reviewer_id, user, policy)
+            : null;
+        const reviewer = route?.reviewer ?? f.reviewer_id;
+        await checkReviewer(db, space, reviewer);
         const answers = validateAnswers(f.fields as RequestField[], input);
         const description = [
             input.description,
@@ -306,21 +311,21 @@ export async function submitRequest(
         ]
             .filter(Boolean)
             .join("\n\n");
-        const owner = portal ? f.reviewer_id : user;
+        const owner = portal ? reviewer : user;
         const ticket = await createTicketInTransaction(db, owner, {
             workspaceId: space,
             title: input.title,
             description,
             status: "open",
             priority: f.priority,
-            assignees: [f.reviewer_id],
+            assignees: [reviewer],
         });
         // Explicitly share only with the designated reviewer. Keep existing resource ACL semantics.
-        if (f.reviewer_id !== owner) {
+        if (reviewer !== owner) {
             await db.execute("UPDATE tickets SET visibility='shared' WHERE id=?", [ticket.id]);
             await db.execute(
                 "INSERT INTO ticket_shares(ticket_id,shared_with_user_id,permission,shared_by) VALUES (?,?,'edit',?)",
-                [ticket.id, f.reviewer_id, owner],
+                [ticket.id, reviewer, owner],
             );
         }
         const requestId = randomUUID();
@@ -332,7 +337,7 @@ export async function submitRequest(
                 id,
                 ticket.id,
                 user,
-                f.reviewer_id,
+                reviewer,
                 input.requestKey,
                 hash,
                 input.revision,
@@ -344,23 +349,15 @@ export async function submitRequest(
         );
         if (portal)
             await db.execute("INSERT INTO portal_requests(request_id) VALUES (?)", [requestId]);
-        await initializeGovernance(
-            db,
-            space,
-            requestId,
-            ticket.id,
-            user,
-            f.reviewer_id,
-            policy,
-            owner,
-        );
+        await initializeGovernance(db, space, requestId, ticket.id, user, reviewer, policy, owner);
+        if (route) await snapshotServiceOperations(db, requestId, policy, route);
         if (portal) await portalEvent(db, requestId, "received");
         if (portal)
             await notifyRequest(
                 db,
                 ticket.id,
                 space,
-                f.reviewer_id,
+                reviewer,
                 "A customer submitted a new request. Review it in Requests.",
                 "portal-submit",
             );
@@ -463,7 +460,7 @@ requestRoutes.patch(base + "/queue/:id", async (req, res) => {
         const role = await requireRole(db, space, user, false, true);
         const [rows] = await db.execute<RowDataPacket[]>(
             `SELECT r.id,r.requester_id,r.reviewer_id,r.ticket_id,r.reviewed_at
-             FROM request_submissions r JOIN request_forms f ON f.id=r.form_id WHERE f.workspace_id=? AND r.id=?`,
+            FROM request_submissions r JOIN request_forms f ON f.id=r.form_id WHERE f.workspace_id=? AND r.id=?`,
             [space, id],
         );
         if (!rows[0]) throw new HttpError(404, "Request not found");
