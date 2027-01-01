@@ -6,6 +6,8 @@ export const navigation = [
     { label: "My Work", href: "/my-work", icon: TaskIcon },
     { label: "Space chat", href: "/chat", icon: SpaceIcon },
     { label: "Requests", href: "/requests", icon: TaskIcon },
+    { label: "Service desk", href: "/service-desk", icon: TaskIcon },
+    { label: "Customer portal", href: "/portal", icon: TaskIcon },
     { label: "Tasks", href: "/tasks", icon: TaskIcon },
     { label: "Workload", href: "/workload", icon: TaskIcon },
     { label: "Timeline", href: "/timeline", icon: ScheduleIcon },

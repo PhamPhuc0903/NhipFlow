@@ -1,0 +1,186 @@
+import { Alert, Button, Empty, Input, Rate, Spin, Tag, message } from "antd";
+import { useEffect, useState } from "react";
+import type { PortalConversation as Conversation } from "@ticket/shared";
+import { ticketError } from "../tickets/TicketApi";
+import { portalApi, portalDate } from "./PortalApi";
+
+export function PortalConversation({
+    space,
+    id,
+    data,
+    agent = false,
+    reload,
+}: {
+    space: string;
+    id: string;
+    data: Conversation;
+    agent?: boolean;
+    reload: () => void;
+}) {
+    const [body, setBody] = useState("");
+    const [rating, setRating] = useState(0);
+    const [feedback, setFeedback] = useState("");
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState("");
+    async function send() {
+        if (!body.trim() || busy) return;
+        setBusy(true);
+        setError("");
+        try {
+            await portalApi.reply(space, id, body.trim(), agent);
+            setBody("");
+            reload();
+        } catch (e) {
+            setError(ticketError(e));
+        } finally {
+            setBusy(false);
+        }
+    }
+    async function rate() {
+        if (!rating || busy) return;
+        setBusy(true);
+        setError("");
+        try {
+            await portalApi.rate(space, id, rating, feedback);
+            message.success("Thank you for your feedback");
+            reload();
+        } catch (e) {
+            setError(ticketError(e));
+        } finally {
+            setBusy(false);
+        }
+    }
+    return (
+        <section className="portal-conversation">
+            <h3>{agent ? "Customer conversation" : "Conversation"}</h3>
+            {agent && (
+                <Alert
+                    type="info"
+                    showIcon
+                    message="Replies here are visible to the customer. Use ticket comments for internal notes."
+                />
+            )}
+            {data.replies.length === 0 ? (
+                <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No replies yet" />
+            ) : (
+                <div className="portal-thread">
+                    {data.replies.map((r) => (
+                        <div
+                            className={
+                                "portal-reply " + (r.author === "agent" ? "portal-reply-agent" : "")
+                            }
+                            key={r.id}
+                        >
+                            <div>
+                                <Tag color={r.author === "agent" ? "blue" : "default"}>
+                                    {r.author === "agent" ? "Support team" : "Customer"}
+                                </Tag>
+                                <span>{portalDate(r.createdAt)}</span>
+                            </div>
+                            <p>{r.body}</p>
+                        </div>
+                    ))}
+                </div>
+            )}
+            {error && <Alert type="error" showIcon message={error} />}
+            {data.canReply && (
+                <div className="portal-reply-editor">
+                    <Input.TextArea
+                        aria-label={agent ? "Public reply" : "Your reply"}
+                        value={body}
+                        onChange={(e) => setBody(e.target.value)}
+                        maxLength={4000}
+                        rows={3}
+                        placeholder={
+                            agent
+                                ? "Write a reply visible to the customer…"
+                                : "Add information or ask a question…"
+                        }
+                    />
+                    <Button
+                        type="primary"
+                        loading={busy}
+                        disabled={!body.trim()}
+                        onClick={() => void send()}
+                    >
+                        {agent ? "Send public reply" : "Send reply"}
+                    </Button>
+                </div>
+            )}
+            {data.rating !== null && (
+                <div className="portal-rating">
+                    <h3>Customer satisfaction</h3>
+                    <Rate disabled value={data.rating} />
+                    <p>{data.feedback || "No written feedback"}</p>
+                </div>
+            )}
+            {!agent && data.canRate && (
+                <div className="portal-rating">
+                    <h3>How was our support?</h3>
+                    <Rate value={rating} onChange={setRating} />
+                    <Input.TextArea
+                        aria-label="Feedback"
+                        value={feedback}
+                        onChange={(e) => setFeedback(e.target.value)}
+                        maxLength={1000}
+                        placeholder="Optional feedback"
+                        rows={3}
+                    />
+                    <Button
+                        type="primary"
+                        loading={busy}
+                        disabled={!rating}
+                        onClick={() => void rate()}
+                    >
+                        Submit rating
+                    </Button>
+                </div>
+            )}
+        </section>
+    );
+}
+export function AgentConversation({ space, id }: { space: string; id: string }) {
+    const [data, setData] = useState<Conversation | null>(null);
+    const [error, setError] = useState("");
+    const [tick, setTick] = useState(0);
+    useEffect(() => {
+        const c = new AbortController();
+        portalApi
+            .conversation(space, id, c.signal)
+            .then((r) => {
+                if (!c.signal.aborted) {
+                    setData(r);
+                    setError("");
+                }
+            })
+            .catch((e) => {
+                if (!c.signal.aborted) {
+                    setData(null);
+                    setError(ticketError(e));
+                }
+            });
+        return () => c.abort();
+    }, [space, id, tick]);
+    useEffect(() => {
+        const timer = window.setInterval(() => setTick((n) => n + 1), 15000);
+        return () => window.clearInterval(timer);
+    }, []);
+    if (error)
+        return (
+            <Alert
+                type="error"
+                message={error}
+                action={<Button onClick={() => setTick((n) => n + 1)}>Retry</Button>}
+            />
+        );
+    if (!data) return <Spin />;
+    return (
+        <PortalConversation
+            space={space}
+            id={id}
+            data={data}
+            agent
+            reload={() => setTick((n) => n + 1)}
+        />
+    );
+}

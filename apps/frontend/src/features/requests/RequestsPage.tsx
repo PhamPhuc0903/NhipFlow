@@ -43,6 +43,8 @@ import { RequestSubmit } from "./RequestSubmit";
 import { GovernanceBadges, RequestGovernancePanel } from "./RequestGovernancePanel";
 import { requestApi } from "./RequestApi";
 import "./Requests.css";
+import "../portal/Portal.css";
+import { AgentConversation } from "../portal/PortalConversation";
 
 const niceDate = (value: string) =>
     new Date(value).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
@@ -122,6 +124,7 @@ function QueueDetail({
                             changed();
                         }}
                     />
+                    {data.portal && <AgentConversation key={data.id} space={space} id={data.id} />}
                     <h3>Original submission</h3>
                     <div className="request-answer">
                         <strong>Title</strong>

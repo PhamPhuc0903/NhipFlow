@@ -42,6 +42,7 @@ import { githubIssueRoutes } from "./modules/integrations/GithubIssueRoutes";
 import { githubRoutes, githubHooks } from "./modules/integrations/GithubRoutes";
 import { githubAppRoutes } from "./modules/integrations/GithubAppRoutes";
 
+import { portalRoutes } from "./modules/portal/PortalRoutes";
 import { requestRoutes } from "./modules/requests/RequestRoutes";
 
 import { releaseCommit } from "./ReleaseInfo";
@@ -141,10 +142,10 @@ app.get("/api/ready", async (_req, res) => {
             timeout: 3000,
         });
         const [feature] = await pool.query<import("mysql2/promise").RowDataPacket[]>({
-            sql: "SELECT feature FROM tm_schema_features WHERE feature IN ('advanced_collaboration_v1','integrations_v1','github_app_v1','organizations_v1','space_status_workflows_v1','github_issues_v1','request_forms_v1','request_governance_v1')",
+            sql: "SELECT feature FROM tm_schema_features WHERE feature IN ('advanced_collaboration_v1','integrations_v1','github_app_v1','organizations_v1','space_status_workflows_v1','github_issues_v1','request_forms_v1','request_governance_v1','service_desk_v1')",
             timeout: 3000,
         });
-        if (feature.length !== 8) throw new Error("Missing schema migration");
+        if (feature.length !== 9) throw new Error("Missing schema migration");
         await pool.query({
             sql: "SELECT tm_can_view_ticket(NULL,NULL),tm_can_view_page(NULL,NULL)",
             timeout: 3000,
@@ -176,6 +177,20 @@ app.get("/api/ready", async (_req, res) => {
             sql: "SELECT request_id,approval_state,response_due_ms,resolution_due_ms FROM request_governance LIMIT 0",
             timeout: 3000,
         });
+        await pool.query({ sql: "SELECT revision FROM portal_articles LIMIT 0", timeout: 3000 });
+        await pool.query({
+            sql: "SELECT request_id,rating FROM portal_requests LIMIT 0",
+            timeout: 3000,
+        });
+        await pool.query({
+            sql: "SELECT request_id,author_kind FROM portal_replies LIMIT 0",
+            timeout: 3000,
+        });
+        await pool.query({
+            sql: "SELECT user_id,enabled FROM portal_customers LIMIT 0",
+            timeout: 3000,
+        });
+        await pool.query({ sql: "SELECT form_id FROM portal_forms LIMIT 0", timeout: 3000 });
         res.json({ status: "ready" });
     } catch {
         res.status(503).json({ status: "unavailable" });
@@ -202,6 +217,7 @@ app.use(
     githubRoutes,
     githubIssueRoutes,
 );
+app.use("/api/portal", requireTicketSession, portalRoutes);
 app.use("/api/requests", requireTicketSession, requestRoutes);
 app.use("/api/personal", requireTicketSession, personalRoutes);
 app.use("/api/data", requireTicketSession, dataRoutes);
