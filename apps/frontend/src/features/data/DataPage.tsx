@@ -257,6 +257,8 @@ const actionLabels: Record<string, string> = {
     request_form_updated: "Request form updated",
     portal_customer_access: "Customer portal access changed",
     portal_form_publication: "Service publication changed",
+    knowledge_published: "Knowledge article published",
+    knowledge_archived: "Knowledge article archived",
     portal_article_created: "Help article created",
     portal_article_updated: "Help article updated",
 };
