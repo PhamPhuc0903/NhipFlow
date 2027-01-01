@@ -236,7 +236,11 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
         stages.find((s) => s.category === current.status) ??
         DEFAULT_SPACE_WORKFLOW.stages[0];
     const stageIndex = stages.findIndex((s) => s.id === stage.id);
-    const allowed = (id: string) => !workflow || allowsMove(workflow, stage.id, id);
+    const approvalBlocked =
+        current.requestApprovalState === "pending" || current.requestApprovalState === "rejected";
+    const allowed = (id: string) =>
+        (!approvalBlocked || stages.find((s) => s.id === id)?.category === "open") &&
+        (!workflow || allowsMove(workflow, stage.id, id));
     const next = stages.slice(stageIndex + 1).find((s) => allowed(s.id));
     const complete = stages.find((s) => s.category === "completed" && allowed(s.id));
     const priority = priorities.find((p) => p.value === current.priority)!;
@@ -283,6 +287,36 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
                         </Button>
                     )}
                 </div>
+                {current.requestId && (
+                    <Alert
+                        type={approvalBlocked ? "warning" : "info"}
+                        showIcon
+                        title={
+                            current.requestApprovalState === "pending"
+                                ? "Awaiting request approval"
+                                : current.requestApprovalState === "rejected"
+                                  ? "Request rejected — work cannot proceed"
+                                  : "Submitted through a request form"
+                        }
+                        action={
+                            <Button
+                                size="small"
+                                onClick={() =>
+                                    navigate(
+                                        "/requests?" +
+                                            new URLSearchParams({
+                                                space: current.workspaceId,
+                                                tab: "queue",
+                                                request: current.requestId!,
+                                            }),
+                                    )
+                                }
+                            >
+                                Request details
+                            </Button>
+                        }
+                    />
+                )}
                 <Space wrap className="tm-detail-actions">
                     <FollowButton key={current.id} ticket={current} />
                     {current.canDelete && (

@@ -5,6 +5,7 @@ import pool from "../../../../../lib/database.js";
 import { HttpError } from "../../http";
 import { apiPriority, apiStatus, priorities, statuses } from "./TicketLabels";
 import { parseCreate, parseUpdate } from "./TicketValidation";
+import { enforceRequestApproval, finishResolution } from "../requests/RequestGovernanceService";
 import { applyWorkflowRules } from "../workflows/WorkflowRules";
 import {
     checkStageRequirements,
@@ -18,7 +19,7 @@ import {
 const selectTickets = `
     SELECT t.id, t.workspace_id, t.created_by, t.title, t.description, t.status, t.priority,
            t.visibility, t.estimate_minutes, w.name AS workspace_name, t.workflow_stage_id,
-           wf.definition AS workflow_definition, wf.revision AS workflow_revision,
+           wf.definition AS workflow_definition, wf.revision AS workflow_revision, r.id request_id, g.approval_state request_approval_state,
            (SELECT m.sprint_id FROM agile_sprint_tickets m WHERE m.active_ticket=t.id) AS sprint_id,
            (SELECT s.name FROM agile_sprint_tickets m JOIN agile_sprints s ON s.id=m.sprint_id WHERE m.active_ticket=t.id) AS sprint_name,
            (SELECT COUNT(*) FROM agile_checklist_items c WHERE c.ticket_id=t.id) AS checklist_total,
@@ -60,6 +61,8 @@ const selectTickets = `
            (SELECT JSON_ARRAYAGG(a.user_id) FROM ticket_assignees a
             WHERE a.ticket_id = t.id AND a.deleted_at IS NULL) AS assignees
     FROM tickets t JOIN workspaces w ON w.id = t.workspace_id AND w.deleted_at IS NULL
+                   LEFT JOIN request_submissions r ON r.ticket_id=t.id
+                   LEFT JOIN request_governance g ON g.request_id=r.id
                    LEFT JOIN space_status_workflows wf ON wf.workspace_id=t.workspace_id
                    LEFT JOIN workspace_members m ON m.workspace_id = t.workspace_id AND m.user_id = ? AND m.deleted_at IS NULL
     WHERE t.deleted_at IS NULL AND tm_can_view_ticket(t.id, ?) = 1`;
@@ -100,6 +103,12 @@ function toTicket(row: RowDataPacket): Ticket {
         loggedMinutes: Number(row.logged_minutes ?? 0),
         blocked: Boolean(row.blocked),
         following: Boolean(row.following),
+        ...(row.request_id
+            ? {
+                  requestId: row.request_id,
+                  requestApprovalState: row.request_approval_state ?? "none",
+              }
+            : {}),
         endDate: row.deadline?.slice(0, 10) ?? null,
     };
 }
@@ -301,11 +310,12 @@ export async function updateTicketInTransaction(
         : previous;
     const stageChanged = Boolean(moving && target && previous && target.id !== previous.id);
     if (stageChanged && target) {
+        await enforceRequestApproval(db, id, target.category);
         let eligibleAssignees = updated.assignees;
         if (target.requireAssignee && eligibleAssignees.length) {
             const [rows] = await db.query<RowDataPacket[]>(
                 `SELECT m.user_id FROM workspace_members m JOIN users u ON u.id=m.user_id AND u.deleted_at IS NULL AND u.is_active=1
-                 JOIN workspaces w ON w.id=m.workspace_id
+                                                           JOIN workspaces w ON w.id=m.workspace_id
                  WHERE m.workspace_id=? AND m.deleted_at IS NULL AND m.user_id IN (?)
                    AND (w.organization_id IS NULL OR EXISTS(SELECT 1 FROM organization_members o WHERE o.organization_id=w.organization_id AND o.user_id=m.user_id)) FOR SHARE`,
                 [ticket.workspaceId, eligibleAssignees],
@@ -323,8 +333,8 @@ export async function updateTicketInTransaction(
         if (updated.assignees.length) {
             const [members] = await db.query<RowDataPacket[]>(
                 `SELECT m.user_id FROM workspace_members m
-                    JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL AND u.is_active = 1
-                    WHERE m.workspace_id = ? AND m.deleted_at IS NULL AND m.user_id IN (?) FOR SHARE`,
+                                           JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL AND u.is_active = 1
+                 WHERE m.workspace_id = ? AND m.deleted_at IS NULL AND m.user_id IN (?) FOR SHARE`,
                 [ticket.workspaceId, updated.assignees],
             );
             if (members.length !== updated.assignees.length)
@@ -394,6 +404,7 @@ export async function updateTicketInTransaction(
             [...changes.map(([, value]) => value), userId, id],
         );
     }
+    if (stageChanged && target?.category === "completed") await finishResolution(db, id);
     if ("startDate" in patch && ticket.startDate !== updated.startDate) {
         await db.execute(
             "INSERT INTO ticket_activity (ticket_id, actor_id, action, changes) VALUES (?, ?, 'updated', JSON_OBJECT('start_date', JSON_OBJECT('from', ?, 'to', ?)))",

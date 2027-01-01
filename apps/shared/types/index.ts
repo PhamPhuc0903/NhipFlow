@@ -13,3 +13,4 @@ export * from "./personal";
 export * from "./spaceWorkflow";
 
 export * from "./requestForm";
+export * from "./requestGovernance";
