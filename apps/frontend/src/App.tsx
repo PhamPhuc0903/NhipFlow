@@ -12,6 +12,7 @@ import ProfilePage from "./features/auth/ProfilePage";
 import { MainLayout } from "./layouts/MainLayout/MainLayout";
 
 const CustomerPortal = lazy(() => import("./features/portal/CustomerPortal"));
+const PortfolioPage = lazy(() => import("./features/portfolio/PortfolioPage"));
 const ChangesPage = lazy(() => import("./features/changes/ChangesPage"));
 const InventoryPage = lazy(() => import("./features/inventory/InventoryPage"));
 const IncidentsPage = lazy(() => import("./features/incidents/IncidentsPage"));
@@ -62,6 +63,14 @@ function App() {
                         }
                     />
                     <Route element={<MainLayout />}>
+                        <Route
+                            path="/portfolio"
+                            element={
+                                <Suspense fallback={<Spin />}>
+                                    <PortfolioPage />
+                                </Suspense>
+                            }
+                        />
                         <Route
                             path="/changes"
                             element={

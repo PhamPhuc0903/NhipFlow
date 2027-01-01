@@ -12,6 +12,7 @@ export const navigation = [
     { label: "Incidents", href: "/incidents", icon: TaskIcon },
     { label: "Customer portal", href: "/portal", icon: TaskIcon },
     { label: "Tasks", href: "/tasks", icon: TaskIcon },
+    { label: "Portfolio", href: "/portfolio", icon: SpaceIcon },
     { label: "Workload", href: "/workload", icon: TaskIcon },
     { label: "Timeline", href: "/timeline", icon: ScheduleIcon },
     { label: "Custom Fields", href: "/fields", icon: TaskIcon },
