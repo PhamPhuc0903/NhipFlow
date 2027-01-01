@@ -22,6 +22,7 @@ import type { ManagedPortalArticle, PortalAdmin, TaskWorkspace } from "@ticket/s
 import { useWorkspaces } from "../spaces/WorkspaceContext";
 import { ticketError } from "../tickets/TicketApi";
 import { portalApi } from "./PortalApi";
+import { CommunicationAdmin } from "./CommunicationAdmin";
 import "./Portal.css";
 
 type ArticleInput = Omit<ManagedPortalArticle, "id" | "revision">;
@@ -177,7 +178,7 @@ function Desk({ space }: { space: TaskWorkspace }) {
                         ))}
                     </div>
                     <Segmented
-                        options={["Catalog", "Customers", "Knowledge base"]}
+                        options={["Catalog", "Customers", "Knowledge base", "Communication"]}
                         value={tab}
                         onChange={setTab}
                     />
@@ -288,6 +289,8 @@ function Desk({ space }: { space: TaskWorkspace }) {
                             ))}
                             {!data.customers.length && <Empty description="No customers added" />}
                         </Card>
+                    ) : tab === "Communication" ? (
+                        <CommunicationAdmin space={space.id} />
                     ) : (
                         <Card
                             title="Knowledge base"

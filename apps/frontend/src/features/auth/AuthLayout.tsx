@@ -36,18 +36,25 @@ export function RequireAuth() {
         );
     if (!account)
         return (
-            <Navigate to="/login" state={{ from: location.pathname + location.search }} replace />
+            <Navigate
+                to="/login"
+                state={{ from: location.pathname + location.search + location.hash }}
+                replace
+            />
         );
     return <Outlet />;
 }
 
 export function GuestOnly() {
     const { account, loading } = useAuth();
+    const { state } = useLocation();
+    const from = state?.from;
+    const destination = typeof from === "string" && /^\/(?![/\\])/.test(from) ? from : "/dashboard";
     if (loading)
         return (
             <div className="auth-loading">
                 <Spin />
             </div>
         );
-    return account ? <Navigate to="/dashboard" replace /> : <Outlet />;
+    return account ? <Navigate to={destination} replace /> : <Outlet />;
 }

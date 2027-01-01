@@ -30,6 +30,8 @@
         "test:project-tools": "npm run build --workspace=apps/backend && node --env-file-if-exists=apps/backend/.env --test scripts/TestProjectTools.mjs",
         "test:request-governance": "npm run build --workspace=apps/backend && node --env-file-if-exists=apps/backend/.env --test scripts/TestRequestGovernance.mjs",
         "test:service-desk": "npm run build --workspace=apps/backend && node --env-file-if-exists=apps/backend/.env --test scripts/TestServiceDesk.mjs",
+        "test:customer-communication": "npm run build --workspace=apps/backend && node --env-file-if-exists=apps/backend/.env --test scripts/TestCustomerCommunication.mjs",
+        "db:customer-communication": "node --env-file-if-exists=apps/backend/.env scripts/SetupCustomerCommunication.mjs",
         "db:service-desk": "node --env-file-if-exists=apps/backend/.env scripts/SetupServiceDesk.mjs",
         "db:request-governance": "node --env-file-if-exists=apps/backend/.env scripts/SetupRequestGovernance.mjs",
         "db:request-forms": "node --env-file-if-exists=apps/backend/.env scripts/SetupRequestForms.mjs",
