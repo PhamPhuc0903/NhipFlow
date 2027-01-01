@@ -1,0 +1,299 @@
+.tm-feature-page.requests-page {
+    width: 100%;
+    max-width: 1440px;
+    margin: 0 auto;
+    display: grid;
+    gap: 17px;
+    min-width: 0;
+}
+.requests-page > * {
+    min-width: 0;
+}
+.request-header,
+.request-tabs,
+.request-section-head,
+.request-card-top,
+.request-card-actions,
+.request-question-head,
+.request-option,
+.request-modal-actions,
+.request-publish {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+.request-header,
+.request-tabs,
+.request-section-head,
+.request-card-actions {
+    flex-wrap: wrap;
+}
+.request-space-select {
+    min-width: 210px;
+    max-width: 100%;
+}
+.request-tabs {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border-color);
+}
+.request-section-head h2 {
+    font-size: 18px;
+    font-weight: 650;
+    margin: 0 0 4px;
+}
+.request-section-head h3 {
+    font-size: 15px;
+    margin: 0;
+}
+.request-section-head p,
+.request-muted,
+.request-publish p,
+.request-submit-intro p,
+.request-detail > p {
+    color: var(--tm-muted);
+    font-size: 13px;
+    margin: 4px 0;
+}
+.request-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+    gap: 14px;
+}
+.request-card {
+    min-width: 0;
+    box-shadow: var(--tm-shadow);
+}
+.request-card .ant-card-body {
+    min-width: 0;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    padding: 18px;
+    gap: 12px;
+}
+.request-icon {
+    display: inline-flex;
+    width: 40px;
+    height: 40px;
+    align-items: center;
+    justify-content: center;
+    background: var(--tm-accent);
+    color: var(--tm-brand);
+    font-size: 20px;
+    flex-shrink: 0;
+    border-radius: 10px;
+}
+.request-card h3 {
+    font-size: 17px;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+    margin: 0;
+}
+.request-card p {
+    margin: 0;
+    color: var(--tm-muted);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    flex: 1;
+}
+.request-form-meta,
+.request-detail-meta {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: baseline;
+    gap: 9px;
+    border-top: 1px solid var(--border-color);
+    padding-top: 12px;
+    font-size: 13px;
+}
+.request-form-meta > span,
+.request-detail-meta > span:not(.ant-tag) {
+    color: var(--tm-muted);
+}
+.request-form-meta strong,
+.request-detail-meta strong {
+    overflow-wrap: anywhere;
+    font-weight: 550;
+}
+.request-form-meta .ant-tag,
+.request-detail-meta .ant-tag {
+    justify-self: start;
+}
+.request-card-actions {
+    justify-content: flex-start;
+}
+.request-card-actions > .ant-btn:first-child {
+    flex: 1;
+}
+.request-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-bottom: 12px;
+}
+.request-filters .ant-input-affix-wrapper {
+    flex: 1;
+    min-width: 170px;
+}
+.request-filters .ant-select {
+    min-width: 155px;
+}
+.request-queue .ant-card-body {
+    padding: 16px;
+}
+.request-queue-row {
+    display: grid;
+    grid-template-columns:
+        minmax(180px, 2fr) minmax(90px, 1fr) minmax(90px, 1fr) minmax(100px, 1fr)
+        auto;
+    gap: 12px;
+    align-items: center;
+    padding: 14px 0;
+    border-top: 1px solid var(--border-color);
+}
+.request-queue-title {
+    text-align: left;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--tm-ink);
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    cursor: pointer;
+    min-width: 0;
+}
+.request-queue-title:focus-visible,
+.request-queue-title:hover {
+    color: var(--tm-brand);
+}
+.request-queue-title > span:last-child,
+.request-queue-reviewer,
+.request-queue-state,
+.request-queue-stage {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    align-items: flex-start;
+    min-width: 0;
+}
+.request-queue-title strong,
+.request-queue-reviewer strong {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+.request-queue-row small,
+.request-queue-reviewer span {
+    color: var(--tm-muted);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+.request-pagination {
+    justify-content: flex-end;
+    margin-top: 16px;
+}
+.request-editor-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    gap: 12px;
+}
+.request-question {
+    display: grid;
+    gap: 10px;
+    padding: 14px;
+    border: 1px solid var(--border-color);
+    border-radius: 9px;
+    margin-bottom: 10px;
+}
+.request-question-head > span {
+    color: var(--tm-muted);
+    font-weight: 550;
+}
+.request-choice-options {
+    display: grid;
+    gap: 8px;
+}
+.request-option .ant-input {
+    flex: 1;
+}
+.request-alert {
+    margin: 12px 0;
+}
+.request-publish {
+    margin: 18px 0;
+    padding: 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+}
+.request-modal-actions {
+    justify-content: flex-end;
+    margin-top: 20px;
+}
+.request-submit-intro {
+    margin: 12px 0;
+    overflow-wrap: anywhere;
+}
+.request-detail {
+    display: grid;
+    gap: 14px;
+}
+.request-detail h2,
+.request-detail h3 {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+.request-answer {
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+}
+.request-answer p {
+    margin: 6px 0 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+@media (max-width: 1000px) {
+    .request-queue-row {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    }
+    .request-queue-title {
+        grid-column: 1 / 3;
+    }
+    .request-queue-reviewer {
+        grid-column: 1;
+        grid-row: 2;
+    }
+    .request-queue-stage {
+        grid-column: 2;
+        grid-row: 2;
+    }
+    .request-queue-state {
+        grid-column: 1 / 3;
+        grid-row: 3;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+    .request-queue-row > a {
+        grid-column: 3;
+        grid-row: 1;
+    }
+}
+@media (max-width: 560px) {
+    .request-toolbar .ant-space,
+    .request-space-select {
+        width: 100%;
+    }
+    .request-editor-columns {
+        grid-template-columns: 1fr;
+    }
+    .request-filters .ant-select {
+        flex: 1;
+        min-width: 125px;
+    }
+    .request-tabs .ant-segmented {
+        max-width: 100%;
+    }
+}

@@ -2,6 +2,7 @@ import { Badge } from "antd";
 import { useEffect, useState } from "react";
 import { unreadCount } from "../../features/notifications/NotificationApi";
 import {
+    FormOutlined,
     DatabaseOutlined,
     ApiOutlined,
     DashboardOutlined,
@@ -73,6 +74,8 @@ export function NavigationMenu({ collapsed = false, onNavigate }: Props) {
                                         <CheckSquareOutlined />
                                     ) : item.href === "/chat" ? (
                                         <MessageOutlined />
+                                    ) : item.href === "/requests" ? (
+                                        <FormOutlined />
                                     ) : item.href === "/workload" ? (
                                         <TeamOutlined />
                                     ) : item.href === "/timeline" ? (

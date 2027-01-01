@@ -253,6 +253,8 @@ const actionLabels: Record<string, string> = {
     capacity_changed: "Capacity changed",
     organization_adopted: "Space added to organization",
     workflow_published: "Workflow published",
+    request_form_created: "Request form created",
+    request_form_updated: "Request form updated",
 };
 
 function Records({ space, kind }: { space: TaskWorkspace; kind: "trash" | "audit" }) {
