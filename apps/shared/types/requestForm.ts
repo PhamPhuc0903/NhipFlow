@@ -1,4 +1,10 @@
 import type { Priority, Status } from "./ticket";
+import type {
+    RequestGovernancePolicy,
+    RequestGovernanceSummary,
+    RequestGovernanceDetail,
+    RequestGovernanceStats,
+} from "./requestGovernance";
 
 export type RequestFieldKind = "text" | "textarea" | "select";
 export interface RequestField {
@@ -15,6 +21,7 @@ export interface RequestFormInput {
     priority: Priority;
     enabled: boolean;
     fields: RequestField[];
+    governance?: RequestGovernancePolicy;
 }
 export interface RequestForm extends RequestFormInput {
     id: string;
@@ -48,14 +55,17 @@ export interface RequestEntry {
     reviewedBy: string | null;
     canReview: boolean;
     mine: boolean;
+    governance: RequestGovernanceSummary | null;
 }
 export interface RequestDetail extends RequestEntry {
     submittedTitle: string;
     description: string;
     answers: RequestAnswer[];
+    governance: RequestGovernanceDetail | null;
 }
 export interface RequestQueue {
     items: RequestEntry[];
     total: number;
     page: number;
+    governanceStats: RequestGovernanceStats;
 }

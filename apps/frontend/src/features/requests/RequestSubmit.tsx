@@ -65,8 +65,24 @@ export function RequestSubmit({
                 className="request-alert"
                 type="info"
                 showIcon
-                message="Your answers become a ticket shared with the assigned reviewer. Ticket permissions determine who can view the request history."
+                message={
+                    form.governance?.approverIds.length || form.governance?.sla?.escalationUserId
+                        ? "Your answers become a ticket shared with the reviewer, configured approvers and escalation contact (if any). Avoid passwords, access tokens and other secrets."
+                        : "Your answers become a ticket shared with the assigned reviewer. Ticket permissions determine who can view the request history."
+                }
             />
+            {form.governance?.approverIds.length ? (
+                <Tag color="gold">
+                    {form.governance.approverIds.length} approval step(s) before work starts
+                </Tag>
+            ) : null}
+            {form.governance?.sla && (
+                <p className="request-muted">
+                    Response target: {form.governance.sla.responseMinutes} min · resolution:{" "}
+                    {form.governance.sla.resolutionMinutes} min (
+                    {form.governance.sla.calendar ? "working hours" : "24/7"})
+                </p>
+            )}
             {(!canSubmit || !form.enabled) && (
                 <Alert
                     className="request-alert"

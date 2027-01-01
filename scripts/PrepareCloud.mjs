@@ -77,6 +77,7 @@ const migrations = [
     "SetupSpaceWorkflows.mjs",
     "SetupGithubIssues.mjs",
     "SetupRequestForms.mjs",
+    "SetupRequestGovernance.mjs",
 ];
 
 async function waitForSchema() {
