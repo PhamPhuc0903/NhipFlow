@@ -1,3 +1,4 @@
+import { deliverPortalEmail } from "../portal/PortalEmailWorker";
 import { mailConfigured, sendMail } from "../mail/MailService";
 import pool from "../../../../../lib/database.js";
 import type { RowDataPacket } from "mysql2/promise";
@@ -98,7 +99,9 @@ export function startEmailWorker() {
         busy = true;
         try {
             for (let i = 0; i < 5; i++) {
-                if (!(await deliverOneEmail())) break;
+                const internal = await deliverOneEmail();
+                const portal = await deliverPortalEmail();
+                if (!internal && !portal) break;
             }
         } catch {
             console.error("Notification email worker could not process outbox");

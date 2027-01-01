@@ -1,3 +1,4 @@
+import { portalEvent } from "../portal/PortalEvents";
 import { randomUUID } from "node:crypto";
 import type { PoolConnection, ResultSetHeader, RowDataPacket } from "mysql2/promise";
 import type { Ticket } from "@ticket-management/shared";
@@ -33,38 +34,38 @@ const selectTickets = `
            (m.role IN ('owner','admin','member') AND (
                t.created_by = m.user_id OR EXISTS (
                    SELECT 1 FROM ticket_shares s WHERE s.ticket_id = t.id
-                                                   AND s.shared_with_user_id = m.user_id AND s.permission = 'edit'
-                                                   AND s.deleted_at IS NULL AND t.visibility = 'shared'
+                   AND s.shared_with_user_id = m.user_id AND s.permission = 'edit'
+                   AND s.deleted_at IS NULL AND t.visibility = 'shared'
                )
-               )) AS can_edit,
+           )) AS can_edit,
            (m.role IN ('owner','admin','member') AND EXISTS (
                SELECT 1 FROM ticket_assignees a WHERE a.ticket_id = t.id
-                                                  AND a.user_id = m.user_id AND a.deleted_at IS NULL
+               AND a.user_id = m.user_id AND a.deleted_at IS NULL
            )) AS can_move,
            (m.role IN ('owner','admin','member') AND (
                t.created_by = m.user_id OR EXISTS (
                    SELECT 1 FROM ticket_assignees a WHERE a.ticket_id = t.id
-                                                      AND a.user_id = m.user_id AND a.deleted_at IS NULL
+                   AND a.user_id = m.user_id AND a.deleted_at IS NULL
                ) OR EXISTS (
                    SELECT 1 FROM ticket_shares s WHERE s.ticket_id = t.id
-                                                   AND s.shared_with_user_id = m.user_id AND s.permission IN ('comment','edit')
-                                                   AND s.deleted_at IS NULL AND t.visibility = 'shared'
+                   AND s.shared_with_user_id = m.user_id AND s.permission IN ('comment','edit')
+                   AND s.deleted_at IS NULL AND t.visibility = 'shared'
                )
-               )) AS can_comment,
+           )) AS can_comment,
            (SELECT JSON_ARRAYAGG(JSON_OBJECT('id', u.id, 'fullName', u.full_name, 'avatarUrl', u.avatar_url))
-            FROM ticket_assignees a JOIN users u ON u.id = a.user_id
-            WHERE a.ticket_id = t.id AND a.deleted_at IS NULL AND u.deleted_at IS NULL AND u.is_active = 1
+              FROM ticket_assignees a JOIN users u ON u.id = a.user_id
+              WHERE a.ticket_id = t.id AND a.deleted_at IS NULL AND u.deleted_at IS NULL AND u.is_active = 1
            ) AS assignee_members,
            DATE_FORMAT(t.deadline, '%Y-%m-%d %H:%i:%s.%f') AS deadline,
            (SELECT JSON_ARRAYAGG(tag.name) FROM ticket_tags tt JOIN tags tag ON tag.id=tt.tag_id
-            WHERE tt.ticket_id=t.id AND tt.deleted_at IS NULL AND tag.deleted_at IS NULL) AS tags,
+             WHERE tt.ticket_id=t.id AND tt.deleted_at IS NULL AND tag.deleted_at IS NULL) AS tags,
            (SELECT JSON_ARRAYAGG(a.user_id) FROM ticket_assignees a
-            WHERE a.ticket_id = t.id AND a.deleted_at IS NULL) AS assignees
+             WHERE a.ticket_id = t.id AND a.deleted_at IS NULL) AS assignees
     FROM tickets t JOIN workspaces w ON w.id = t.workspace_id AND w.deleted_at IS NULL
-                   LEFT JOIN request_submissions r ON r.ticket_id=t.id
-                   LEFT JOIN request_governance g ON g.request_id=r.id
-                   LEFT JOIN space_status_workflows wf ON wf.workspace_id=t.workspace_id
-                   LEFT JOIN workspace_members m ON m.workspace_id = t.workspace_id AND m.user_id = ? AND m.deleted_at IS NULL
+    LEFT JOIN request_submissions r ON r.ticket_id=t.id
+    LEFT JOIN request_governance g ON g.request_id=r.id
+    LEFT JOIN space_status_workflows wf ON wf.workspace_id=t.workspace_id
+    LEFT JOIN workspace_members m ON m.workspace_id = t.workspace_id AND m.user_id = ? AND m.deleted_at IS NULL
     WHERE t.deleted_at IS NULL AND tm_can_view_ticket(t.id, ?) = 1`;
 
 function toTicket(row: RowDataPacket): Ticket {
@@ -192,8 +193,8 @@ export async function createTicketInTransaction(db: PoolConnection, userId: stri
     await lockWorkspace(db, workspaceId);
     const [members] = await db.query<RowDataPacket[]>(
         `SELECT m.user_id, m.role FROM workspace_members m
-                                           JOIN workspaces w ON w.id = m.workspace_id AND w.deleted_at IS NULL
-                                           JOIN users u ON u.id = m.user_id AND u.is_active = 1 AND u.deleted_at IS NULL
+         JOIN workspaces w ON w.id = m.workspace_id AND w.deleted_at IS NULL
+         JOIN users u ON u.id = m.user_id AND u.is_active = 1 AND u.deleted_at IS NULL
          WHERE m.workspace_id = ? AND m.deleted_at IS NULL AND m.user_id IN (?)
            AND (w.organization_id IS NULL OR EXISTS(SELECT 1 FROM organization_members o WHERE o.organization_id=w.organization_id AND o.user_id=m.user_id)) FOR SHARE`,
         [workspaceId, [userId, ...assignees]],
@@ -216,8 +217,8 @@ export async function createTicketInTransaction(db: PoolConnection, userId: stri
     const id = randomUUID();
     await db.execute(
         `INSERT INTO tickets
-         (id, workspace_id, title, description, status, workflow_stage_id, priority, estimate_minutes, start_date, deadline,
-          created_by, updated_by)
+            (id, workspace_id, title, description, status, workflow_stage_id, priority, estimate_minutes, start_date, deadline,
+             created_by, updated_by)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
             id,
@@ -315,7 +316,7 @@ export async function updateTicketInTransaction(
         if (target.requireAssignee && eligibleAssignees.length) {
             const [rows] = await db.query<RowDataPacket[]>(
                 `SELECT m.user_id FROM workspace_members m JOIN users u ON u.id=m.user_id AND u.deleted_at IS NULL AND u.is_active=1
-                                                           JOIN workspaces w ON w.id=m.workspace_id
+                 JOIN workspaces w ON w.id=m.workspace_id
                  WHERE m.workspace_id=? AND m.deleted_at IS NULL AND m.user_id IN (?)
                    AND (w.organization_id IS NULL OR EXISTS(SELECT 1 FROM organization_members o WHERE o.organization_id=w.organization_id AND o.user_id=m.user_id)) FOR SHARE`,
                 [ticket.workspaceId, eligibleAssignees],
@@ -333,8 +334,8 @@ export async function updateTicketInTransaction(
         if (updated.assignees.length) {
             const [members] = await db.query<RowDataPacket[]>(
                 `SELECT m.user_id FROM workspace_members m
-                                           JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL AND u.is_active = 1
-                 WHERE m.workspace_id = ? AND m.deleted_at IS NULL AND m.user_id IN (?) FOR SHARE`,
+                    JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL AND u.is_active = 1
+                    WHERE m.workspace_id = ? AND m.deleted_at IS NULL AND m.user_id IN (?) FOR SHARE`,
                 [ticket.workspaceId, updated.assignees],
             );
             if (members.length !== updated.assignees.length)
@@ -405,6 +406,12 @@ export async function updateTicketInTransaction(
         );
     }
     if (stageChanged && target?.category === "completed") await finishResolution(db, id);
+    if (moving && target && ticket.status !== target.category) {
+        if (target.category === "completed") await portalEvent(db, id, "resolved", true);
+        else if (ticket.status === "completed") await portalEvent(db, id, "reopened", true);
+        else if (ticket.status === "open" && target.category !== "open")
+            await portalEvent(db, id, "progress", true);
+    }
     if ("startDate" in patch && ticket.startDate !== updated.startDate) {
         await db.execute(
             "INSERT INTO ticket_activity (ticket_id, actor_id, action, changes) VALUES (?, ?, 'updated', JSON_OBJECT('start_date', JSON_OBJECT('from', ?, 'to', ?)))",

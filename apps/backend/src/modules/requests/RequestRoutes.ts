@@ -1,3 +1,4 @@
+import { portalEvent } from "../portal/PortalEvents";
 import { randomUUID } from "node:crypto";
 import { Router } from "express";
 import type { PoolConnection, RowDataPacket } from "mysql2/promise";
@@ -111,14 +112,14 @@ const queueFrom = `FROM request_submissions r JOIN request_forms f ON f.id=r.for
  WHERE f.workspace_id=? AND tm_can_view_ticket(t.id,?)=1`;
 const selectQueue =
     `SELECT r.id,r.form_id,r.form_name,r.ticket_id,r.requester_id,r.reviewer_id,
- r.submitted_title,r.description,r.answers,t.title,t.status,t.priority,t.workflow_stage_id,
- pr.request_id portal_id,g.*,UNIX_TIMESTAMP(NOW(3))*1000 clock_ms,
- wf.definition workflow_definition,wf.revision workflow_revision,
- u.full_name requester_name,v.full_name reviewer_name,rb.full_name reviewed_by_name,
- DATE_FORMAT(r.created_at,'%Y-%m-%dT%H:%i:%s') created_at,
- DATE_FORMAT(r.reviewed_at,'%Y-%m-%dT%H:%i:%s') reviewed_at,
- (t.created_by=? OR (t.visibility='shared' AND EXISTS(SELECT 1 FROM ticket_shares s
- WHERE s.ticket_id=t.id AND s.shared_with_user_id=? AND s.permission='edit' AND s.deleted_at IS NULL))) can_edit ` +
+            r.submitted_title,r.description,r.answers,t.title,t.status,t.priority,t.workflow_stage_id,
+            pr.request_id portal_id,g.*,UNIX_TIMESTAMP(NOW(3))*1000 clock_ms,
+            wf.definition workflow_definition,wf.revision workflow_revision,
+            u.full_name requester_name,v.full_name reviewer_name,rb.full_name reviewed_by_name,
+            DATE_FORMAT(r.created_at,'%Y-%m-%dT%H:%i:%s') created_at,
+            DATE_FORMAT(r.reviewed_at,'%Y-%m-%dT%H:%i:%s') reviewed_at,
+            (t.created_by=? OR (t.visibility='shared' AND EXISTS(SELECT 1 FROM ticket_shares s
+                                                                 WHERE s.ticket_id=t.id AND s.shared_with_user_id=? AND s.permission='edit' AND s.deleted_at IS NULL))) can_edit ` +
     queueFrom;
 async function readEntry(
     db: Db,
@@ -325,7 +326,7 @@ export async function submitRequest(
         const requestId = randomUUID();
         await db.execute(
             `INSERT INTO request_submissions(id,form_id,ticket_id,requester_id,reviewer_id,request_key,request_hash,form_revision,form_name,submitted_title,description,answers)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
+             VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
             [
                 requestId,
                 id,
@@ -353,6 +354,7 @@ export async function submitRequest(
             policy,
             owner,
         );
+        if (portal) await portalEvent(db, requestId, "received");
         if (portal)
             await notifyRequest(
                 db,
@@ -461,7 +463,7 @@ requestRoutes.patch(base + "/queue/:id", async (req, res) => {
         const role = await requireRole(db, space, user, false, true);
         const [rows] = await db.execute<RowDataPacket[]>(
             `SELECT r.id,r.requester_id,r.reviewer_id,r.ticket_id,r.reviewed_at
-            FROM request_submissions r JOIN request_forms f ON f.id=r.form_id WHERE f.workspace_id=? AND r.id=?`,
+             FROM request_submissions r JOIN request_forms f ON f.id=r.form_id WHERE f.workspace_id=? AND r.id=?`,
             [space, id],
         );
         if (!rows[0]) throw new HttpError(404, "Request not found");
@@ -489,7 +491,10 @@ requestRoutes.patch(base + "/queue/:id", async (req, res) => {
                     ",reviewed_by=? WHERE id=?",
                 [reviewed ? user : null, id],
             );
-            if (reviewed) await finishResponse(db, id);
+            if (reviewed) {
+                await finishResponse(db, id);
+                await portalEvent(db, id, "reviewed");
+            }
         }
         return readEntry(db, space, id, user, role);
     }, true);

@@ -1,3 +1,4 @@
+import { portalEvent } from "../portal/PortalEvents";
 import type { PoolConnection, RowDataPacket } from "mysql2/promise";
 import type {
     ApprovalStep,
@@ -236,6 +237,7 @@ export async function decideApproval(
             "Your approval is required. Open Requests → Request queue → My approvals.",
             "approval-step-" + (index + 1),
         );
+    if (!next) await portalEvent(db, r.id, decision);
     if (!next)
         for (const recipient of new Set<string>([r.requester_id, r.reviewer_id])) {
             if (recipient !== user)

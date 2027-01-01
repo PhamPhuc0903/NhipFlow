@@ -1,7 +1,10 @@
-import { Alert, Button, Empty, Input, Rate, Spin, Tag, message } from "antd";
+import { Alert, Button, Empty, Input, Rate, Select, Spin, Tag, message } from "antd";
 import { useEffect, useState } from "react";
 import type { PortalConversation as Conversation } from "@ticket/shared";
 import { ticketError } from "../tickets/TicketApi";
+import { communicationApi } from "./CommunicationApi";
+import { PortalAttachments } from "./PortalAttachments";
+import type { PortalTemplate } from "@ticket/shared";
 import { portalApi, portalDate } from "./PortalApi";
 
 export function PortalConversation({
@@ -18,6 +21,18 @@ export function PortalConversation({
     reload: () => void;
 }) {
     const [body, setBody] = useState("");
+    const [templates, setTemplates] = useState<PortalTemplate[]>([]);
+    useEffect(() => {
+        if (!agent || !data.canReply) return;
+        const c = new AbortController();
+        communicationApi
+            .templates(space, c.signal, id)
+            .then((r) => {
+                if (!c.signal.aborted) setTemplates(r);
+            })
+            .catch(() => {});
+        return () => c.abort();
+    }, [space, id, agent, data.canReply]);
     const [rating, setRating] = useState(0);
     const [feedback, setFeedback] = useState("");
     const [busy, setBusy] = useState(false);
@@ -85,6 +100,27 @@ export function PortalConversation({
             {error && <Alert type="error" showIcon message={error} />}
             {data.canReply && (
                 <div className="portal-reply-editor">
+                    {agent && templates.length > 0 && (
+                        <Select
+                            aria-label="Insert saved reply"
+                            placeholder="Insert saved reply"
+                            value={null}
+                            options={templates.map((t) => ({ label: t.title, value: t.id }))}
+                            onChange={(value) => {
+                                const t = templates.find((t) => t.id === value);
+                                if (t) {
+                                    const next = (body ? body + "\n\n" : "") + t.body;
+                                    if (next.length > 4000) {
+                                        message.warning(
+                                            "Saved reply exceeds the remaining message length",
+                                        );
+                                        return;
+                                    }
+                                    setBody(next);
+                                }
+                            }}
+                        />
+                    )}
                     <Input.TextArea
                         aria-label={agent ? "Public reply" : "Your reply"}
                         value={body}
@@ -136,6 +172,13 @@ export function PortalConversation({
                     </Button>
                 </div>
             )}
+            <PortalAttachments
+                key={space + id + String(agent)}
+                space={space}
+                id={id}
+                agent={agent}
+                editable={data.canAttach}
+            />
         </section>
     );
 }

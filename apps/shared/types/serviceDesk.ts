@@ -52,6 +52,7 @@ export interface PortalConversation {
     rating: number | null;
     feedback: string;
     canReply: boolean;
+    canAttach: boolean;
     canRate: boolean;
 }
 export interface PortalRequestDetail extends PortalRequest, PortalConversation {
@@ -70,4 +71,49 @@ export interface PortalAdmin {
         resolutionMet: number;
         resolutionMissed: number;
     };
+}
+
+export type PortalEventKind =
+    | "received"
+    | "reply"
+    | "reviewed"
+    | "approved"
+    | "rejected"
+    | "progress"
+    | "resolved"
+    | "reopened"
+    | "attachment";
+export interface PortalEvent {
+    id: string;
+    requestId: string;
+    title: string;
+    kind: PortalEventKind;
+    createdAt: string;
+    read: boolean;
+}
+export interface PortalInbox {
+    items: PortalEvent[];
+    unread: number;
+    hasMore: boolean;
+    emailEnabled: boolean;
+}
+export interface PortalInvite {
+    id: string;
+    email: string;
+    state: "pending" | "accepted" | "revoked" | "expired";
+    expiresAt: string;
+}
+export interface PortalTemplate {
+    id: string;
+    title: string;
+    body: string;
+    revision: number;
+}
+export interface PortalFile {
+    id: string;
+    name: string;
+    size: number;
+    author: "customer" | "agent";
+    createdAt: string;
+    canDelete: boolean;
 }

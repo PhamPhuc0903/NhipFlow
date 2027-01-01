@@ -20,9 +20,10 @@ import {
     Skeleton,
     Space,
     Tag,
+    message,
 } from "antd";
 import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import type {
     PortalArticle,
     PortalRequest,
@@ -35,6 +36,8 @@ import { requestId } from "../personal/PersonalApi";
 import { ticketError } from "../tickets/TicketApi";
 import { portalApi, portalDate } from "./PortalApi";
 import { PortalConversation } from "./PortalConversation";
+import { communicationApi } from "./CommunicationApi";
+import { PortalInbox, PortalInboxBadge } from "./PortalInbox";
 import "./Portal.css";
 
 function Status({ value }: { value: PortalRequest["status"] }) {
@@ -293,14 +296,22 @@ function WorkspacePortal({ space }: { space: PortalSpace }) {
                     value={search}
                     onChange={(e) => {
                         setSearch(e.target.value);
-                        if (tab === "My requests") setTab("Services");
+                        if (tab === "My requests" || tab === "Updates") setTab("Services");
                     }}
                     allowClear
                 />
             </section>
             <div className="portal-toolbar">
                 <Segmented
-                    options={["Services", "My requests", "Knowledge base"]}
+                    options={[
+                        "Services",
+                        "My requests",
+                        "Knowledge base",
+                        {
+                            label: <PortalInboxBadge space={space.id} tick={tick} />,
+                            value: "Updates",
+                        },
+                    ]}
                     value={tab}
                     onChange={setTab}
                 />
@@ -312,6 +323,8 @@ function WorkspacePortal({ space }: { space: PortalSpace }) {
                 <Alert type="error" showIcon message={err} />
             ) : !catalog || !requests ? (
                 <Skeleton active />
+            ) : tab === "Updates" ? (
+                <PortalInbox space={space.id} open={open} changed={() => setTick((n) => n + 1)} />
             ) : tab === "Services" ? (
                 <>
                     <h2>Service catalog</h2>
@@ -420,6 +433,26 @@ function WorkspacePortal({ space }: { space: PortalSpace }) {
 }
 export default function CustomerPortal() {
     const { account, logout } = useAuth();
+    const location = useLocation(),
+        navigate = useNavigate();
+    const invite = new URLSearchParams(location.hash.slice(1)).get("invite");
+    const [inviteBusy, setInviteBusy] = useState(false),
+        [inviteError, setInviteError] = useState("");
+    async function acceptInvite() {
+        if (!invite || inviteBusy) return;
+        setInviteBusy(true);
+        setInviteError("");
+        try {
+            const r = await communicationApi.accept(invite);
+            navigate("/portal?space=" + r.spaceId, { replace: true });
+            setTick((n) => n + 1);
+            message.success("Invitation accepted");
+        } catch (e) {
+            setInviteError(ticketError(e));
+        } finally {
+            setInviteBusy(false);
+        }
+    }
     const [spaces, setSpaces] = useState<PortalSpace[] | null>(null);
     const [params, setParams] = useSearchParams();
     const [error, setError] = useState("");
@@ -469,6 +502,32 @@ export default function CustomerPortal() {
                 </div>
             </header>
             <main className="portal-main">
+                {invite && (
+                    <Card className="portal-invite-card" title="Service desk invitation">
+                        <p>
+                            Accept the invitation while signed in with the email that received it.
+                            You are signed in as {account?.email}.
+                        </p>
+                        {inviteError && <Alert type="error" showIcon message={inviteError} />}
+                        <Space wrap>
+                            <Button
+                                type="primary"
+                                loading={inviteBusy}
+                                onClick={() => void acceptInvite()}
+                            >
+                                Accept invitation
+                            </Button>
+                            <Button
+                                disabled={inviteBusy}
+                                onClick={() =>
+                                    navigate(location.pathname + location.search, { replace: true })
+                                }
+                            >
+                                Dismiss
+                            </Button>
+                        </Space>
+                    </Card>
+                )}
                 {error ? (
                     <Alert
                         type="error"

@@ -2,7 +2,7 @@ import { Alert, Button, Tooltip, Typography } from "antd";
 import { CheckSquareFilled, GoogleOutlined } from "@ant-design/icons";
 import { useId, useState, type ReactNode } from "react";
 import "./LoginPage.css";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useSearchParams } from "react-router-dom";
 import { openGoogle, useGoogleEnabled } from "../google/GoogleApi";
 
 interface AuthFormLayoutProps {
@@ -15,6 +15,8 @@ export function AuthFormLayout({ title, subtitle, children }: AuthFormLayoutProp
     const headingId = useId();
     const [params] = useSearchParams();
     const google = params.get("google");
+    const from = useLocation().state?.from;
+    const invitation = typeof from === "string" && from.startsWith("/portal#invite=");
 
     return (
         <main className="login-shell">
@@ -31,6 +33,13 @@ export function AuthFormLayout({ title, subtitle, children }: AuthFormLayoutProp
                     </Typography.Title>
                     <p>{subtitle}</p>
                 </header>
+                {invitation && (
+                    <Alert
+                        type="info"
+                        showIcon
+                        title="Sign in with the email address that received the invitation. If you use Google, reopen the invitation link after sign-in."
+                    />
+                )}
                 {google && (
                     <Alert
                         showIcon
