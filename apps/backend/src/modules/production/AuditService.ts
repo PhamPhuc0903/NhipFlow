@@ -23,7 +23,11 @@ export async function recordAudit(
         | "portal_invitation_created"
         | "portal_invitation_revoked"
         | "portal_invitation_accepted"
-        | "service_routing_updated",
+        | "service_routing_updated"
+        | "incident_case_created"
+        | "incident_case_updated"
+        | "incident_case_status"
+        | "incident_postmortem_saved",
     target: string | null = null,
     details: Record<string, string | number> = {},
 ) {

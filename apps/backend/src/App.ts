@@ -44,6 +44,7 @@ import { githubAppRoutes } from "./modules/integrations/GithubAppRoutes";
 
 import { communicationRoutes } from "./modules/portal/CommunicationRoutes";
 import { portalFileRoutes } from "./modules/portal/PortalFileRoutes";
+import { incidentRoutes } from "./modules/incidents/IncidentRoutes";
 import { serviceOperationsRoutes } from "./modules/portal/ServiceOperationsRoutes";
 import { portalRoutes } from "./modules/portal/PortalRoutes";
 import { requestRoutes } from "./modules/requests/RequestRoutes";
@@ -145,16 +146,21 @@ app.get("/api/ready", async (_req, res) => {
             timeout: 3000,
         });
         const [feature] = await pool.query<import("mysql2/promise").RowDataPacket[]>({
-            sql: "SELECT feature FROM tm_schema_features WHERE feature IN ('advanced_collaboration_v1','integrations_v1','github_app_v1','organizations_v1','space_status_workflows_v1','github_issues_v1','request_forms_v1','request_governance_v1','service_desk_v1','customer_communication_v1','service_operations_v1')",
+            sql: "SELECT feature FROM tm_schema_features WHERE feature IN ('advanced_collaboration_v1','integrations_v1','github_app_v1','organizations_v1','space_status_workflows_v1','github_issues_v1','request_forms_v1','request_governance_v1','service_desk_v1','customer_communication_v1','service_operations_v1','incident_management_v1')",
             timeout: 3000,
         });
         for (const sql of [
+            "SELECT revision,postmortem FROM incident_cases LIMIT 0",
+            "SELECT problem_id FROM incident_problem_links LIMIT 0",
+            "SELECT id FROM incident_case_events LIMIT 0",
+            "SELECT relation FROM incident_case_tickets LIMIT 0",
+            "SELECT request_hash FROM incident_followup_keys LIMIT 0",
             "SELECT revision FROM service_routing_rules LIMIT 0",
             "SELECT reason FROM service_routing_results LIMIT 0",
             "SELECT state,due_ms FROM service_followups LIMIT 0",
         ])
             await pool.query({ sql, timeout: 3000 });
-        if (feature.length !== 11) throw new Error("Missing schema migration");
+        if (feature.length !== 12) throw new Error("Missing schema migration");
         await pool.query({
             sql: "SELECT tm_can_view_ticket(NULL,NULL),tm_can_view_page(NULL,NULL)",
             timeout: 3000,
@@ -259,6 +265,7 @@ app.use("/api/personal", requireTicketSession, personalRoutes);
 app.use("/api/data", requireTicketSession, dataRoutes);
 app.use("/api/experience", requireTicketSession, experienceRoutes);
 app.use("/api/live", requireTicketSession, realtimeRoutes);
+app.use("/api/incidents", requireTicketSession, incidentRoutes);
 app.use("/api/tickets", requireTicketSession, ticketRoutes);
 app.use("/api/space-workflows", requireTicketSession, spaceWorkflowRoutes);
 app.use("/api/organizations", requireTicketSession, organizationRoutes);
