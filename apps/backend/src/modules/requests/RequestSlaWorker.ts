@@ -1,3 +1,4 @@
+import { startPeriodic, runtime } from "../operations/Runtime";
 import type { RowDataPacket } from "mysql2/promise";
 import type { RequestGovernancePolicy } from "@ticket-management/shared";
 import pool from "../../../../../lib/database.js";
@@ -91,20 +92,8 @@ export async function runRequestSlaBatch(limit = 50) {
 }
 export function startRequestSlaWorker() {
     if (process.env.WORKFLOW_WORKER_ENABLED === "false") return;
-    let busy = false;
-    async function tick() {
-        if (busy) return;
-        busy = true;
-        try {
-            await runRequestSlaBatch();
-            await runServiceFollowupBatch();
-        } catch {
-            console.error("Request SLA worker could not scan deadlines");
-        } finally {
-            busy = false;
-        }
-    }
-    const timer = setInterval(() => void tick(), 30000);
-    timer.unref();
-    void tick();
+    startPeriodic("request-sla", 30000, async () => {
+        await runRequestSlaBatch();
+        if (!runtime.draining) await runServiceFollowupBatch();
+    });
 }

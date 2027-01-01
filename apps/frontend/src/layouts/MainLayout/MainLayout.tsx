@@ -1,3 +1,4 @@
+import { PageErrorBoundary } from "../../components/PageErrorBoundary";
 import { TimerProvider } from "../../features/personal/TimerProvider";
 import { TimerDialog } from "../../features/personal/TimerControls";
 import { LiveConnection } from "../../features/realtime/LiveConnection";
@@ -92,7 +93,9 @@ export const MainLayout = () => {
                                 />
                                 <BreadCrumbs />
                                 <main className="main-content">
-                                    <Outlet context={{ query, setQuery }} />
+                                    <PageErrorBoundary resetKey={pathname}>
+                                        <Outlet context={{ query, setQuery }} />
+                                    </PageErrorBoundary>
                                 </main>
                             </div>
 

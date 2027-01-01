@@ -40,18 +40,48 @@ export async function checkRelease(origin, sha, request = fetch) {
     if ((await (await get("/api/ready", 200)).json()).status !== "ready") {
         throw new Error("Database readiness failed");
     }
-    for (const path of ["/", "/tasks"]) {
+    let entry;
+    for (const path of ["/", "/tasks", "/requests", "/integrations"]) {
         const page = await get(path, 200);
+        const html = await page.text();
         if (
             !page.headers.get("content-type")?.includes("text/html") ||
-            !(await page.text()).includes('id="root"')
+            !html.includes('id="root"')
         ) {
             throw new Error(`${path}: React entry point unavailable`);
         }
+        // Vite emits a same-origin, fingerprinted JavaScript module as an entry script.
+        const asset = [...html.matchAll(/<script\b[^>]*>/gi)]
+            .map(([tag]) => tag.match(/\bsrc="(\/assets\/[a-zA-Z0-9_.-]+\.js)"/)?.[1])
+            .find(Boolean);
+        if (!asset || (entry && entry !== asset))
+            throw new Error(`${path}: inconsistent JavaScript entry point`);
+        entry = asset;
+    }
+    const script = await get(entry, 200);
+    const type = script.headers.get("content-type") ?? "";
+    const reader = script.body?.getReader();
+    try {
+        const first = await reader?.read();
+        if (!/(javascript|ecmascript)/i.test(type) || !first?.value?.length) {
+            throw new Error("JavaScript entry point is missing or was replaced by HTML");
+        }
+    } finally {
+        await reader?.cancel();
+    }
+    const missingAsset = await get("/assets/__nhipflow_smoke_missing__.js", 404);
+    await missingAsset.body?.cancel();
+    const unknown = await get("/api/__nhipflow_smoke_missing__", 404);
+    if ((await unknown.json()).message !== "API endpoint not found") {
+        throw new Error("Unknown API path did not return a JSON 404");
     }
     const protectedApi = await get("/api/tickets", 401);
     if ((await protectedApi.json()).message !== "Session required") {
         throw new Error("Authentication guard did not respond as expected");
+    }
+    // A rolling release must not switch versions during the check.
+    if ((await (await get("/api/version", 200)).json()).commit !== sha) {
+        throw new Error("Deployed commit changed during smoke check");
     }
 }
 
@@ -89,7 +119,9 @@ async function main() {
         try {
             const checked = sha === "live" ? await checkLive(origin) : sha;
             if (sha !== "live") await checkRelease(origin, sha);
-            console.log(`Verified ${origin}: ${checked} (health, readiness, SPA, auth)`);
+            console.log(
+                `Verified ${origin}: ${checked} (health, readiness, deep links, JavaScript, API 404, auth)`,
+            );
             return;
         } catch (error) {
             console.log(`Waiting for release: ${error.message}`);

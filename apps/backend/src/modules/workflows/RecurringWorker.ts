@@ -1,3 +1,4 @@
+import { startPeriodic } from "../operations/Runtime";
 import type { RowDataPacket } from "mysql2/promise";
 import type { Cadence } from "@ticket-management/shared";
 import pool from "../../../../../lib/database.js";
@@ -43,7 +44,7 @@ async function runSchedule(id: string) {
     return inTransaction(async (db) => {
         const [rows] = await db.execute<RowDataPacket[]>(
             `SELECT *,DATE_FORMAT(next_date,'%Y-%m-%d') AS next_day,
-             DATE_FORMAT(CURRENT_DATE,'%Y-%m-%d') AS today
+                    DATE_FORMAT(CURRENT_DATE,'%Y-%m-%d') AS today
              FROM workflow_recurring WHERE id=? AND enabled=1 AND next_date<=CURRENT_DATE FOR UPDATE`,
             [id],
         );
@@ -61,7 +62,7 @@ async function runSchedule(id: string) {
             const next = nextOccurrence(r.next_day, r.today, r.cadence, r.anchor_day);
             await db.execute(
                 `UPDATE workflow_recurring SET next_date=?,last_run_date=?,last_ticket_id=?,last_error=NULL,
-                 run_count=run_count+1,revision=revision+1 WHERE id=?`,
+                                               run_count=run_count+1,revision=revision+1 WHERE id=?`,
                 [next, r.today, t.id, id],
             );
             await db.execute(
@@ -106,19 +107,7 @@ export async function runRecurringBatch(limit = 20) {
 
 export function startRecurringWorker() {
     if (process.env.WORKFLOW_WORKER_ENABLED === "false") return;
-    let busy = false;
-    async function tick() {
-        if (busy) return;
-        busy = true;
-        try {
-            await runRecurringBatch();
-        } catch {
-            console.error("Recurring worker could not scan schedules");
-        } finally {
-            busy = false;
-        }
-    }
-    const timer = setInterval(() => void tick(), 30000);
-    timer.unref();
-    void tick();
+    startPeriodic("recurring", 30000, async () => {
+        await runRecurringBatch();
+    });
 }
