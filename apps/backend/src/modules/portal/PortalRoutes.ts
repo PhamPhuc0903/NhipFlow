@@ -17,6 +17,7 @@ import { submitRequest } from "../requests/RequestRoutes";
 import { parseSubmission, revision } from "../requests/RequestValidation";
 import { notifyRequest } from "../requests/RequestGovernanceService";
 import { recordAudit } from "../production/AuditService";
+import { portalEvent } from "./PortalEvents";
 import { requireCustomer } from "./PortalAccess";
 
 export const portalRoutes = Router();
@@ -51,12 +52,12 @@ function article(r: RowDataPacket): PortalArticle {
     return { id: r.id, title: r.title, category: r.category, body: r.body };
 }
 const selectRequest = `SELECT r.id,r.requester_id,r.reviewer_id,r.ticket_id,r.submitted_title,r.form_name,r.description,r.answers,r.reviewed_at,
- DATE_FORMAT(r.created_at,'%Y-%m-%dT%H:%i:%s') created_at,t.status,g.approval_state,p.rating,p.feedback
- FROM portal_requests p JOIN request_submissions r ON r.id=p.request_id
- JOIN request_forms f ON f.id=r.form_id JOIN tickets t ON t.id=r.ticket_id AND t.workspace_id=f.workspace_id AND t.deleted_at IS NULL
- LEFT JOIN request_governance g ON g.request_id=r.id WHERE f.workspace_id=?`;
+                              DATE_FORMAT(r.created_at,'%Y-%m-%dT%H:%i:%s') created_at,t.status,g.approval_state,p.rating,p.feedback
+                       FROM portal_requests p JOIN request_submissions r ON r.id=p.request_id
+                                              JOIN request_forms f ON f.id=r.form_id JOIN tickets t ON t.id=r.ticket_id AND t.workspace_id=f.workspace_id AND t.deleted_at IS NULL
+                                              LEFT JOIN request_governance g ON g.request_id=r.id WHERE f.workspace_id=?`;
 
-async function customer<T>(
+export async function customer<T>(
     space: string,
     user: string,
     action: (db: PoolConnection) => Promise<T>,
@@ -67,7 +68,7 @@ async function customer<T>(
         return action(db);
     }, true);
 }
-async function manager<T>(
+export async function manager<T>(
     space: string,
     user: string,
     action: (db: PoolConnection) => Promise<T>,
@@ -79,7 +80,7 @@ async function manager<T>(
         return action(db);
     }, true);
 }
-async function requestRow(
+export async function requestRow(
     db: PoolConnection,
     space: string,
     id: string,
@@ -128,6 +129,7 @@ async function conversation(
         rating: row.rating == null ? null : Number(row.rating),
         feedback: row.feedback,
         canReply: canReply && replies.length < 500,
+        canAttach: canReply,
         canRate: customerMode && status(row) === "Resolved" && row.rating == null,
     };
 }
@@ -149,6 +151,7 @@ async function addReply(
         "INSERT INTO portal_replies(id,request_id,author_id,author_kind,body) VALUES (?,?,?,?,?)",
         [id, row.id, user, kind, body],
     );
+    if (kind === "agent") await portalEvent(db, row.id, "reply");
     if (kind === "customer") {
         const [assignees] = await db.execute<RowDataPacket[]>(
             "SELECT user_id FROM ticket_assignees WHERE ticket_id=? AND deleted_at IS NULL",
@@ -285,7 +288,7 @@ portalRoutes.post(base + "/requests/:id/rating", async (req, res) => {
     res.json({ data: { ok: true } });
 });
 
-async function agent<T>(
+export async function agent<T>(
     space: string,
     id: string,
     user: string,
@@ -340,12 +343,12 @@ portalRoutes.get(base + "/admin", async (req, res) => {
         );
         const [[stats]] = await db.execute<RowDataPacket[]>(
             `SELECT COUNT(*) requests,
-            COALESCE(SUM(t.status='completed'),0) resolved,COUNT(p.rating) ratings,AVG(p.rating) averageRating,
-            COALESCE(SUM(g.resolution_finished_ms<=g.resolution_due_ms),0) resolutionMet,
-            COALESCE(SUM(g.resolution_finished_ms>g.resolution_due_ms),0) resolutionMissed
-            FROM portal_requests p JOIN request_submissions r ON r.id=p.request_id
-            JOIN request_forms f ON f.id=r.form_id JOIN tickets t ON t.id=r.ticket_id AND t.workspace_id=f.workspace_id AND t.deleted_at IS NULL
-            LEFT JOIN request_governance g ON g.request_id=r.id WHERE f.workspace_id=? AND tm_can_view_ticket(t.id,?)=1`,
+                    COALESCE(SUM(t.status='completed'),0) resolved,COUNT(p.rating) ratings,AVG(p.rating) averageRating,
+                    COALESCE(SUM(g.resolution_finished_ms<=g.resolution_due_ms),0) resolutionMet,
+                    COALESCE(SUM(g.resolution_finished_ms>g.resolution_due_ms),0) resolutionMissed
+             FROM portal_requests p JOIN request_submissions r ON r.id=p.request_id
+                                    JOIN request_forms f ON f.id=r.form_id JOIN tickets t ON t.id=r.ticket_id AND t.workspace_id=f.workspace_id AND t.deleted_at IS NULL
+                                    LEFT JOIN request_governance g ON g.request_id=r.id WHERE f.workspace_id=? AND tm_can_view_ticket(t.id,?)=1`,
             [space, user],
         );
         return {
@@ -433,6 +436,21 @@ portalRoutes.patch(base + "/admin/customers/:id", async (req, res) => {
                 "UPDATE portal_customers SET enabled=? WHERE workspace_id=? AND user_id=?",
                 [enabled, space, id],
             );
+            if (!enabled) {
+                await db.execute(
+                    "UPDATE portal_invites i JOIN users u ON u.id=? AND LOWER(u.email)=i.email SET i.revoked_at=NOW(3) WHERE i.workspace_id=? AND i.accepted_at IS NULL AND i.revoked_at IS NULL",
+                    [id, space],
+                );
+                await db.execute(
+                    "UPDATE portal_preferences SET email_enabled=FALSE WHERE workspace_id=? AND user_id=?",
+                    [space, id],
+                );
+                await db.execute(
+                    `UPDATE portal_events e JOIN request_submissions r ON r.id=e.request_id JOIN tickets t ON t.id=r.ticket_id
+                    SET e.email_state='skipped',e.to_email=NULL WHERE t.workspace_id=? AND r.requester_id=? AND e.email_state='pending'`,
+                    [space, id],
+                );
+            }
             await recordAudit(db, space, user, "portal_customer_access", id, {
                 enabled: Number(enabled),
             });

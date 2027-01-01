@@ -312,3 +312,79 @@
         flex-wrap: wrap;
     }
 }
+
+.portal-communication-admin {
+    display: grid;
+    gap: 16px;
+}
+.portal-inbox-settings {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 0 16px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid var(--border-color, #dce3ed);
+}
+.portal-inbox-settings p {
+    margin: 4px 0 0;
+    color: var(--tm-muted, #607086);
+}
+.portal-event {
+    width: 100%;
+    margin-bottom: 8px;
+    text-align: left;
+}
+.portal-event-unread {
+    border-left: 3px solid #3658aa;
+}
+.portal-template-preview {
+    white-space: pre-wrap;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    max-width: 600px;
+}
+.portal-file-panel {
+    border-top: 1px solid var(--border-color, #dce3ed);
+    padding-top: 8px;
+    display: grid;
+    gap: 8px;
+}
+.portal-file-panel h3 {
+    margin: 0 0 4px;
+}
+.portal-invite-card {
+    margin-bottom: 16px;
+}
+.portal-toolbar {
+    flex-wrap: wrap;
+}
+.portal-toolbar .ant-segmented,
+.portal-admin > .ant-segmented {
+    overflow-x: auto;
+    max-width: 100%;
+}
+.portal-updates-label {
+    padding-inline-end: 8px;
+}
+@media (max-width: 640px) {
+    .portal-toolbar .ant-segmented,
+    .portal-admin > .ant-segmented {
+        width: 100%;
+        flex: 1 1 100%;
+        overflow: visible;
+    }
+    .portal-toolbar .ant-segmented-group,
+    .portal-admin > .ant-segmented .ant-segmented-group {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+        gap: 3px;
+    }
+    .portal-toolbar .ant-segmented-thumb,
+    .portal-admin > .ant-segmented .ant-segmented-thumb {
+        display: none;
+    }
+}

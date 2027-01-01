@@ -79,6 +79,7 @@ const migrations = [
     "SetupRequestForms.mjs",
     "SetupRequestGovernance.mjs",
     "SetupServiceDesk.mjs",
+    "SetupCustomerCommunication.mjs",
 ];
 
 async function waitForSchema() {
