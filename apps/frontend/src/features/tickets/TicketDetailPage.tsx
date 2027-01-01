@@ -40,7 +40,7 @@ import type {
 } from "@ticket/shared";
 import dayjs from "dayjs";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { AssigneeSelect } from "./AssigneeSelect";
 import { InlineTicketField } from "./InlineTicketField";
 import { estimateText, parseEstimate } from "./TicketEstimate";
@@ -531,6 +531,20 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
                         disabled={!current.canEdit}
                         onCommit={(value) => save({ description: value.trim() || null })}
                     />
+                </div>
+                <div>
+                    <Link
+                        to={
+                            "/inventory?" +
+                            new URLSearchParams({
+                                space: current.workspaceId,
+                                relatedType: "ticket",
+                                relatedId: current.id,
+                            })
+                        }
+                    >
+                        Related assets & services
+                    </Link>
                 </div>
                 <TicketCustomFields key={"fields-" + current.id} ticket={current} />
                 <TicketAttachments

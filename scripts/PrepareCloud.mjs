@@ -82,6 +82,7 @@ const migrations = [
     "SetupCustomerCommunication.mjs",
     "SetupServiceOperations.mjs",
     "SetupIncidentManagement.mjs",
+    "SetupAssetInventory.mjs",
 ];
 
 async function waitForSchema() {
