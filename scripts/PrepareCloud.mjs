@@ -1,3 +1,4 @@
+import { createPrivateKey } from "node:crypto";
 import { spawn } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
 
@@ -38,6 +39,23 @@ if (
 )
     throw new Error("Configure all GitHub App variables together, with a strong webhook secret");
 
+if (process.env.GITHUB_APP_PRIVATE_KEY_BASE64?.trim()) {
+    if (!githubApp.every((name) => process.env[name]?.trim()))
+        throw new Error("Configure the GitHub App before enabling Issue sync");
+    try {
+        const key = createPrivateKey(
+            Buffer.from(process.env.GITHUB_APP_PRIVATE_KEY_BASE64.trim(), "base64").toString(
+                "utf8",
+            ),
+        );
+        if (key.asymmetricKeyType !== "rsa") throw new Error("Invalid key type");
+    } catch {
+        throw new Error(
+            "GITHUB_APP_PRIVATE_KEY_BASE64 must contain a valid base64-encoded RSA private key",
+        );
+    }
+}
+
 if (Boolean(process.env.RESEND_API_KEY) !== Boolean(process.env.MAIL_FROM))
     throw new Error("Configure both RESEND_API_KEY and MAIL_FROM or neither");
 
@@ -57,6 +75,7 @@ const migrations = [
     "SetupIntegrations.mjs",
     "SetupOrganizations.mjs",
     "SetupSpaceWorkflows.mjs",
+    "SetupGithubIssues.mjs",
 ];
 
 async function waitForSchema() {

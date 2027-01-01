@@ -18,6 +18,7 @@ import {
 } from "antd";
 import { ApiOutlined, GithubOutlined, ReloadOutlined } from "@ant-design/icons";
 import { Link, useSearchParams } from "react-router-dom";
+import { GithubIssueImport } from "./GithubIssuesPanel";
 import { GithubAppPanel } from "./GithubAppPanel";
 import dayjs from "dayjs";
 import { useWorkspaces } from "../spaces/WorkspaceContext";
@@ -285,6 +286,7 @@ function GithubPanel({ space }: { space: string }) {
                 />
             )}
             <GithubAppPanel space={space} onConnected={() => setRev((n) => n + 1)} />
+            <GithubIssueImport key={space} space={space} revision={rev} />
             <Card
                 title={
                     <Space>

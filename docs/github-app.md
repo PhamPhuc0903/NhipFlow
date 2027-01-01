@@ -1,9 +1,8 @@
 # NhipFlow — GitHub App
 
 Bản nâng cấp giữ nguyên manual webhooks và API tokens. GitHub App cho phép Owner/Admin của Space
-chọn repository thật mà họ có quyền quản trị trên GitHub. Không yêu cầu PAT hoặc GitHub private key.
-Ứng dụng chỉ đọc sự kiện GitHub và thông tin cần thiết để xác thực repository; không tạo PR, commit,
-deploy hoặc chỉnh sửa mã nguồn thay người dùng.
+chọn repository thật mà họ có quyền quản trị trên GitHub. Không yêu cầu PAT; phần PR/commit/CI không yêu cầu GitHub private key. Đồng bộ GitHub Issues sử dụng key server-side tùy chọn, xem [hướng dẫn GitHub Issues](github-issues.md).
+Phần development activity chỉ đọc sự kiện GitHub; không tạo PR, commit, deploy hoặc chỉnh sửa mã nguồn thay người dùng. Issue sync có thể tạo/chỉnh sửa Issue khi được người dùng xác nhận.
 
 ## 1. Cập nhật source
 
