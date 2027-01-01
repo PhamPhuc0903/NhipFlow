@@ -22,3 +22,6 @@
 
 backups/
 **/*.sql.sha256
+
+**/*.pem
+**/*.key

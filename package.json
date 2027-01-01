@@ -28,6 +28,8 @@
         "test:collaboration": "npm run build --workspace=apps/backend && node --env-file-if-exists=apps/backend/.env --test scripts/TestCollaboration.mjs",
         "db:project-tools": "node --env-file-if-exists=apps/backend/.env scripts/SetupProjectTools.mjs",
         "test:project-tools": "npm run build --workspace=apps/backend && node --env-file-if-exists=apps/backend/.env --test scripts/TestProjectTools.mjs",
+        "db:github-issues": "node --env-file-if-exists=apps/backend/.env scripts/SetupGithubIssues.mjs",
+        "test:github-issues": "npm run build --workspace=apps/backend && node --env-file-if-exists=apps/backend/.env --test scripts/TestGithubIssues.mjs",
         "db:space-workflows": "node --env-file-if-exists=apps/backend/.env scripts/SetupSpaceWorkflows.mjs",
         "test:space-workflows": "npm run build --workspace=apps/backend && node --env-file-if-exists=apps/backend/.env --test scripts/TestSpaceWorkflows.mjs",
         "db:workflows": "node --env-file-if-exists=apps/backend/.env scripts/SetupWorkflows.mjs",

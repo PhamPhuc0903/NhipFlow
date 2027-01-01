@@ -92,3 +92,42 @@
 .integration-artifact-main small {
     display: block;
 }
+
+.integration-issue-form {
+    display: grid;
+    grid-template-columns: minmax(160px, 2fr) minmax(120px, 1fr) auto;
+    gap: 12px;
+    align-items: end;
+}
+.integration-issue-form label {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+}
+.integration-issue-form .ant-select {
+    width: 100%;
+}
+.integration-issue-result {
+    margin-top: 12px;
+}
+.integration-issue-ticket {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+    padding-bottom: 14px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--border-color);
+}
+.integration-issue-ticket a {
+    overflow-wrap: anywhere;
+}
+.integration-issue-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+@media (max-width: 760px) {
+    .integration-issue-form {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
