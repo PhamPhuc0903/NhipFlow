@@ -228,7 +228,12 @@ function TimelineChart({
                                     {t.title}
                                 </Link>
                                 <span>
-                                    <i style={{ background: statusColors[t.status] }} />
+                                    <i
+                                        style={{
+                                            background:
+                                                t.workflowStage?.color ?? statusColors[t.status],
+                                        }}
+                                    />
                                     {t.workspaceName}
                                     {t.blocked ? " · Blocked" : ""}
                                 </span>
@@ -262,7 +267,8 @@ function TimelineChart({
                                         className="timeline-milestone"
                                         style={{
                                             left: (span.start + 0.5) * width,
-                                            background: statusColors[t.status],
+                                            background:
+                                                t.workflowStage?.color ?? statusColors[t.status],
                                         }}
                                     />
                                 ) : (
@@ -279,7 +285,8 @@ function TimelineChart({
                                                 10,
                                                 (span.end - span.start + 1) * width - 6,
                                             ),
-                                            background: statusColors[t.status],
+                                            background:
+                                                t.workflowStage?.color ?? statusColors[t.status],
                                         }}
                                     >
                                         <span>{t.title}</span>
@@ -556,7 +563,9 @@ function TimelineView({ space }: { space?: string }) {
                                             <small>{t.workspaceName}</small>
                                         </div>
                                         <Tag>
-                                            {boardStatuses.find((s) => s.value === t.status)?.label}
+                                            {t.workflowStage?.label ??
+                                                boardStatuses.find((s) => s.value === t.status)
+                                                    ?.label}
                                         </Tag>
                                         {t.canEdit && (
                                             <Button

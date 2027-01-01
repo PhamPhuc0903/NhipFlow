@@ -1,3 +1,4 @@
+import { lockWorkspace } from "../spaceWorkflows/SpaceWorkflowService";
 import { randomUUID, randomBytes } from "node:crypto";
 import { Router, type Request } from "express";
 import type { PoolConnection, RowDataPacket, ResultSetHeader } from "mysql2/promise";
@@ -100,7 +101,7 @@ async function tokenAction<T>(
         const data = await action(db, user, space);
         await db.execute("UPDATE tm_api_tokens SET last_used_at=NOW(3) WHERE id=?", [row.id]);
         return data;
-    });
+    }, true);
 }
 publicTicketRoutes.use((_req, res, next) => {
     res.set("Cache-Control", "no-store");
@@ -139,10 +140,11 @@ publicTicketRoutes.post("/spaces/:space/tickets", async (req, res) => {
 publicTicketRoutes.patch("/spaces/:space/tickets/:id", async (req, res) => {
     const id = uuid(req.params.id, "ticket"),
         b = object(req.body, "ticket patch");
-    if (Object.keys(b).length !== 1 || !("status" in b))
-        throw new HttpError(400, "Only status can be updated by this API");
+    if (Object.keys(b).length !== 1 || !("status" in b || "stageId" in b))
+        throw new HttpError(400, "Only status or workflow stage can be updated by this API");
     res.json({
         data: await tokenAction(req, true, async (db, user, space) => {
+            await lockWorkspace(db, space);
             await db.execute(
                 "SELECT id FROM tickets WHERE id=? AND deleted_at IS NULL FOR UPDATE",
                 [id],

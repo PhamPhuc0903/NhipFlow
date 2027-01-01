@@ -14,14 +14,20 @@ import { Alert, Button, Empty, Input, Segmented, Select, Spin } from "antd";
 import type {
     BulkTicketResult,
     CreateTicketInput,
-    Status,
     Priority,
     TaskWorkspace,
     Ticket,
     UpdateTicketInput,
     WorkspaceMember,
+    SpaceWorkflow,
+    WorkflowStage,
 } from "@ticket/shared";
-import { filterTicketView, normalizeViewQuery } from "@ticket/shared";
+import {
+    DEFAULT_SPACE_WORKFLOW,
+    allowsMove,
+    filterTicketView,
+    normalizeViewQuery,
+} from "@ticket/shared";
 import dayjs from "dayjs";
 import { SavedViews } from "./SavedViews";
 import { BulkToolbar } from "./BulkToolbar";
@@ -32,6 +38,7 @@ import { NewSpaceButton } from "../spaces/NewSpaceButton";
 import { ticketApi, ticketError } from "../tickets/TicketApi";
 import { TicketCard } from "../tickets/TicketCard";
 import { boardStatuses } from "../tickets/TicketStatuses";
+import { spaceWorkflowApi } from "../spaceWorkflows/SpaceWorkflowApi";
 import { CreateTicketCard } from "./CreateTicketCard";
 import "./Tasks.css";
 
@@ -49,6 +56,7 @@ export function TicketBoard({
     const [snapshot, setData] = useState<{
         tickets: Ticket[];
         members: Record<string, WorkspaceMember[]>;
+        workflows: Record<string, SpaceWorkflow>;
         workspaces: TaskWorkspace[];
         revision: number;
     } | null>(null);
@@ -87,6 +95,7 @@ export function TicketBoard({
     const sprintFilter = params.get("sprint") ?? "all";
     const spaceFilter = !workspaceId ? (rawSpace ?? "all") : "all";
     const statusFilter = params.get("status") ?? "all";
+    const [stageFilter, setStageFilter] = useState("all");
     const dueFilter = params.get("due") ?? "all";
     const assigneeFilter = params.get("assignee") ?? "all";
     const blockedFilter = params.get("blocked") ?? "all";
@@ -130,15 +139,16 @@ export function TicketBoard({
     if (fieldMatches && fieldMatches.space !== fieldSpace) setFieldMatches(null);
     const clearFilters = () => {
         setFieldMatches(null);
+        setStageFilter("all");
         setFieldReset((n) => n + 1);
         setSearchDraft({ source: urlQuery, value: "" });
         setSelected([]);
         setBulkResult(null);
         setParams(new URLSearchParams(view === "list" ? { view: "list" } : {}), { replace: true });
     };
-    const [creating, setCreating] = useState<Status | null>(null);
+    const [creating, setCreating] = useState<string | null>(null);
     const [dragging, setDragging] = useState<string | null>(null);
-    const [over, setOver] = useState<Status | null>(null);
+    const [over, setOver] = useState<string | null>(null);
     const writableSpaces = workspaces.filter(
         (space) => space.role !== "viewer" && (!workspaceId || workspaceId === space.id),
     );
@@ -157,6 +167,7 @@ export function TicketBoard({
                             [
                                 space.id,
                                 await ticketApi.members(space.id, controller.signal),
+                                await spaceWorkflowApi.get(space.id, controller.signal),
                             ] as const,
                     ),
             ),
@@ -165,7 +176,10 @@ export function TicketBoard({
                 if (!controller.signal.aborted) {
                     setData({
                         tickets,
-                        members: Object.fromEntries(members),
+                        members: Object.fromEntries(members.map(([id, rows]) => [id, rows])),
+                        workflows: Object.fromEntries(
+                            members.map(([id, , workflow]) => [id, workflow]),
+                        ),
                         workspaces,
                         revision: reload,
                     });
@@ -194,7 +208,11 @@ export function TicketBoard({
     }
 
     function update(ticket: Ticket, patch: UpdateTicketInput) {
-        if (patch.status === ticket.status) return;
+        if (
+            (patch.status && patch.status === ticket.status) ||
+            (patch.stageId && patch.stageId === ticket.stageId)
+        )
+            return;
         void run(async () => {
             const saved = await ticketApi.update(ticket.id, patch);
             setData(
@@ -258,9 +276,10 @@ export function TicketBoard({
     const tickets = filterTicketView(
         (data?.tickets ?? []).filter(
             (t) =>
-                !fieldMatches ||
-                fieldMatches.space !== fieldSpace ||
-                fieldMatches.ids.includes(t.id),
+                (stageFilter === "all" || t.stageId === stageFilter) &&
+                (!fieldMatches ||
+                    fieldMatches.space !== fieldSpace ||
+                    fieldMatches.ids.includes(t.id)),
         ),
         params.toString(),
         accountId,
@@ -268,6 +287,7 @@ export function TicketBoard({
         workspaceId,
     );
     const filtered =
+        stageFilter !== "all" ||
         (fieldMatches?.space === fieldSpace && !!fieldMatches) ||
         [...params.keys()].some((key) => key !== "view" && key !== "sort");
     const assigneeOptions = [
@@ -303,10 +323,15 @@ export function TicketBoard({
             setData((current) => current && { ...current, tickets: refreshed });
         });
     }
+    const workflow = workspaceId ? data?.workflows[workspaceId] : undefined;
+    // A global board remains grouped by category across heterogeneous Space workflows.
+    const boardStages = workflow?.stages ?? DEFAULT_SPACE_WORKFLOW.stages;
+    const stageKey = (stage: WorkflowStage) => (workflow ? stage.id : stage.category);
     const renderCard = (t: Ticket) => (
         <TicketCard
             key={t.id}
             ticket={t}
+            workflow={data?.workflows[t.workspaceId]}
             members={data?.members[t.workspaceId] ?? t.assigneeMembers}
             showSpace={!workspaceId}
             detailPath={
@@ -336,10 +361,11 @@ export function TicketBoard({
             }}
         />
     );
-    const renderCreate = (status: Status) =>
-        creating === status && (
+    const renderCreate = (stage: WorkflowStage) =>
+        creating === stageKey(stage) && (
             <CreateTicketCard
-                status={status}
+                status={stage.category}
+                stage={workflow ? stage : undefined}
                 workspaces={writableSpaces}
                 workspaceId={workspaceId}
                 membersBySpace={data?.members ?? {}}
@@ -389,7 +415,10 @@ export function TicketBoard({
                             type="primary"
                             icon={<PlusOutlined />}
                             disabled={!writable || !data || busy}
-                            onClick={() => setCreating("open")}
+                            onClick={() => {
+                                const stage = boardStages.find((s) => s.category === "open");
+                                if (stage) setCreating(stageKey(stage));
+                            }}
                         >
                             New ticket
                         </Button>
@@ -442,11 +471,30 @@ export function TicketBoard({
                         value={statusFilter}
                         onChange={(v) => setFilter("status", v, "all")}
                         options={[
-                            { value: "all", label: "All statuses" },
+                            { value: "all", label: "All status categories" },
                             { value: "active", label: "Not completed" },
                             ...boardStatuses.map((s) => ({ value: s.value, label: s.label })),
                         ]}
                     />
+                    {workflow && workflow.revision > 0 && (
+                        <Select
+                            aria-label="Filter workflow stage"
+                            value={stageFilter}
+                            onChange={(v) => {
+                                setStageFilter(v);
+                                setSelected([]);
+                                setBulkResult(null);
+                            }}
+                            options={[
+                                { value: "all", label: "All stages" },
+                                ...workflow.stages.map((s) => ({ value: s.id, label: s.label })),
+                                ...(stageFilter !== "all" &&
+                                !workflow.stages.some((s) => s.id === stageFilter)
+                                    ? [{ value: stageFilter, label: "Removed stage" }]
+                                    : []),
+                            ]}
+                        />
+                    )}
                     <Select
                         aria-label="Filter deadline"
                         value={dueFilter}
@@ -565,6 +613,7 @@ export function TicketBoard({
                     busy={busy}
                     onApply={applyBulk}
                     result={bulkResult}
+                    stages={workflow?.stages}
                     onClose={() => {
                         setSelecting(false);
                         setSelected([]);
@@ -599,18 +648,30 @@ export function TicketBoard({
                 )
             ) : view === "board" ? (
                 <div
+                    style={{ "--kanban-columns": boardStages.length } as React.CSSProperties}
                     className="kanban-board"
                     aria-label={workspaceId ? "Space board" : "Task board"}
                 >
-                    {boardStatuses.map(({ value, label, color }) => {
-                        const list = tickets.filter((t) => t.status === value);
+                    {boardStages.map((stage) => {
+                        const { label, color } = stage;
+                        const value = stageKey(stage);
+                        const list = tickets.filter((t) =>
+                            workflow ? t.stageId === stage.id : t.status === stage.category,
+                        );
+                        const visibleCount = data.tickets.filter((t) =>
+                            workflow ? t.stageId === stage.id : t.status === stage.category,
+                        ).length;
+                        const dragged = tickets.find((t) => t.id === dragging);
+                        const dropAllowed =
+                            !workflow ||
+                            (dragged?.stageId && allowsMove(workflow, dragged.stageId, stage.id));
                         return (
                             <section
                                 key={value}
                                 aria-label={label}
                                 className={`kanban-column ${dragging && over === value ? "is-drop-target" : ""}`}
                                 onDragOver={(event) => {
-                                    if (dragging && !busy) {
+                                    if (dragging && !busy && dropAllowed) {
                                         event.preventDefault();
                                         event.dataTransfer.dropEffect = "move";
                                         setOver(value);
@@ -631,7 +692,13 @@ export function TicketBoard({
                                     const ticket = tickets.find((t) => t.id === id);
                                     setDragging(null);
                                     setOver(null);
-                                    if (ticket?.canMove && !busy) update(ticket, { status: value });
+                                    if (ticket?.canMove && !busy && dropAllowed)
+                                        update(
+                                            ticket,
+                                            workflow
+                                                ? { stageId: stage.id }
+                                                : { status: stage.category },
+                                        );
                                 }}
                             >
                                 <div className="kanban-heading">
@@ -639,18 +706,41 @@ export function TicketBoard({
                                         className="ticket-status-dot"
                                         style={{ background: color }}
                                     />
-                                    <strong>{label}</strong>
+                                    <strong title={label}>{label}</strong>
                                     <span className="kanban-count">{list.length}</span>
+                                    {stage.wipLimit !== null && (
+                                        <span
+                                            className={
+                                                visibleCount > stage.wipLimit
+                                                    ? "kanban-wip over-limit"
+                                                    : "kanban-wip"
+                                            }
+                                            title="Visible tickets / WIP limit"
+                                        >
+                                            {visibleCount}/{stage.wipLimit}
+                                        </span>
+                                    )}
                                     <Button
                                         type="text"
                                         size="small"
                                         icon={<PlusOutlined />}
                                         aria-label={`Add ticket in ${label}`}
-                                        disabled={!writable || busy}
+                                        disabled={
+                                            !writable ||
+                                            busy ||
+                                            Boolean(
+                                                workflow?.transitions && stage.category !== "open",
+                                            )
+                                        }
+                                        title={
+                                            workflow?.transitions && stage.category !== "open"
+                                                ? "New tickets start in an Open stage"
+                                                : undefined
+                                        }
                                         onClick={() => setCreating(value)}
                                     />
                                 </div>
-                                {renderCreate(value)}
+                                {renderCreate(stage)}
                                 {list.map(renderCard)}
                                 {!list.length && creating !== value && (
                                     <div className="kanban-empty">
@@ -672,7 +762,8 @@ export function TicketBoard({
                             <span>Status</span>
                         </div>
                     )}
-                    {creating && renderCreate(creating)}
+                    {creating &&
+                        boardStages.filter((s) => stageKey(s) === creating).map(renderCreate)}
                     {!tickets.length && !creating ? (
                         <Empty description="No tickets match this view" />
                     ) : (

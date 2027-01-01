@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { PRIORITIES, STATUSES, type BulkTicketResult } from "@ticket-management/shared";
 import { HttpError, uuid } from "../../http";
+import { validStageId } from "../spaceWorkflows/SpaceWorkflowService";
 import { listTickets, getTicket, createTicket, deleteTicket, updateTicket } from "./TicketService";
 
 import { getThread, addComment } from "./TicketThreadService";
@@ -38,7 +39,11 @@ ticketRoutes.post("/bulk", async (req, res) => {
         typeof patch !== "object" ||
         Array.isArray(patch) ||
         Object.keys(patch).length !== 1 ||
-        !(STATUSES.includes(patch.status) || PRIORITIES.includes(patch.priority))
+        !(
+            STATUSES.includes(patch.status) ||
+            PRIORITIES.includes(patch.priority) ||
+            validStageId(patch.stageId)
+        )
     )
         throw new HttpError(400, "Choose one valid status or priority");
     const result: BulkTicketResult = { succeeded: [], failed: [] };

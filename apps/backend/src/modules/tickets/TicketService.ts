@@ -6,10 +6,19 @@ import { HttpError } from "../../http";
 import { apiPriority, apiStatus, priorities, statuses } from "./TicketLabels";
 import { parseCreate, parseUpdate } from "./TicketValidation";
 import { applyWorkflowRules } from "../workflows/WorkflowRules";
+import {
+    checkStageRequirements,
+    currentStage,
+    lockWorkspace,
+    readWorkflow,
+    resolveStage,
+    workflowFromRow,
+} from "../spaceWorkflows/SpaceWorkflowService";
 
 const selectTickets = `
     SELECT t.id, t.workspace_id, t.created_by, t.title, t.description, t.status, t.priority,
-           t.visibility, t.estimate_minutes, w.name AS workspace_name,
+           t.visibility, t.estimate_minutes, w.name AS workspace_name, t.workflow_stage_id,
+           wf.definition AS workflow_definition, wf.revision AS workflow_revision,
            (SELECT m.sprint_id FROM agile_sprint_tickets m WHERE m.active_ticket=t.id) AS sprint_id,
            (SELECT s.name FROM agile_sprint_tickets m JOIN agile_sprints s ON s.id=m.sprint_id WHERE m.active_ticket=t.id) AS sprint_name,
            (SELECT COUNT(*) FROM agile_checklist_items c WHERE c.ticket_id=t.id) AS checklist_total,
@@ -51,6 +60,7 @@ const selectTickets = `
            (SELECT JSON_ARRAYAGG(a.user_id) FROM ticket_assignees a
             WHERE a.ticket_id = t.id AND a.deleted_at IS NULL) AS assignees
     FROM tickets t JOIN workspaces w ON w.id = t.workspace_id AND w.deleted_at IS NULL
+                   LEFT JOIN space_status_workflows wf ON wf.workspace_id=t.workspace_id
                    LEFT JOIN workspace_members m ON m.workspace_id = t.workspace_id AND m.user_id = ? AND m.deleted_at IS NULL
     WHERE t.deleted_at IS NULL AND tm_can_view_ticket(t.id, ?) = 1`;
 
@@ -73,6 +83,13 @@ function toTicket(row: RowDataPacket): Ticket {
         description: row.description,
         priority: apiPriority(row.priority),
         status: apiStatus(row.status),
+        stageId: currentStage(workflowFromRow(row), row.workflow_stage_id, apiStatus(row.status))
+            .id,
+        workflowStage: currentStage(
+            workflowFromRow(row),
+            row.workflow_stage_id,
+            apiStatus(row.status),
+        ),
         assignees: row.assignees ?? [],
         estimate: row.estimate_minutes === null ? null : row.estimate_minutes / 60,
         deadline: row.deadline?.slice(0, 23) ?? null,
@@ -155,7 +172,7 @@ async function replaceTags(db: PoolConnection, id: string, space: string, names:
 }
 
 export async function createTicket(userId: string, body: unknown) {
-    return inTransaction((db) => createTicketInTransaction(db, userId, body));
+    return inTransaction((db) => createTicketInTransaction(db, userId, body), true);
 }
 
 // Recurring occurrences use the same permission checks, notifications and activity
@@ -163,11 +180,13 @@ export async function createTicket(userId: string, body: unknown) {
 export async function createTicketInTransaction(db: PoolConnection, userId: string, body: unknown) {
     const ticket = parseCreate(body);
     const { workspaceId, assignees } = ticket;
+    await lockWorkspace(db, workspaceId);
     const [members] = await db.query<RowDataPacket[]>(
         `SELECT m.user_id, m.role FROM workspace_members m
                                            JOIN workspaces w ON w.id = m.workspace_id AND w.deleted_at IS NULL
                                            JOIN users u ON u.id = m.user_id AND u.is_active = 1 AND u.deleted_at IS NULL
-         WHERE m.workspace_id = ? AND m.deleted_at IS NULL AND m.user_id IN (?) FOR SHARE`,
+         WHERE m.workspace_id = ? AND m.deleted_at IS NULL AND m.user_id IN (?)
+           AND (w.organization_id IS NULL OR EXISTS(SELECT 1 FROM organization_members o WHERE o.organization_id=w.organization_id AND o.user_id=m.user_id)) FOR SHARE`,
         [workspaceId, [userId, ...assignees]],
     );
     const roles = new Map(members.map((m) => [m.user_id.toLowerCase(), m.role]));
@@ -177,18 +196,27 @@ export async function createTicketInTransaction(db: PoolConnection, userId: stri
     if (assignees.some((id) => !roles.has(id))) {
         throw new HttpError(400, "Assignees must be active workspace members");
     }
+    const workflow = await readWorkflow(db, workspaceId, true);
+    const stage = resolveStage(workflow, ticket.stageId, ticket.status);
+    if (workflow.transitions !== null && stage.category !== "open")
+        throw new HttpError(
+            409,
+            "New tickets must start in an Open stage in this restricted workflow",
+        );
+    checkStageRequirements(stage, assignees, 0, 0);
     const id = randomUUID();
     await db.execute(
         `INSERT INTO tickets
-         (id, workspace_id, title, description, status, priority, estimate_minutes, start_date, deadline,
+         (id, workspace_id, title, description, status, workflow_stage_id, priority, estimate_minutes, start_date, deadline,
           created_by, updated_by)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
             id,
             workspaceId,
             ticket.title,
             ticket.description,
-            statuses[ticket.status],
+            statuses[stage.category],
+            stage.id,
             priorities[ticket.priority],
             ticket.minutes,
             ticket.startDate,
@@ -207,7 +235,7 @@ export async function createTicketInTransaction(db: PoolConnection, userId: stri
         ]);
     }
     if (ticket.tags.length) await replaceTags(db, id, workspaceId, ticket.tags);
-    await applyWorkflowRules(db, id, workspaceId, userId, "created", ticket.status);
+    await applyWorkflowRules(db, id, workspaceId, userId, "created", stage.category);
     return getTicket(userId, id, db);
 }
 
@@ -227,7 +255,7 @@ export async function deleteTicket(userId: string, id: string) {
 }
 
 export async function updateTicket(userId: string, id: string, body: unknown) {
-    return inTransaction((db) => updateTicketInTransaction(db, userId, id, body));
+    return inTransaction((db) => updateTicketInTransaction(db, userId, id, body), true);
 }
 
 export async function updateTicketInTransaction(
@@ -237,23 +265,66 @@ export async function updateTicketInTransaction(
     body: unknown,
 ) {
     const patch = parseUpdate(body);
+    // Lock the workspace before the ticket; publishing is serialized against moves.
+    const [locations] = await db.execute<RowDataPacket[]>(
+        "SELECT workspace_id FROM tickets WHERE id=? AND deleted_at IS NULL",
+        [id],
+    );
+    if (!locations.length) throw new HttpError(404, "Ticket not found");
+    await lockWorkspace(db, locations[0].workspace_id);
     // Serialize concurrent moves and assignment changes on the same ticket.
     await db.execute("SELECT id FROM tickets WHERE id = ? AND deleted_at IS NULL FOR UPDATE", [id]);
     const ticket = await getTicket(userId, id, db);
     const fields = Object.keys(patch);
-    if (!ticket.canEdit && !(ticket.canMove && fields.every((field) => field === "status")))
+    if (
+        !ticket.canEdit &&
+        !(ticket.canMove && fields.every((field) => field === "status" || field === "stageId"))
+    )
         throw new HttpError(403, "Ticket write permission required");
 
     const updated = parseCreate({
         ...ticket,
         ...patch,
     });
+    const moving = "status" in patch || "stageId" in patch;
+    const workflow = moving ? await readWorkflow(db, ticket.workspaceId, true) : null;
+    const previous = workflow
+        ? currentStage(workflow, ticket.stageId ?? null, ticket.status)
+        : ticket.workflowStage;
+    const target = workflow
+        ? resolveStage(
+              workflow,
+              "stageId" in patch ? updated.stageId : undefined,
+              updated.status,
+              previous,
+          )
+        : previous;
+    const stageChanged = Boolean(moving && target && previous && target.id !== previous.id);
+    if (stageChanged && target) {
+        let eligibleAssignees = updated.assignees;
+        if (target.requireAssignee && eligibleAssignees.length) {
+            const [rows] = await db.query<RowDataPacket[]>(
+                `SELECT m.user_id FROM workspace_members m JOIN users u ON u.id=m.user_id AND u.deleted_at IS NULL AND u.is_active=1
+                 JOIN workspaces w ON w.id=m.workspace_id
+                 WHERE m.workspace_id=? AND m.deleted_at IS NULL AND m.user_id IN (?)
+                   AND (w.organization_id IS NULL OR EXISTS(SELECT 1 FROM organization_members o WHERE o.organization_id=w.organization_id AND o.user_id=m.user_id)) FOR SHARE`,
+                [ticket.workspaceId, eligibleAssignees],
+            );
+            eligibleAssignees = rows.map((row) => String(row.user_id));
+        }
+        checkStageRequirements(
+            target,
+            eligibleAssignees,
+            ticket.checklistTotal,
+            ticket.checklistDone,
+        );
+    }
     if (patch.assignees !== undefined) {
         if (updated.assignees.length) {
             const [members] = await db.query<RowDataPacket[]>(
                 `SELECT m.user_id FROM workspace_members m
-                                           JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL AND u.is_active = 1
-                 WHERE m.workspace_id = ? AND m.deleted_at IS NULL AND m.user_id IN (?) FOR SHARE`,
+                    JOIN users u ON u.id = m.user_id AND u.deleted_at IS NULL AND u.is_active = 1
+                    WHERE m.workspace_id = ? AND m.deleted_at IS NULL AND m.user_id IN (?) FOR SHARE`,
                 [ticket.workspaceId, updated.assignees],
             );
             if (members.length !== updated.assignees.length)
@@ -307,14 +378,15 @@ export async function updateTicketInTransaction(
     const columns = {
         title: ["title", updated.title],
         description: ["description", updated.description],
-        status: ["status", statuses[updated.status]],
+        status: ["status", statuses[target?.category ?? updated.status]],
+        stageId: ["workflow_stage_id", target?.id ?? null],
         priority: ["priority", priorities[updated.priority]],
         estimate: ["estimate_minutes", updated.minutes],
         startDate: ["start_date", updated.startDate],
         endDate: ["deadline", updated.deadline],
     } as const;
     const changes = (Object.keys(columns) as (keyof typeof columns)[])
-        .filter((key) => key in patch)
+        .filter((key) => (key === "status" || key === "stageId" ? moving : key in patch))
         .map((key) => columns[key]);
     if (changes.length) {
         await db.execute(
@@ -342,14 +414,25 @@ export async function updateTicketInTransaction(
             );
         }
     }
-    if (ticket.canEdit && "status" in patch && ticket.status !== updated.status) {
+    if (stageChanged && previous && target) {
+        await db.execute(
+            "INSERT INTO ticket_activity(ticket_id,actor_id,action,changes) VALUES (?,?,'updated',JSON_OBJECT('workflow_stage',JSON_OBJECT('from',?,'to',?)))",
+            [id, userId, previous.label, target.label],
+        );
+        if (previous.category === target.category)
+            await db.execute(
+                "CALL notify_ticket_watchers(?,?,?,'ticket_updated',LEFT(CONCAT('Ticket updated: ',?),500),?)",
+                [id, ticket.createdBy, userId, updated.title, "Stage changed to " + target.label],
+            );
+    }
+    if (ticket.canEdit && moving && target && ticket.status !== target.category) {
         await applyWorkflowRules(
             db,
             id,
             ticket.workspaceId,
             userId,
             "status_changed",
-            updated.status,
+            target.category,
         );
     }
     return getTicket(userId, id, db);

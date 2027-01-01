@@ -205,8 +205,9 @@ function Plan({ spaceId }: { spaceId: string }) {
                                             ? frozen?.get(t.id)?.finalCompleted
                                                 ? "Completed"
                                                 : "Returned"
-                                            : boardStatuses.find((s) => s.value === t.status)
-                                                  ?.label}
+                                            : (t.workflowStage?.label ??
+                                              boardStatuses.find((s) => s.value === t.status)
+                                                  ?.label)}
                                     </Tag>
                                 </td>
                                 <td className="agile-priority" data-priority={t.priority}>

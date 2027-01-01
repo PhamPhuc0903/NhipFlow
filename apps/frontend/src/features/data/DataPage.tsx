@@ -252,6 +252,7 @@ const actionLabels: Record<string, string> = {
     member_removed: "Member removed",
     capacity_changed: "Capacity changed",
     organization_adopted: "Space added to organization",
+    workflow_published: "Workflow published",
 };
 
 function Records({ space, kind }: { space: TaskWorkspace; kind: "trash" | "audit" }) {

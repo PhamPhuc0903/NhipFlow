@@ -321,12 +321,15 @@ export default function MyWorkPage() {
                                     <span className="personal-status">
                                         <i
                                             style={{
-                                                background: boardStatuses.find(
-                                                    (s) => s.value === t.status,
-                                                )?.color,
+                                                background:
+                                                    t.workflowStage?.color ??
+                                                    boardStatuses.find((s) => s.value === t.status)
+                                                        ?.color,
                                             }}
                                         />
-                                        {boardStatuses.find((s) => s.value === t.status)?.label ??
+                                        {t.workflowStage?.label ??
+                                            boardStatuses.find((s) => s.value === t.status)
+                                                ?.label ??
                                             t.status}
                                     </span>
                                 ),

@@ -1,5 +1,6 @@
 import { PRIORITIES, STATUSES } from "@ticket-management/shared";
 import { day, HttpError, uuid } from "../../http";
+import { validStageId } from "../spaceWorkflows/SpaceWorkflowService";
 
 export function parseCreate(body: unknown) {
     if (!body || typeof body !== "object" || Array.isArray(body)) {
@@ -22,6 +23,9 @@ export function parseCreate(body: unknown) {
         throw new HttpError(400, "Invalid description");
     }
     const status = STATUSES.find((s) => s === (data.status ?? "open"));
+    if (data.stageId !== undefined && !validStageId(data.stageId))
+        throw new HttpError(400, "Invalid workflow stage");
+    const stageId = data.stageId as string | undefined;
     const priority = PRIORITIES.find((p) => p === (data.priority ?? "normal"));
     if (!status || !priority) throw new HttpError(400, "Invalid status or priority");
 
@@ -62,6 +66,7 @@ export function parseCreate(body: unknown) {
         workspaceId,
         description,
         status,
+        stageId,
         priority,
         assignees,
         tags,
@@ -80,6 +85,7 @@ export function parseUpdate(body: unknown) {
         "tags",
         "description",
         "status",
+        "stageId",
         "priority",
         "assignees",
         "estimate",
@@ -88,6 +94,8 @@ export function parseUpdate(body: unknown) {
     ];
     if (!Object.keys(data).length || Object.keys(data).some((key) => !allowed.includes(key)))
         throw new HttpError(400, "Unsupported ticket changes");
+    if ("stageId" in data && (!validStageId(data.stageId) || "status" in data))
+        throw new HttpError(400, "Choose a workflow stage or a status category, not both");
     if ("status" in data && !STATUSES.some((status) => status === data.status))
         throw new HttpError(400, "Invalid status");
     if ("priority" in data && !PRIORITIES.some((priority) => priority === data.priority))
