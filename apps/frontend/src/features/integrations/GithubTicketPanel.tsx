@@ -10,6 +10,7 @@ import {
     CommentOutlined,
 } from "@ant-design/icons";
 import type { Ticket } from "@ticket/shared";
+import { GithubIssueTicketPanel } from "./GithubIssuesPanel";
 import { integration, type TicketIntegration } from "./IntegrationApi";
 import { useLiveRevision } from "../realtime/LiveStore";
 import { ticketError } from "../tickets/TicketApi";
@@ -91,6 +92,7 @@ export function GithubTicketPanel({ ticket }: { ticket: Ticket }) {
             }
         >
             {error && <Alert type="error" message={error} />}
+            <GithubIssueTicketPanel key={ticket.id} ticket={ticket} />
             <Typography.Text type="secondary">Ticket key</Typography.Text>
             <Typography.Paragraph copyable className="integration-code">
                 {key}
