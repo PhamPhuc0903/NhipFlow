@@ -4,6 +4,7 @@ import type { RowDataPacket } from "mysql2/promise";
 import { HttpError, requireAuthSession } from "../../http";
 import { issueSession } from "../auth/AuthRoutes";
 import {
+    clearSession,
     limitIp,
     newToken,
     protectAuthMutation,
@@ -11,6 +12,7 @@ import {
     setSession,
     tokenHash,
 } from "../auth/AuthSecurity";
+import { clearChallenge, setChallenge, startMfaChallenge } from "../security/SecurityService";
 import { email } from "../auth/AuthValidation";
 import { inTransaction } from "../tickets/TicketService";
 import { mapGoogleEvent, monthRange } from "./GoogleEvents";
@@ -135,7 +137,9 @@ async function login(
                 [id, profile.sub],
             );
         }
-        return issueSession(db, id, req);
+        const challenge = await startMfaChallenge(db, id, "google", req);
+        if (challenge) return { challenge };
+        return { session: await issueSession(db, id, req, true, "google_login") };
     });
 }
 
@@ -254,7 +258,14 @@ googleRoutes.get("/callback", async (req, res) => {
         if (typeof profile.sub !== "string" || !profile.sub || profile.sub.length > 255)
             throw new Error("Missing identity");
         if (flow.kind === "login") {
-            setSession(res, await login(req, profile));
+            const result = await login(req, profile);
+            if ("challenge" in result && result.challenge) {
+                clearSession(res);
+                setChallenge(res, result.challenge);
+                return res.redirect(303, new URL("/login?mfa=1", publicUrl()).toString());
+            }
+            clearChallenge(res);
+            setSession(res, result.session!);
             return res.redirect(303, new URL("/dashboard", publicUrl()).toString());
         }
         return landing("imported", await importCalendar(flow, token.access_token, profile.sub));

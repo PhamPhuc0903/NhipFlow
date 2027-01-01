@@ -30,6 +30,8 @@
         "test:project-tools": "npm run build --workspace=apps/backend && node --env-file-if-exists=apps/backend/.env --test scripts/TestProjectTools.mjs",
         "test:request-governance": "npm run build --workspace=apps/backend && node --env-file-if-exists=apps/backend/.env --test scripts/TestRequestGovernance.mjs",
         "test:service-desk": "npm run build --workspace=apps/backend && node --env-file-if-exists=apps/backend/.env --test scripts/TestServiceDesk.mjs",
+        "db:enterprise-security": "node --env-file-if-exists=apps/backend/.env scripts/SetupEnterpriseSecurity.mjs",
+        "test:enterprise-security": "npm run build --workspace=apps/backend && node --env-file-if-exists=apps/backend/.env --test scripts/TestEnterpriseSecurity.mjs",
         "db:knowledge-management": "node --env-file-if-exists=apps/backend/.env scripts/SetupKnowledgeManagement.mjs",
         "test:knowledge-management": "npm run build --workspace=apps/backend && node --env-file-if-exists=apps/backend/.env --test scripts/TestKnowledgeManagement.mjs",
         "db:portfolio-resources": "node --env-file-if-exists=apps/backend/.env scripts/SetupPortfolioResources.mjs",

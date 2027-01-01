@@ -60,13 +60,18 @@ function sessionGuard(allowNotificationPatch = false, allowAuthMutation = false)
         if (!token) throw new HttpError(401, "Session required");
         const hash = createHash("sha256").update(token).digest("hex");
         const [rows] = await pool.execute<RowDataPacket[]>(
-            `SELECT s.user_id FROM user_sessions s
-             JOIN users u ON u.id = s.user_id AND u.is_active = 1 AND u.deleted_at IS NULL
+            `SELECT s.user_id,s.id, (s.last_seen_at IS NULL OR s.last_seen_at < NOW(3) - INTERVAL 1 MINUTE) needs_touch FROM user_sessions s
+                                                                                                                                 JOIN users u ON u.id = s.user_id AND u.is_active = 1 AND u.deleted_at IS NULL
              WHERE s.token_hash = ? AND s.revoked_at IS NULL AND s.deleted_at IS NULL
                AND s.expires_at > CURRENT_TIMESTAMP(3) LIMIT 1`,
             [hash],
         );
         if (!rows.length) throw new HttpError(401, "Invalid or expired session");
+        if (rows[0].needs_touch)
+            await pool.execute(
+                "UPDATE user_sessions SET last_seen_at=NOW(3) WHERE id=? AND revoked_at IS NULL AND deleted_at IS NULL AND (last_seen_at IS NULL OR last_seen_at < NOW(3)-INTERVAL 1 MINUTE)",
+                [rows[0].id],
+            );
         res.locals.userId = rows[0].user_id;
         res.locals.sessionHash = hash;
         res.set("Cache-Control", "private, no-store");
