@@ -1,3 +1,4 @@
+import type { ApprovalState } from "./requestGovernance";
 import type { WorkflowStage } from "./spaceWorkflow";
 
 // The API keeps the labels used by the existing calendar and ticket clients.
@@ -44,6 +45,8 @@ export interface Ticket extends CreateTicketInput {
     loggedMinutes: number;
     blocked: boolean;
     following?: boolean;
+    requestId?: string;
+    requestApprovalState?: ApprovalState;
 }
 
 export interface ScheduleItem {

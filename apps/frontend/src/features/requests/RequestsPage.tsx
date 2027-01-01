@@ -34,11 +34,13 @@ import type {
     RequestQueue,
     TaskWorkspace,
 } from "@ticket/shared";
+import { useLiveRevision } from "../realtime/LiveStore";
 import { useAuth } from "../auth/AuthContext";
 import { useWorkspaces } from "../spaces/WorkspaceContext";
 import { ticketError } from "../tickets/TicketApi";
 import { RequestFormEditor } from "./RequestFormEditor";
 import { RequestSubmit } from "./RequestSubmit";
+import { GovernanceBadges, RequestGovernancePanel } from "./RequestGovernancePanel";
 import { requestApi } from "./RequestApi";
 import "./Requests.css";
 
@@ -59,6 +61,12 @@ function QueueDetail({
     const [data, setData] = useState<RequestDetail | null>(null);
     const [error, setError] = useState("");
     const [busy, setBusy] = useState(false);
+    const live = useLiveRevision();
+    const [clockTick, setClockTick] = useState(0);
+    useEffect(() => {
+        const timer = window.setInterval(() => setClockTick((n) => n + 1), 30000);
+        return () => window.clearInterval(timer);
+    }, []);
     useEffect(() => {
         const c = new AbortController();
         requestApi
@@ -70,7 +78,7 @@ function QueueDetail({
                 if (!c.signal.aborted) setError(ticketError(e));
             });
         return () => c.abort();
-    }, [space, id]);
+    }, [space, id, live, clockTick]);
     async function mark() {
         if (!data || busy) return;
         setBusy(true);
@@ -106,6 +114,14 @@ function QueueDetail({
                         <span>Priority</span>
                         <Tag color={priorityColor[data.priority]}>{data.priority}</Tag>
                     </div>
+                    <RequestGovernancePanel
+                        space={space}
+                        data={data}
+                        changed={(r) => {
+                            setData(r);
+                            changed();
+                        }}
+                    />
                     <h3>Original submission</h3>
                     <div className="request-answer">
                         <strong>Title</strong>
@@ -182,6 +198,7 @@ function QueueRow({ item, open, space }: { item: RequestEntry; open: () => void;
                 <Tag color={item.reviewedAt ? "green" : "orange"}>
                     {item.reviewedAt ? "Reviewed" : "New"}
                 </Tag>
+                <GovernanceBadges value={item.governance} />
                 <small>{niceDate(item.createdAt)}</small>
             </div>
             <Link
@@ -196,12 +213,16 @@ function QueueRow({ item, open, space }: { item: RequestEntry; open: () => void;
 function SpaceRequests({
     space,
     formId,
+    requestId,
+    onRequest,
     onForm,
     tab,
     onTab,
 }: {
     space: TaskWorkspace;
     formId: string | null;
+    requestId: string | null;
+    onRequest: (id: string | null) => void;
     onForm: (id: string | null) => void;
     tab: string;
     onTab: (tab: string) => void;
@@ -213,8 +234,14 @@ function SpaceRequests({
     const [error, setError] = useState("");
     const [queueError, setQueueError] = useState("");
     const [reload, setReload] = useState(0);
+    const live = useLiveRevision();
+    useEffect(() => {
+        if (tab !== "queue") return;
+        const timer = window.setInterval(() => setReload((n) => n + 1), 30000);
+        return () => window.clearInterval(timer);
+    }, [tab]);
     const [editor, setEditor] = useState<{ initial?: RequestForm } | null>(null);
-    const [detail, setDetail] = useState<string | null>(null);
+    const detail = requestId;
     const [scope, setScope] = useState("all"),
         [state, setState] = useState("all"),
         [q, setQ] = useState(""),
@@ -257,7 +284,7 @@ function SpaceRequests({
             c.abort();
             window.clearTimeout(timer);
         };
-    }, [space.id, scope, state, q, page, reload, tab]);
+    }, [space.id, scope, state, q, page, reload, tab, live]);
     const selected = forms?.find((f) => f.id === formId);
     async function copy(form: RequestForm) {
         try {
@@ -341,6 +368,20 @@ function SpaceRequests({
                                         <Tag color={priorityColor[f.priority]}>{f.priority}</Tag>
                                         <span>Questions</span>
                                         <strong>{f.fields.length + 2}</strong>
+                                        {f.governance?.approverIds.length ? (
+                                            <>
+                                                <span>Approvals</span>
+                                                <strong>
+                                                    {f.governance.approverIds.length} steps
+                                                </strong>
+                                            </>
+                                        ) : null}
+                                        {f.governance?.sla && (
+                                            <>
+                                                <span>SLA</span>
+                                                <Tag color="blue">Enabled</Tag>
+                                            </>
+                                        )}
                                     </div>
                                     <div className="request-card-actions">
                                         <Button
@@ -402,6 +443,25 @@ function SpaceRequests({
                         </div>
                         <span className="request-muted">{queue?.total ?? 0} requests</span>
                     </div>
+                    {queue && (
+                        <div className="request-metrics" aria-label="Queue metrics">
+                            {[
+                                ["Awaiting approval", queue.governanceStats.pending, "gold"],
+                                ["Rejected", queue.governanceStats.rejected, "default"],
+                                ["SLA at risk", queue.governanceStats.atRisk, "gold"],
+                                ["SLA overdue", queue.governanceStats.overdue, "red"],
+                                ["Resolved on time", queue.governanceStats.met, "green"],
+                                ["Resolved late", queue.governanceStats.missed, "red"],
+                            ].map(([label, count, color]) => (
+                                <Card key={String(label)} size="small">
+                                    <span>{label}</span>
+                                    <strong>
+                                        <Tag color={String(color)}>{count}</Tag>
+                                    </strong>
+                                </Card>
+                            ))}
+                        </div>
+                    )}
                     <Card className="request-queue">
                         <div className="request-filters">
                             <Input
@@ -424,6 +484,7 @@ function SpaceRequests({
                                     { value: "all", label: "All I can access" },
                                     { value: "mine", label: "My requests" },
                                     { value: "assigned", label: "Assigned to me" },
+                                    { value: "approvals", label: "My approvals" },
                                 ]}
                                 onChange={(v) => {
                                     setScope(v);
@@ -466,7 +527,7 @@ function SpaceRequests({
                                         <QueueRow
                                             item={item}
                                             key={item.id}
-                                            open={() => setDetail(item.id)}
+                                            open={() => onRequest(item.id)}
                                             space={space.id}
                                         />
                                     ))
@@ -534,7 +595,7 @@ function SpaceRequests({
                     key={detail}
                     space={space.id}
                     id={detail}
-                    close={() => setDetail(null)}
+                    close={() => onRequest(null)}
                     changed={refresh}
                 />
             )}
@@ -573,7 +634,7 @@ export default function RequestsPage() {
                     value={space?.id}
                     options={workspaces?.map((w) => ({ value: w.id, label: w.name }))}
                     loading={!workspaces}
-                    onChange={(id) => update({ space: id, form: null })}
+                    onChange={(id) => update({ space: id, form: null, request: null })}
                 />
             </header>
             {error && (
@@ -595,9 +656,13 @@ export default function RequestsPage() {
                     key={space.id}
                     space={space}
                     formId={params.get("form")}
+                    requestId={params.get("request")}
+                    onRequest={(id) =>
+                        update({ space: space.id, tab: "queue", request: id, form: null })
+                    }
                     onForm={(id) => update({ space: space.id, form: id })}
                     tab={tab}
-                    onTab={(t) => update({ tab: t, form: null, space: space.id })}
+                    onTab={(t) => update({ tab: t, form: null, request: null, space: space.id })}
                 />
             ) : (
                 workspaces && (

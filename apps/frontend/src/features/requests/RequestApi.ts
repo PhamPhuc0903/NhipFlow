@@ -45,6 +45,22 @@ export const requestApi = {
             undefined,
             signal,
         ).then((r) => r.data),
+    decide: (
+        space: string,
+        id: string,
+        input: { decision: "approved" | "rejected"; comment: string; step: number },
+    ) =>
+        request<{ data: RequestDetail }>(
+            path(space) + "/queue/" + id + "/decision",
+            "POST",
+            input,
+        ).then((r) => r.data),
+    reassign: (space: string, id: string, userId: string, currentApproverId: string) =>
+        request<{ data: RequestDetail }>(
+            path(space) + "/queue/" + id + "/reassign-approval",
+            "POST",
+            { userId, currentApproverId },
+        ).then((r) => r.data),
     review: (space: string, id: string, reviewed: boolean) =>
         request<{ data: RequestDetail }>(path(space) + "/queue/" + id, "PATCH", { reviewed }).then(
             (r) => r.data,

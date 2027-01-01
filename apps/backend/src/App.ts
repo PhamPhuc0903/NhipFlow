@@ -141,10 +141,10 @@ app.get("/api/ready", async (_req, res) => {
             timeout: 3000,
         });
         const [feature] = await pool.query<import("mysql2/promise").RowDataPacket[]>({
-            sql: "SELECT feature FROM tm_schema_features WHERE feature IN ('advanced_collaboration_v1','integrations_v1','github_app_v1','organizations_v1','space_status_workflows_v1','github_issues_v1','request_forms_v1')",
+            sql: "SELECT feature FROM tm_schema_features WHERE feature IN ('advanced_collaboration_v1','integrations_v1','github_app_v1','organizations_v1','space_status_workflows_v1','github_issues_v1','request_forms_v1','request_governance_v1')",
             timeout: 3000,
         });
-        if (feature.length !== 7) throw new Error("Missing schema migration");
+        if (feature.length !== 8) throw new Error("Missing schema migration");
         await pool.query({
             sql: "SELECT tm_can_view_ticket(NULL,NULL),tm_can_view_page(NULL,NULL)",
             timeout: 3000,
@@ -165,11 +165,15 @@ app.get("/api/ready", async (_req, res) => {
             timeout: 3000,
         });
         await pool.query({
-            sql: "SELECT revision,fields FROM request_forms LIMIT 0",
+            sql: "SELECT revision,fields,governance_policy FROM request_forms LIMIT 0",
             timeout: 3000,
         });
         await pool.query({
             sql: "SELECT ticket_id,reviewed_at FROM request_submissions LIMIT 0",
+            timeout: 3000,
+        });
+        await pool.query({
+            sql: "SELECT request_id,approval_state,response_due_ms,resolution_due_ms FROM request_governance LIMIT 0",
             timeout: 3000,
         });
         res.json({ status: "ready" });

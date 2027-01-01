@@ -7,6 +7,7 @@ import {
     type RequestAnswer,
 } from "@ticket-management/shared";
 import { HttpError, uuid } from "../../http";
+import { parseGovernance } from "./RequestGovernancePolicy";
 
 function record(value: unknown): Record<string, unknown> {
     if (!value || typeof value !== "object" || Array.isArray(value))
@@ -69,6 +70,7 @@ export function parseForm(value: unknown): RequestFormInput {
         priority,
         enabled: v.enabled,
         fields,
+        ...(v.governance === undefined ? {} : { governance: parseGovernance(v.governance) }),
     };
 }
 export function parseSubmission(value: unknown): RequestSubmissionInput {

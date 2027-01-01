@@ -28,6 +28,8 @@
         "test:collaboration": "npm run build --workspace=apps/backend && node --env-file-if-exists=apps/backend/.env --test scripts/TestCollaboration.mjs",
         "db:project-tools": "node --env-file-if-exists=apps/backend/.env scripts/SetupProjectTools.mjs",
         "test:project-tools": "npm run build --workspace=apps/backend && node --env-file-if-exists=apps/backend/.env --test scripts/TestProjectTools.mjs",
+        "test:request-governance": "npm run build --workspace=apps/backend && node --env-file-if-exists=apps/backend/.env --test scripts/TestRequestGovernance.mjs",
+        "db:request-governance": "node --env-file-if-exists=apps/backend/.env scripts/SetupRequestGovernance.mjs",
         "db:request-forms": "node --env-file-if-exists=apps/backend/.env scripts/SetupRequestForms.mjs",
         "test:request-forms": "npm run build --workspace=apps/backend && node --env-file-if-exists=apps/backend/.env --test scripts/TestRequestForms.mjs",
         "db:github-issues": "node --env-file-if-exists=apps/backend/.env scripts/SetupGithubIssues.mjs",

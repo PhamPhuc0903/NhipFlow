@@ -12,10 +12,12 @@ import {
     type RequestField,
     type RequestForm,
     type RequestFormInput,
+    type RequestGovernancePolicy,
 } from "@ticket/shared";
 import { requestId } from "../personal/PersonalApi";
 import { spaceApi } from "../spaces/SpaceApi";
 import { ticketError } from "../tickets/TicketApi";
+import { RequestGovernanceEditor } from "./RequestGovernanceEditor";
 import { requestApi } from "./RequestApi";
 
 export function RequestFormEditor({
@@ -31,6 +33,9 @@ export function RequestFormEditor({
     close: () => void;
     saved: (form: RequestForm) => void;
 }) {
+    const [governance, setGovernance] = useState<RequestGovernancePolicy>(
+        initial?.governance ?? { approverIds: [], sla: null },
+    );
     const [fields, setFields] = useState<RequestField[]>(initial?.fields ?? []);
     const [members, setMembers] = useState<ManagedMember[] | null>(null);
     const [busy, setBusy] = useState(false);
@@ -64,7 +69,7 @@ export function RequestFormEditor({
         setError("");
         setBusy(true);
         try {
-            const body = { ...values, fields };
+            const body = { ...values, fields, governance };
             saved(
                 initial
                     ? await requestApi.edit(space, initial.id, {
@@ -302,6 +307,12 @@ export function RequestFormEditor({
                 >
                     Add question
                 </Button>
+                <RequestGovernanceEditor
+                    value={governance}
+                    onChange={setGovernance}
+                    members={members}
+                    disabled={busy}
+                />
                 <div className="request-publish">
                     <div>
                         <strong>Accept requests</strong>

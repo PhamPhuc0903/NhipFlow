@@ -6,6 +6,8 @@ import type {
     RequestEntry,
     RequestDetail,
     RequestField,
+    RequestGovernancePolicy,
+    ApprovalStep,
 } from "@ticket-management/shared";
 import pool from "../../../../../lib/database.js";
 import { HttpError, uuid } from "../../http";
@@ -18,6 +20,16 @@ import {
     workflowFromRow,
 } from "../spaceWorkflows/SpaceWorkflowService";
 import { createTicketInTransaction, getTicket, inTransaction } from "../tickets/TicketService";
+import { emptyPolicy } from "./RequestGovernancePolicy";
+import {
+    decideApproval,
+    finishResponse,
+    governanceDetail,
+    governanceSummary,
+    initializeGovernance,
+    notifyRequest,
+    validatePolicyMembers,
+} from "./RequestGovernanceService";
 import { apiPriority, apiStatus } from "../tickets/TicketLabels";
 import {
     parseForm,
@@ -41,6 +53,7 @@ function form(r: RowDataPacket): RequestForm {
         enabled: Boolean(r.enabled),
         revision: Number(r.revision),
         fields: r.fields,
+        governance: r.governance_policy ?? emptyPolicy(),
     };
 }
 async function readForm(db: Db, space: string, id: string, lock = false) {
@@ -82,23 +95,26 @@ function entry(r: RowDataPacket, user: string, role: string): RequestEntry {
         reviewedBy: r.reviewed_by_name,
         canReview: canTriage(r, user, role),
         mine: r.requester_id === user,
+        governance: governanceSummary(r, user, role),
     };
 }
 const queueFrom = `FROM request_submissions r JOIN request_forms f ON f.id=r.form_id
  JOIN tickets t ON t.id=r.ticket_id AND t.workspace_id=f.workspace_id AND t.deleted_at IS NULL
  JOIN users u ON u.id=r.requester_id JOIN users v ON v.id=r.reviewer_id
  LEFT JOIN users rb ON rb.id=r.reviewed_by
+ LEFT JOIN request_governance g ON g.request_id=r.id
  LEFT JOIN space_status_workflows wf ON wf.workspace_id=t.workspace_id
  WHERE f.workspace_id=? AND tm_can_view_ticket(t.id,?)=1`;
 const selectQueue =
     `SELECT r.id,r.form_id,r.form_name,r.ticket_id,r.requester_id,r.reviewer_id,
- r.submitted_title,r.description,r.answers,t.title,t.status,t.priority,t.workflow_stage_id,
- wf.definition workflow_definition,wf.revision workflow_revision,
- u.full_name requester_name,v.full_name reviewer_name,rb.full_name reviewed_by_name,
- DATE_FORMAT(r.created_at,'%Y-%m-%dT%H:%i:%s') created_at,
- DATE_FORMAT(r.reviewed_at,'%Y-%m-%dT%H:%i:%s') reviewed_at,
- (t.created_by=? OR (t.visibility='shared' AND EXISTS(SELECT 1 FROM ticket_shares s
- WHERE s.ticket_id=t.id AND s.shared_with_user_id=? AND s.permission='edit' AND s.deleted_at IS NULL))) can_edit ` +
+            r.submitted_title,r.description,r.answers,t.title,t.status,t.priority,t.workflow_stage_id,
+            g.*,UNIX_TIMESTAMP(NOW(3))*1000 clock_ms,
+            wf.definition workflow_definition,wf.revision workflow_revision,
+            u.full_name requester_name,v.full_name reviewer_name,rb.full_name reviewed_by_name,
+            DATE_FORMAT(r.created_at,'%Y-%m-%dT%H:%i:%s') created_at,
+            DATE_FORMAT(r.reviewed_at,'%Y-%m-%dT%H:%i:%s') reviewed_at,
+            (t.created_by=? OR (t.visibility='shared' AND EXISTS(SELECT 1 FROM ticket_shares s
+                                                                 WHERE s.ticket_id=t.id AND s.shared_with_user_id=? AND s.permission='edit' AND s.deleted_at IS NULL))) can_edit ` +
     queueFrom;
 async function readEntry(
     db: Db,
@@ -121,6 +137,7 @@ async function readEntry(
         submittedTitle: r.submitted_title,
         description: r.description,
         answers: r.answers,
+        governance: governanceDetail(r, user, role),
     };
 }
 
@@ -145,6 +162,8 @@ requestRoutes.post(base + "/forms", async (req, res) => {
         await lockWorkspace(db, space, true);
         await requireRole(db, space, user, true, true);
         await checkReviewer(db, space, data.reviewerId);
+        const policy = data.governance ?? emptyPolicy();
+        await validatePolicyMembers(db, space, policy);
         const [[count]] = await db.execute<RowDataPacket[]>(
             "SELECT COUNT(*) n FROM request_forms WHERE workspace_id=?",
             [space],
@@ -153,7 +172,7 @@ requestRoutes.post(base + "/forms", async (req, res) => {
             throw new HttpError(409, "This Space has reached its 100 form limit");
         const id = randomUUID();
         await db.execute(
-            "INSERT INTO request_forms(id,workspace_id,name,description,reviewer_id,priority,enabled,fields) VALUES (?,?,?,?,?,?,?,?)",
+            "INSERT INTO request_forms(id,workspace_id,name,description,reviewer_id,priority,enabled,fields,governance_policy) VALUES (?,?,?,?,?,?,?,?,?)",
             [
                 id,
                 space,
@@ -163,6 +182,7 @@ requestRoutes.post(base + "/forms", async (req, res) => {
                 data.priority,
                 data.enabled,
                 JSON.stringify(data.fields),
+                JSON.stringify(policy),
             ],
         );
         await recordAudit(db, space, user, "request_form_created", data.reviewerId, {
@@ -191,8 +211,10 @@ requestRoutes.put(base + "/forms/:id", async (req, res) => {
         // A closed form can be disabled even if the former reviewer has left the Space.
         if (data.enabled || data.reviewerId !== old.reviewer_id)
             await checkReviewer(db, space, data.reviewerId);
+        const policy = data.governance ?? old.governance_policy ?? emptyPolicy();
+        if (data.enabled) await validatePolicyMembers(db, space, policy);
         await db.execute(
-            "UPDATE request_forms SET name=?,description=?,reviewer_id=?,priority=?,enabled=?,fields=?,revision=revision+1 WHERE id=?",
+            "UPDATE request_forms SET name=?,description=?,reviewer_id=?,priority=?,enabled=?,fields=?,governance_policy=?,revision=revision+1 WHERE id=?",
             [
                 data.name,
                 data.description,
@@ -200,6 +222,7 @@ requestRoutes.put(base + "/forms/:id", async (req, res) => {
                 data.priority,
                 data.enabled,
                 JSON.stringify(data.fields),
+                JSON.stringify(policy),
                 id,
             ],
         );
@@ -242,6 +265,13 @@ requestRoutes.post(base + "/forms/:id/submit", async (req, res) => {
         if (Number(f.revision) !== input.revision)
             throw new HttpError(409, "Form changed. Reopen it before submitting.");
         await checkReviewer(db, space, f.reviewer_id);
+        const policy: RequestGovernancePolicy = f.governance_policy ?? emptyPolicy();
+        await validatePolicyMembers(db, space, policy);
+        if (policy.approverIds.includes(user))
+            throw new HttpError(
+                409,
+                "A requester cannot approve their own request. Ask an administrator to use a form with independent approvers.",
+            );
         const answers = validateAnswers(f.fields as RequestField[], input);
         const description = [
             input.description,
@@ -285,6 +315,7 @@ requestRoutes.post(base + "/forms/:id/submit", async (req, res) => {
                 JSON.stringify(answers),
             ],
         );
+        await initializeGovernance(db, space, requestId, ticket.id, user, f.reviewer_id, policy);
         return { id: requestId, ticketId: ticket.id, replayed: false };
     }, true);
     res.status(result.replayed ? 200 : 201).json({ data: result });
@@ -296,7 +327,7 @@ requestRoutes.get(base + "/queue", async (req, res) => {
     const scope = req.query.scope ?? "all",
         state = req.query.state ?? "all";
     if (
-        !["all", "mine", "assigned"].includes(String(scope)) ||
+        !["all", "mine", "assigned", "approvals"].includes(String(scope)) ||
         !["all", "new", "reviewed"].includes(String(state))
     )
         throw new HttpError(400, "Invalid queue filter");
@@ -316,6 +347,10 @@ requestRoutes.get(base + "/queue", async (req, res) => {
             " AND (r.reviewer_id=? OR EXISTS(SELECT 1 FROM ticket_assignees a WHERE a.ticket_id=t.id AND a.user_id=? AND a.deleted_at IS NULL))";
         params.push(user, user);
     }
+    if (scope === "approvals") {
+        where += " AND g.approval_state='pending' AND g.current_approver_id=?";
+        params.push(user);
+    }
     if (state !== "all")
         where += state === "new" ? " AND r.reviewed_at IS NULL" : " AND r.reviewed_at IS NOT NULL";
     if (q.trim()) {
@@ -326,12 +361,40 @@ requestRoutes.get(base + "/queue", async (req, res) => {
         "SELECT COUNT(*) n " + queueFrom + where,
         params,
     );
+    const [[stats]] = await pool.execute<RowDataPacket[]>(
+        `SELECT
+        COALESCE(SUM(g.approval_state='pending'),0) pending,
+        COALESCE(SUM(g.approval_state='rejected'),0) rejected,
+        COALESCE(SUM(g.approval_state<>'rejected' AND (
+            (g.response_finished_ms IS NULL AND g.response_warn_ms<=UNIX_TIMESTAMP(NOW(3))*1000 AND g.response_due_ms>=UNIX_TIMESTAMP(NOW(3))*1000)
+            OR (g.resolution_finished_ms IS NULL AND g.resolution_warn_ms<=UNIX_TIMESTAMP(NOW(3))*1000 AND g.resolution_due_ms>=UNIX_TIMESTAMP(NOW(3))*1000))),0) atRisk,
+        COALESCE(SUM(g.approval_state<>'rejected' AND (
+            (g.response_finished_ms IS NULL AND g.response_due_ms<UNIX_TIMESTAMP(NOW(3))*1000)
+            OR (g.resolution_finished_ms IS NULL AND g.resolution_due_ms<UNIX_TIMESTAMP(NOW(3))*1000))),0) overdue,
+        COALESCE(SUM(g.resolution_finished_ms<=g.resolution_due_ms),0) met,
+        COALESCE(SUM(g.resolution_finished_ms>g.resolution_due_ms),0) missed ` +
+            queueFrom +
+            where,
+        params,
+    );
     const [rows] = await pool.execute<RowDataPacket[]>(
         selectQueue + where + " ORDER BY r.created_at DESC,r.id DESC LIMIT 30 OFFSET ?",
         [user, user, ...params, (page - 1) * 30],
     );
     res.json({
-        data: { items: rows.map((r) => entry(r, user, role)), total: Number(total.n), page },
+        data: {
+            items: rows.map((r) => entry(r, user, role)),
+            total: Number(total.n),
+            page,
+            governanceStats: {
+                pending: Number(stats.pending),
+                rejected: Number(stats.rejected),
+                atRisk: Number(stats.atRisk),
+                overdue: Number(stats.overdue),
+                met: Number(stats.met),
+                missed: Number(stats.missed),
+            },
+        },
     });
 });
 requestRoutes.get(base + "/queue/:id", async (req, res) => {
@@ -353,7 +416,7 @@ requestRoutes.patch(base + "/queue/:id", async (req, res) => {
         const role = await requireRole(db, space, user, false, true);
         const [rows] = await db.execute<RowDataPacket[]>(
             `SELECT r.id,r.requester_id,r.reviewer_id,r.ticket_id,r.reviewed_at
-            FROM request_submissions r JOIN request_forms f ON f.id=r.form_id WHERE f.workspace_id=? AND r.id=? FOR UPDATE`,
+            FROM request_submissions r JOIN request_forms f ON f.id=r.form_id WHERE f.workspace_id=? AND r.id=?`,
             [space, id],
         );
         if (!rows[0]) throw new HttpError(404, "Request not found");
@@ -369,14 +432,133 @@ requestRoutes.patch(base + "/queue/:id", async (req, res) => {
                 403,
                 "Only an intake reviewer with ticket edit access can review this request",
             );
-        if (Boolean(r.reviewed_at) !== reviewed)
+        const [[fresh]] = await db.execute<RowDataPacket[]>(
+            "SELECT reviewed_at FROM request_submissions WHERE id=? FOR UPDATE",
+            [id],
+        );
+        if (!fresh) throw new HttpError(404, "Request not found");
+        if (Boolean(fresh.reviewed_at) !== reviewed) {
             await db.execute(
                 "UPDATE request_submissions SET reviewed_at=" +
                     (reviewed ? "NOW(3)" : "NULL") +
                     ",reviewed_by=? WHERE id=?",
                 [reviewed ? user : null, id],
             );
+            if (reviewed) await finishResponse(db, id);
+        }
         return readEntry(db, space, id, user, role);
     }, true);
     res.json({ data: result });
+});
+
+// Lock in the same order as ticket mutations: workspace, ticket, governance.
+async function withGovernance(
+    space: string,
+    id: string,
+    user: string,
+    action: (db: PoolConnection, r: RowDataPacket, role: string, canEdit: boolean) => Promise<void>,
+) {
+    return inTransaction(async (db) => {
+        await lockWorkspace(db, space);
+        const role = await requireRole(db, space, user, false, true);
+        if (role === "viewer") throw new HttpError(403, "Space write permission required");
+        const [[location]] = await db.execute<RowDataPacket[]>(
+            "SELECT r.ticket_id FROM request_submissions r JOIN request_forms f ON f.id=r.form_id WHERE f.workspace_id=? AND r.id=?",
+            [space, id],
+        );
+        if (!location) throw new HttpError(404, "Request not found");
+        await db.execute("SELECT id FROM tickets WHERE id=? AND workspace_id=? FOR UPDATE", [
+            location.ticket_id,
+            space,
+        ]);
+        const ticket = await getTicket(user, location.ticket_id, db);
+        const [[r]] = await db.execute<RowDataPacket[]>(
+            "SELECT r.id,r.ticket_id,r.requester_id,r.reviewer_id,g.* FROM request_submissions r JOIN request_governance g ON g.request_id=r.id WHERE r.id=? FOR UPDATE",
+            [id],
+        );
+        if (!r) throw new HttpError(404, "Request governance not found");
+        await action(db, r, role, ticket.canEdit);
+        return readEntry(db, space, id, user, role);
+    }, true);
+}
+
+requestRoutes.post(base + "/queue/:id/decision", async (req, res) => {
+    const space = uuid(req.params.space, "Space"),
+        id = uuid(req.params.id, "request"),
+        user = String(res.locals.userId);
+    const { decision, comment, step } = req.body ?? {};
+    if (
+        (decision !== "approved" && decision !== "rejected") ||
+        typeof comment !== "string" ||
+        comment.trim().length > 1000 ||
+        (decision === "rejected" && !comment.trim()) ||
+        !Number.isInteger(step) ||
+        step < 0 ||
+        step > 4
+    )
+        throw new HttpError(
+            400,
+            "Choose a valid decision, step and rejection reason (up to 1000 characters)",
+        );
+    limitAccount("request-approval", user, 60);
+    const data = await withGovernance(space, id, user, async (db, r) =>
+        decideApproval(db, r, space, user, decision, comment.trim(), step),
+    );
+    res.json({ data });
+});
+
+requestRoutes.post(base + "/queue/:id/reassign-approval", async (req, res) => {
+    const space = uuid(req.params.space, "Space"),
+        id = uuid(req.params.id, "request"),
+        user = String(res.locals.userId);
+    const replacement = uuid(req.body?.userId, "approver"),
+        current = uuid(req.body?.currentApproverId, "current approver");
+    limitAccount("request-approval", user, 60);
+    const data = await withGovernance(space, id, user, async (db, r, role, canEdit) => {
+        if (!isManager(role) || !canEdit || r.requester_id === user)
+            throw new HttpError(
+                403,
+                "A non-requester Space manager with ticket edit access is required",
+            );
+        if (r.approval_state !== "pending" || r.current_approver_id !== current)
+            throw new HttpError(409, "Approval changed. Reload.");
+        const steps = r.approval_steps as ApprovalStep[];
+        const index = steps.findIndex((s) => s.decision === null);
+        if (
+            index < 0 ||
+            replacement === r.requester_id ||
+            steps.some((s) => s.userId === replacement)
+        )
+            throw new HttpError(400, "Choose a new independent approver");
+        await checkReviewer(db, space, replacement);
+        // No implicit share grant: the ticket owner must explicitly share with the replacement first.
+        await getTicket(replacement, r.ticket_id, db);
+        const [[u]] = await db.execute<RowDataPacket[]>("SELECT full_name FROM users WHERE id=?", [
+            replacement,
+        ]);
+        steps[index] = {
+            userId: replacement,
+            name: u.full_name,
+            decision: null,
+            decidedAt: null,
+            comment: "",
+        };
+        await db.execute(
+            "UPDATE request_governance SET approval_steps=?,current_approver_id=? WHERE request_id=?",
+            [JSON.stringify(steps), replacement, id],
+        );
+        await db.execute(
+            "INSERT INTO ticket_activity(ticket_id,actor_id,action,changes) VALUES (?,?,'updated',JSON_OBJECT('approval_reassigned_from',?,'approval_reassigned_to',?,'step',?))",
+            [r.ticket_id, user, current, replacement, index + 1],
+        );
+        await notifyRequest(
+            db,
+            r.ticket_id,
+            space,
+            replacement,
+            "You were selected as the replacement approver. Open Requests → Request queue → My approvals.",
+            "approval-reassigned-" + index + "-" + replacement,
+        );
+    });
+    res.json({ data });
 });
