@@ -1,0 +1,32 @@
+.cr-filter {
+    margin-bottom: 16px;
+}
+.cr-commit {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 16px;
+    overflow-wrap: anywhere;
+}
+.cr-deploy {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    gap: 12px;
+    margin: 16px 0;
+}
+.cr-deploy > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    border: 1px solid var(--tm-border, #d9e0ec);
+    border-radius: 8px;
+    padding: 14px;
+}
+.cr-attempt {
+    border-top: 1px solid var(--tm-border, #d9e0ec);
+    padding: 12px 0;
+}
+.cr-attempt p {
+    margin: 8px 0 0;
+}

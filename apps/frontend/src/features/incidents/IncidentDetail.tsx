@@ -303,6 +303,15 @@ export function IncidentDetail({
                 >
                     Related assets & services
                 </Link>
+                <span> · </span>
+                <Link
+                    to={
+                        "/changes?" +
+                        new URLSearchParams({ space, relatedType: "case", relatedId: record.id })
+                    }
+                >
+                    Related changes
+                </Link>
                 <div className="inc-meta">
                     <div>
                         <span>{record.kind === "incident" ? "Commander" : "Owner"}</span>

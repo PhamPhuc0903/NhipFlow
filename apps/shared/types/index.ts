@@ -20,3 +20,4 @@ export * from "./serviceOperations";
 
 export * from "./incident";
 export * from "./inventory";
+export * from "./change";

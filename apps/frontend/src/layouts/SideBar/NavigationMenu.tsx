@@ -24,6 +24,7 @@ import {
     AppstoreOutlined,
     FolderOutlined,
     CalendarOutlined,
+    BranchesOutlined,
 } from "@ant-design/icons";
 import { Link, useLocation } from "react-router-dom";
 import { navigation } from "../../config/Navigation";
@@ -78,6 +79,8 @@ export function NavigationMenu({ collapsed = false, onNavigate }: Props) {
                                         <CheckSquareOutlined />
                                     ) : item.href === "/chat" ? (
                                         <MessageOutlined />
+                                    ) : item.href === "/changes" ? (
+                                        <BranchesOutlined />
                                     ) : item.href === "/inventory" ? (
                                         <HddOutlined />
                                     ) : item.href === "/incidents" ? (
