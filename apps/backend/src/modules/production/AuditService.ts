@@ -27,7 +27,11 @@ export async function recordAudit(
         | "incident_case_created"
         | "incident_case_updated"
         | "incident_case_status"
-        | "incident_postmortem_saved",
+        | "incident_postmortem_saved"
+        | "inventory_created"
+        | "inventory_updated"
+        | "inventory_status"
+        | "inventory_maintenance",
     target: string | null = null,
     details: Record<string, string | number> = {},
 ) {

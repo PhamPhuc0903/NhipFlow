@@ -4,6 +4,7 @@ import { unreadCount } from "../../features/notifications/NotificationApi";
 import {
     FormOutlined,
     WarningOutlined,
+    HddOutlined,
     CustomerServiceOutlined,
     GlobalOutlined,
     DatabaseOutlined,
@@ -77,6 +78,8 @@ export function NavigationMenu({ collapsed = false, onNavigate }: Props) {
                                         <CheckSquareOutlined />
                                     ) : item.href === "/chat" ? (
                                         <MessageOutlined />
+                                    ) : item.href === "/inventory" ? (
+                                        <HddOutlined />
                                     ) : item.href === "/incidents" ? (
                                         <WarningOutlined />
                                     ) : item.href === "/service-desk" ? (
