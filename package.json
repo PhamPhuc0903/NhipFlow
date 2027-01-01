@@ -30,6 +30,8 @@
         "test:project-tools": "npm run build --workspace=apps/backend && node --env-file-if-exists=apps/backend/.env --test scripts/TestProjectTools.mjs",
         "test:request-governance": "npm run build --workspace=apps/backend && node --env-file-if-exists=apps/backend/.env --test scripts/TestRequestGovernance.mjs",
         "test:service-desk": "npm run build --workspace=apps/backend && node --env-file-if-exists=apps/backend/.env --test scripts/TestServiceDesk.mjs",
+        "db:portfolio-resources": "node --env-file-if-exists=apps/backend/.env scripts/SetupPortfolioResources.mjs",
+        "test:portfolio-resources": "npm run build --workspace=apps/backend && node --env-file-if-exists=apps/backend/.env --test scripts/TestPortfolioResources.mjs",
         "db:change-release": "node --env-file-if-exists=apps/backend/.env scripts/SetupChangeRelease.mjs",
         "test:change-release": "npm run build --workspace=apps/backend && node --env-file-if-exists=apps/backend/.env --test scripts/TestChangeRelease.mjs",
         "db:asset-inventory": "node --env-file-if-exists=apps/backend/.env scripts/SetupAssetInventory.mjs",
