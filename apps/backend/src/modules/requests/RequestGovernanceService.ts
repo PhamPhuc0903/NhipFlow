@@ -46,8 +46,8 @@ export async function notifyRequest(
     // Never send an approval or SLA alert to a user whose current ticket access was revoked.
     await db.execute(
         `INSERT IGNORE INTO notifications(user_id,type,ticket_id,title,body,dedupe_key)
-         SELECT ?,'ticket_updated',t.id,LEFT(CONCAT('Request: ',t.title),500),?,?
-         FROM tickets t WHERE t.id=? AND t.deleted_at IS NULL AND tm_can_view_ticket(t.id,?)=1`,
+        SELECT ?,'ticket_updated',t.id,LEFT(CONCAT('Request: ',t.title),500),?,?
+        FROM tickets t WHERE t.id=? AND t.deleted_at IS NULL AND tm_can_view_ticket(t.id,?)=1`,
         [recipient, body, key, ticket, recipient],
     );
 }
@@ -60,6 +60,7 @@ export async function initializeGovernance(
     requester: string,
     reviewer: string,
     policy: RequestGovernancePolicy,
+    owner = requester,
 ) {
     if (!policy.approverIds.length && !policy.sla) return;
     const steps: ApprovalStep[] = [];
@@ -79,7 +80,7 @@ export async function initializeGovernance(
         await db.execute("UPDATE tickets SET visibility='shared' WHERE id=?", [ticket]);
         await db.execute(
             "INSERT INTO ticket_shares(ticket_id,shared_with_user_id,permission,shared_by) VALUES (?,?,'view',?)",
-            [ticket, member, requester],
+            [ticket, member, owner],
         );
     }
     const now = await databaseNow(db);
@@ -87,7 +88,7 @@ export async function initializeGovernance(
     const deadline = (minutes: number) => addBusinessMinutes(now, minutes, sla?.calendar ?? null);
     await db.execute(
         `INSERT INTO request_governance(request_id,policy,approval_steps,approval_state,current_approver_id,
-         response_due_ms,response_warn_ms,resolution_due_ms,resolution_warn_ms)
+                                        response_due_ms,response_warn_ms,resolution_due_ms,resolution_warn_ms)
          VALUES (?,?,?,?,?,?,?,?,?)`,
         [
             request,
@@ -182,15 +183,15 @@ export async function enforceRequestApproval(db: PoolConnection, ticket: string,
 export async function finishResolution(db: PoolConnection, ticket: string) {
     await db.execute(
         `UPDATE request_governance g JOIN request_submissions r ON r.id=g.request_id
-        SET g.resolution_finished_ms=UNIX_TIMESTAMP(NOW(3))*1000
-        WHERE r.ticket_id=? AND g.resolution_due_ms IS NOT NULL AND g.resolution_finished_ms IS NULL AND g.approval_state<>'rejected'`,
+            SET g.resolution_finished_ms=UNIX_TIMESTAMP(NOW(3))*1000
+         WHERE r.ticket_id=? AND g.resolution_due_ms IS NOT NULL AND g.resolution_finished_ms IS NULL AND g.approval_state<>'rejected'`,
         [ticket],
     );
 }
 export async function finishResponse(db: PoolConnection, request: string) {
     await db.execute(
         `UPDATE request_governance SET response_finished_ms=UNIX_TIMESTAMP(NOW(3))*1000
-        WHERE request_id=? AND response_due_ms IS NOT NULL AND response_finished_ms IS NULL AND approval_state<>'rejected'`,
+         WHERE request_id=? AND response_due_ms IS NOT NULL AND response_finished_ms IS NULL AND approval_state<>'rejected'`,
         [request],
     );
 }

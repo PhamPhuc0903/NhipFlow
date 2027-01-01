@@ -255,6 +255,10 @@ const actionLabels: Record<string, string> = {
     workflow_published: "Workflow published",
     request_form_created: "Request form created",
     request_form_updated: "Request form updated",
+    portal_customer_access: "Customer portal access changed",
+    portal_form_publication: "Service publication changed",
+    portal_article_created: "Help article created",
+    portal_article_updated: "Help article updated",
 };
 
 function Records({ space, kind }: { space: TaskWorkspace; kind: "trash" | "audit" }) {

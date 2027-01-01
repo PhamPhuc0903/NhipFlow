@@ -7,6 +7,7 @@ import type {
     RequestDetail,
     RequestField,
     RequestGovernancePolicy,
+    RequestSubmissionInput,
     ApprovalStep,
 } from "@ticket-management/shared";
 import pool from "../../../../../lib/database.js";
@@ -20,6 +21,7 @@ import {
     workflowFromRow,
 } from "../spaceWorkflows/SpaceWorkflowService";
 import { createTicketInTransaction, getTicket, inTransaction } from "../tickets/TicketService";
+import { requireCustomer } from "../portal/PortalAccess";
 import { emptyPolicy } from "./RequestGovernancePolicy";
 import {
     decideApproval,
@@ -96,6 +98,7 @@ function entry(r: RowDataPacket, user: string, role: string): RequestEntry {
         canReview: canTriage(r, user, role),
         mine: r.requester_id === user,
         governance: governanceSummary(r, user, role),
+        portal: Boolean(r.portal_id),
     };
 }
 const queueFrom = `FROM request_submissions r JOIN request_forms f ON f.id=r.form_id
@@ -103,18 +106,19 @@ const queueFrom = `FROM request_submissions r JOIN request_forms f ON f.id=r.for
  JOIN users u ON u.id=r.requester_id JOIN users v ON v.id=r.reviewer_id
  LEFT JOIN users rb ON rb.id=r.reviewed_by
  LEFT JOIN request_governance g ON g.request_id=r.id
+ LEFT JOIN portal_requests pr ON pr.request_id=r.id
  LEFT JOIN space_status_workflows wf ON wf.workspace_id=t.workspace_id
  WHERE f.workspace_id=? AND tm_can_view_ticket(t.id,?)=1`;
 const selectQueue =
     `SELECT r.id,r.form_id,r.form_name,r.ticket_id,r.requester_id,r.reviewer_id,
-            r.submitted_title,r.description,r.answers,t.title,t.status,t.priority,t.workflow_stage_id,
-            g.*,UNIX_TIMESTAMP(NOW(3))*1000 clock_ms,
-            wf.definition workflow_definition,wf.revision workflow_revision,
-            u.full_name requester_name,v.full_name reviewer_name,rb.full_name reviewed_by_name,
-            DATE_FORMAT(r.created_at,'%Y-%m-%dT%H:%i:%s') created_at,
-            DATE_FORMAT(r.reviewed_at,'%Y-%m-%dT%H:%i:%s') reviewed_at,
-            (t.created_by=? OR (t.visibility='shared' AND EXISTS(SELECT 1 FROM ticket_shares s
-                                                                 WHERE s.ticket_id=t.id AND s.shared_with_user_id=? AND s.permission='edit' AND s.deleted_at IS NULL))) can_edit ` +
+ r.submitted_title,r.description,r.answers,t.title,t.status,t.priority,t.workflow_stage_id,
+ pr.request_id portal_id,g.*,UNIX_TIMESTAMP(NOW(3))*1000 clock_ms,
+ wf.definition workflow_definition,wf.revision workflow_revision,
+ u.full_name requester_name,v.full_name reviewer_name,rb.full_name reviewed_by_name,
+ DATE_FORMAT(r.created_at,'%Y-%m-%dT%H:%i:%s') created_at,
+ DATE_FORMAT(r.reviewed_at,'%Y-%m-%dT%H:%i:%s') reviewed_at,
+ (t.created_by=? OR (t.visibility='shared' AND EXISTS(SELECT 1 FROM ticket_shares s
+ WHERE s.ticket_id=t.id AND s.shared_with_user_id=? AND s.permission='edit' AND s.deleted_at IS NULL))) can_edit ` +
     queueFrom;
 async function readEntry(
     db: Db,
@@ -239,17 +243,36 @@ requestRoutes.put(base + "/forms/:id", async (req, res) => {
 requestRoutes.post(base + "/forms/:id/submit", async (req, res) => {
     const space = uuid(req.params.space, "Space"),
         id = uuid(req.params.id, "form"),
-        user = String(res.locals.userId),
-        input = parseSubmission(req.body),
-        hash = submissionHash(input);
+        user = String(res.locals.userId);
+    const result = await submitRequest(space, id, user, parseSubmission(req.body), false);
+    res.status(result.replayed ? 200 : 201).json({ data: result });
+});
+
+export async function submitRequest(
+    space: string,
+    id: string,
+    user: string,
+    input: RequestSubmissionInput,
+    portal: boolean,
+) {
+    const hash = submissionHash(input);
     limitAccount("request-submit", user, 30);
-    const result = await inTransaction(async (db) => {
+    return inTransaction(async (db) => {
         await lockWorkspace(db, space);
-        const role = await requireRole(db, space, user, false, true);
-        if (role === "viewer") throw new HttpError(403, "Space write permission required");
+        if (portal) {
+            await requireCustomer(db, space, user, true);
+            const [[published]] = await db.execute<RowDataPacket[]>(
+                "SELECT form_id FROM portal_forms WHERE form_id=? FOR SHARE",
+                [id],
+            );
+            if (!published) throw new HttpError(404, "Service not found");
+        } else {
+            const role = await requireRole(db, space, user, false, true);
+            if (role === "viewer") throw new HttpError(403, "Space write permission required");
+        }
         const f = await readForm(db, space, id, true);
         const [seen] = await db.execute<RowDataPacket[]>(
-            "SELECT id,ticket_id,request_hash FROM request_submissions WHERE form_id=? AND requester_id=? AND request_key=?",
+            "SELECT r.id,r.ticket_id,r.request_hash,p.request_id portal_id FROM request_submissions r LEFT JOIN portal_requests p ON p.request_id=r.id WHERE r.form_id=? AND r.requester_id=? AND r.request_key=?",
             [id, user, input.requestKey],
         );
         if (seen.length) {
@@ -258,7 +281,9 @@ requestRoutes.post(base + "/forms/:id/submit", async (req, res) => {
                     409,
                     "This request key was already used with different answers",
                 );
-            await getTicket(user, seen[0].ticket_id, db);
+            if (Boolean(seen[0].portal_id) !== portal)
+                throw new HttpError(409, "Request key is already used");
+            if (!portal) await getTicket(user, seen[0].ticket_id, db);
             return { id: seen[0].id, ticketId: seen[0].ticket_id, replayed: true };
         }
         if (!f.enabled) throw new HttpError(409, "This form is not accepting requests");
@@ -280,7 +305,8 @@ requestRoutes.post(base + "/forms/:id/submit", async (req, res) => {
         ]
             .filter(Boolean)
             .join("\n\n");
-        const ticket = await createTicketInTransaction(db, user, {
+        const owner = portal ? f.reviewer_id : user;
+        const ticket = await createTicketInTransaction(db, owner, {
             workspaceId: space,
             title: input.title,
             description,
@@ -289,11 +315,11 @@ requestRoutes.post(base + "/forms/:id/submit", async (req, res) => {
             assignees: [f.reviewer_id],
         });
         // Explicitly share only with the designated reviewer. Keep existing resource ACL semantics.
-        if (f.reviewer_id !== user) {
+        if (f.reviewer_id !== owner) {
             await db.execute("UPDATE tickets SET visibility='shared' WHERE id=?", [ticket.id]);
             await db.execute(
                 "INSERT INTO ticket_shares(ticket_id,shared_with_user_id,permission,shared_by) VALUES (?,?,'edit',?)",
-                [ticket.id, f.reviewer_id, user],
+                [ticket.id, f.reviewer_id, owner],
             );
         }
         const requestId = randomUUID();
@@ -315,11 +341,30 @@ requestRoutes.post(base + "/forms/:id/submit", async (req, res) => {
                 JSON.stringify(answers),
             ],
         );
-        await initializeGovernance(db, space, requestId, ticket.id, user, f.reviewer_id, policy);
+        if (portal)
+            await db.execute("INSERT INTO portal_requests(request_id) VALUES (?)", [requestId]);
+        await initializeGovernance(
+            db,
+            space,
+            requestId,
+            ticket.id,
+            user,
+            f.reviewer_id,
+            policy,
+            owner,
+        );
+        if (portal)
+            await notifyRequest(
+                db,
+                ticket.id,
+                space,
+                f.reviewer_id,
+                "A customer submitted a new request. Review it in Requests.",
+                "portal-submit",
+            );
         return { id: requestId, ticketId: ticket.id, replayed: false };
     }, true);
-    res.status(result.replayed ? 200 : 201).json({ data: result });
-});
+}
 requestRoutes.get(base + "/queue", async (req, res) => {
     const space = uuid(req.params.space, "Space"),
         user = String(res.locals.userId),
