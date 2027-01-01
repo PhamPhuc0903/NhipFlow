@@ -22,7 +22,8 @@ export async function recordAudit(
         | "portal_article_updated"
         | "portal_invitation_created"
         | "portal_invitation_revoked"
-        | "portal_invitation_accepted",
+        | "portal_invitation_accepted"
+        | "service_routing_updated",
     target: string | null = null,
     details: Record<string, string | number> = {},
 ) {
