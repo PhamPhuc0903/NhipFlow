@@ -1,4 +1,10 @@
-import type { Status } from "@ticket/shared";
+import {
+    allowsMove,
+    DEFAULT_SPACE_WORKFLOW,
+    type Status,
+    type Ticket,
+    type SpaceWorkflow,
+} from "@ticket/shared";
 import { Select } from "antd";
 
 import { boardStatuses } from "./TicketStatuses";
@@ -37,6 +43,40 @@ export function TicketStatus({
                     <span className="ticket-status-option">
                         <StatusDot status={s.value} />
                         {s.label}
+                    </span>
+                ),
+            }))}
+        />
+    );
+}
+
+export function WorkflowTicketStatus({
+    ticket,
+    workflow = DEFAULT_SPACE_WORKFLOW,
+    disabled,
+    onChange,
+}: {
+    ticket: Ticket;
+    workflow?: SpaceWorkflow;
+    disabled?: boolean;
+    onChange: (stageId: string) => void;
+}) {
+    const current =
+        ticket.workflowStage ?? workflow.stages.find((s) => s.category === ticket.status);
+    return (
+        <Select<string>
+            aria-label="Status"
+            size="small"
+            value={current?.id}
+            disabled={disabled}
+            onChange={onChange}
+            options={workflow.stages.map((stage) => ({
+                value: stage.id,
+                disabled: !!current && !allowsMove(workflow, current.id, stage.id),
+                label: (
+                    <span className="ticket-status-option">
+                        <span className="ticket-status-dot" style={{ background: stage.color }} />
+                        {stage.label}
                     </span>
                 ),
             }))}

@@ -4,6 +4,7 @@ import {
     type Priority,
     type CreateTicketInput,
     type Status,
+    type WorkflowStage,
     type TicketTemplate,
     type TaskWorkspace,
     type WorkspaceMember,
@@ -15,6 +16,7 @@ import { StatusDot } from "../tickets/TicketStatus";
 
 export function CreateTicketCard({
     status,
+    stage,
     workspaceId,
     workspaces,
     membersBySpace,
@@ -23,6 +25,7 @@ export function CreateTicketCard({
     onCancel,
 }: {
     status: Status;
+    stage?: WorkflowStage;
     workspaceId?: string;
     workspaces: TaskWorkspace[];
     membersBySpace: Record<string, WorkspaceMember[]>;
@@ -65,17 +68,26 @@ export function CreateTicketCard({
         (id) => !(membersBySpace[chosenSpace] ?? []).some((m) => m.id === id),
     );
     const invalidDates = Boolean(startDate && endDate && startDate > endDate);
+    const missingRequiredAssignee = Boolean(stage?.requireAssignee && !assignees.length);
+    const cannotCreate = Boolean(stage?.requireChecklist || missingRequiredAssignee);
     return (
         <form
             className="ticket-card ticket-create"
             onSubmit={(event) => {
                 event.preventDefault();
-                if (title.trim() && !busy && selectedSpace && !invalidDates && !invalidAssignees)
+                if (
+                    title.trim() &&
+                    !busy &&
+                    selectedSpace &&
+                    !invalidDates &&
+                    !invalidAssignees &&
+                    !cannotCreate
+                )
                     void onCreate({
                         workspaceId: selectedSpace.id,
                         title: title.trim(),
                         description: description.trim() || null,
-                        status,
+                        ...(stage ? { stageId: stage.id } : { status }),
                         assignees,
                         tags,
                         priority,
@@ -85,7 +97,15 @@ export function CreateTicketCard({
                     });
             }}
         >
-            <StatusDot status={status} />
+            {stage ? (
+                <span
+                    className="ticket-status-dot"
+                    style={{ background: stage.color }}
+                    title={stage.label}
+                />
+            ) : (
+                <StatusDot status={status} />
+            )}
             {!workspaceId && (
                 <Select
                     size="small"
@@ -213,6 +233,13 @@ export function CreateTicketCard({
                     )}
                 </div>
             )}
+            {cannotCreate && (
+                <span role="alert" className="ticket-muted">
+                    {stage?.requireChecklist
+                        ? "Create in an earlier stage and complete the checklist before moving here."
+                        : "Assign a member to enter this stage."}
+                </span>
+            )}
             {invalidAssignees && (
                 <span role="alert" style={{ color: "var(--tm-fg-b42318)" }}>
                     Remove former members before creating this ticket.
@@ -235,7 +262,11 @@ export function CreateTicketCard({
                         htmlType="submit"
                         loading={busy}
                         disabled={
-                            !title.trim() || !selectedSpace || invalidDates || invalidAssignees
+                            !title.trim() ||
+                            !selectedSpace ||
+                            invalidDates ||
+                            invalidAssignees ||
+                            cannotCreate
                         }
                     >
                         Add

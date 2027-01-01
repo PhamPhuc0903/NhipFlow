@@ -1,0 +1,83 @@
+.space-workflow-editor {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+.space-workflow-heading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.space-workflow-heading > button {
+    margin-left: auto;
+}
+.space-workflow-row {
+    border: 1px solid var(--tm-border-e7ebf1);
+    border-radius: 8px;
+    padding: 10px;
+    min-width: 0;
+}
+.space-workflow-row-main {
+    display: grid;
+    grid-template-columns: 32px minmax(95px, 1fr) minmax(105px, 145px) minmax(78px, 100px) auto;
+    gap: 6px;
+    align-items: center;
+}
+.space-workflow-row-main input[type="color"] {
+    width: 30px;
+    height: 30px;
+    padding: 2px;
+    border: 1px solid var(--tm-border-e7ebf1);
+    border-radius: 6px;
+    background: transparent;
+    cursor: pointer;
+}
+.space-workflow-row-main .ant-input-number {
+    width: 100%;
+}
+.space-workflow-row-actions {
+    display: flex;
+}
+.space-workflow-requirements {
+    margin-top: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.space-workflow-transition {
+    margin-top: 8px;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+.space-workflow-transition .ant-select {
+    flex: 1;
+    min-width: 145px;
+}
+.space-workflow-restrict {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 0 0;
+}
+.space-workflow-restrict .ant-typography {
+    margin-bottom: 4px;
+}
+@media (max-width: 600px) {
+    .space-workflow-row-main {
+        grid-template-columns: 30px minmax(0, 1fr) minmax(0, 100px);
+    }
+    .space-workflow-row-main > .ant-select {
+        grid-column: 2 / 4;
+        grid-row: 2;
+    }
+    .space-workflow-row-actions {
+        grid-column: 2 / 4;
+        justify-content: flex-end;
+    }
+}

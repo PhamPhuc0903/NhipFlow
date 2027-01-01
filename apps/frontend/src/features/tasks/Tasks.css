@@ -48,7 +48,7 @@
 
 .kanban-board {
     display: grid;
-    grid-template-columns: repeat(5, minmax(205px, 1fr));
+    grid-template-columns: repeat(var(--kanban-columns, 5), minmax(205px, 1fr));
     gap: 12px;
     overflow-x: auto;
     flex: 1;
@@ -92,6 +92,9 @@
 .kanban-heading strong {
     font-size: 13px;
     white-space: nowrap;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 .kanban-heading > button {
     margin-left: auto;
@@ -301,7 +304,7 @@
         width: 100%;
     }
     .kanban-board {
-        grid-template-columns: repeat(5, 235px);
+        grid-template-columns: repeat(var(--kanban-columns, 5), 235px);
     }
     .tasks-list .ticket-card:not(.ticket-create) {
         display: flex;
@@ -467,7 +470,7 @@
         min-width: 115px;
     }
     .kanban-board {
-        grid-template-columns: repeat(5, 244px);
+        grid-template-columns: repeat(var(--kanban-columns, 5), 244px);
     }
 }
 
@@ -597,4 +600,14 @@
     .tasks-list .ticket-card:not(.ticket-create):has(.ticket-extra-metrics) .ticket-move {
         grid-row: 1 / 4;
     }
+}
+
+.kanban-wip {
+    font-size: 11px;
+    color: var(--tm-muted);
+    white-space: nowrap;
+}
+.kanban-wip.over-limit {
+    color: var(--tm-fg-b42318);
+    font-weight: 600;
 }

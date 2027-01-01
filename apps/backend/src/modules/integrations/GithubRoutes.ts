@@ -7,6 +7,7 @@ import pool from "../../../../../lib/database.js";
 import { HttpError, uuid } from "../../http";
 import { limitAccount, limitIp, tokenHash, publicUrl } from "../auth/AuthSecurity";
 import { getTicket, inTransaction, updateTicketInTransaction } from "../tickets/TicketService";
+import { lockWorkspace } from "../spaceWorkflows/SpaceWorkflowService";
 import { object } from "../workflows/WorkflowValidation";
 import { activeRole, isManager, requireRole } from "./IntegrationAccess";
 import {
@@ -46,7 +47,7 @@ githubRoutes.get("/spaces/:space/github", async (req, res) => {
     );
     const [deliveries] = await pool.execute<RowDataPacket[]>(
         `SELECT d.delivery_id AS id,g.repo,d.event_type AS event,d.matched,d.moved,d.created_at AS createdAt
-         FROM github_deliveries d JOIN github_integrations g ON g.id=d.integration_id WHERE g.workspace_id=? ORDER BY d.created_at DESC,d.delivery_id DESC LIMIT 50`,
+        FROM github_deliveries d JOIN github_integrations g ON g.id=d.integration_id WHERE g.workspace_id=? ORDER BY d.created_at DESC,d.delivery_id DESC LIMIT 50`,
         [space],
     );
     res.json({
@@ -171,7 +172,7 @@ githubRoutes.get("/tickets/:id", async (req, res) => {
     await requireRole(pool, t.workspaceId, user);
     const [repos] = await pool.execute<RowDataPacket[]>(
         `SELECT g.id,g.repo,g.enabled,IF(g.app_installation_id IS NULL,'webhook','app') AS mode,l.id AS linkId FROM github_integrations g
-                                                                                                                        LEFT JOIN github_ticket_links l ON l.integration_id=g.id AND l.ticket_id=? WHERE g.workspace_id=? AND (g.enabled=1 OR l.id IS NOT NULL) ORDER BY g.repo`,
+      LEFT JOIN github_ticket_links l ON l.integration_id=g.id AND l.ticket_id=? WHERE g.workspace_id=? AND (g.enabled=1 OR l.id IS NOT NULL) ORDER BY g.repo`,
         [id, t.workspaceId],
     );
     const [artifacts] = await pool.execute<RowDataPacket[]>(
@@ -492,6 +493,7 @@ async function processDelivery(
             }
         }
         const ticketIds = [...new Set(incoming.flatMap((a) => a.ids))].slice(0, 10);
+        await lockWorkspace(db, r.workspace_id);
         let matched = 0,
             moved = 0;
         for (const ticketId of ticketIds.sort()) {
@@ -520,15 +522,20 @@ async function processDelivery(
             for (const a of incoming.filter((a) => a.ids.includes(ticketId))) {
                 await db.execute(
                     `INSERT INTO github_artifacts(link_id,kind,external_key,title,ref,url,state) VALUES (?,?,?,?,?,?,?)
-                        ON DUPLICATE KEY UPDATE title=IF(state='merged',title,VALUES(title)),
-                                             state=IF(state='merged' OR (kind IN ('check_run','workflow_run') AND state IN ('success','failure','cancelled','skipped','neutral','timed_out','action_required','stale','startup_failure','completed') AND VALUES(state) IN ('queued','requested','waiting','pending','in_progress','created','rerequested')),state,VALUES(state))`,
+                    ON DUPLICATE KEY UPDATE title=IF(state='merged',title,VALUES(title)),
+                    state=IF(state='merged' OR (kind IN ('check_run','workflow_run') AND state IN ('success','failure','cancelled','skipped','neutral','timed_out','action_required','stale','startup_failure','completed') AND VALUES(state) IN ('queued','requested','waiting','pending','in_progress','created','rerequested')),state,VALUES(state))`,
                     [link.id, a.kind, tokenHash(a.ref), a.title, a.ref, a.url, a.state],
                 );
                 next = a.next ?? next;
             }
             if (r.auto_status && advance(ticket.status, next)) {
-                await updateTicketInTransaction(db, link.actor_id, ticketId, { status: next });
-                moved++;
+                try {
+                    await updateTicketInTransaction(db, link.actor_id, ticketId, { status: next });
+                    moved++;
+                } catch (error) {
+                    // Keep verified development activity even if the workflow disallows the move.
+                    if (!(error instanceof HttpError && error.status === 409)) throw error;
+                }
             }
             await db.execute(
                 "INSERT INTO realtime_ticket_versions(ticket_id,revision) VALUES (?,1) ON DUPLICATE KEY UPDATE revision=revision+1",
@@ -627,8 +634,8 @@ githubRoutes.get("/spaces/:space/executions", async (req, res) => {
     await requireRole(pool, space, user, true);
     const [rows] = await pool.execute<RowDataPacket[]>(
         `SELECT CAST(e.id AS CHAR) AS id,e.ticket_id AS ticketId,t.title,e.rule_name AS rule,e.trigger_type AS triggerType,
-        e.action_type AS action,e.result,e.created_at AS createdAt FROM automation_executions e JOIN tickets t ON t.id=e.ticket_id
-        WHERE e.workspace_id=? AND t.deleted_at IS NULL AND tm_can_view_ticket(t.id,?)=1 ORDER BY e.id DESC LIMIT 100`,
+                e.action_type AS action,e.result,e.created_at AS createdAt FROM automation_executions e JOIN tickets t ON t.id=e.ticket_id
+         WHERE e.workspace_id=? AND t.deleted_at IS NULL AND tm_can_view_ticket(t.id,?)=1 ORDER BY e.id DESC LIMIT 100`,
         [space, user],
     );
     res.json({ data: rows });

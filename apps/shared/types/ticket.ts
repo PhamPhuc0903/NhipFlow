@@ -1,3 +1,5 @@
+import type { WorkflowStage } from "./spaceWorkflow";
+
 // The API keeps the labels used by the existing calendar and ticket clients.
 export const PRIORITIES = ["low", "normal", "high", "urgent"] as const;
 export const STATUSES = ["open", "in progress", "in review", "done", "completed"] as const;
@@ -10,6 +12,7 @@ export interface CreateTicketInput {
     title: string;
     description?: string | null;
     status?: Status;
+    stageId?: string;
     assignees?: string[];
     estimate?: number | null; // hours
     priority?: Priority;
@@ -20,6 +23,7 @@ export interface CreateTicketInput {
 export interface Ticket extends CreateTicketInput {
     id: string;
     status: Status;
+    workflowStage?: WorkflowStage;
     priority: Priority;
     assignees: string[];
     createdBy: string;
@@ -50,6 +54,7 @@ export interface ScheduleItem {
     end: string; // exclusive
     extendedProps: {
         status: Status;
+        workflowStage?: WorkflowStage;
         priority: Priority;
         workspaceName: string;
         startDate: string | null;
@@ -78,6 +83,7 @@ export interface UpdateTicketInput {
     title?: string;
     description?: string | null;
     status?: Status;
+    stageId?: string;
     priority?: Priority;
     assignees?: string[];
     estimate?: number | null;

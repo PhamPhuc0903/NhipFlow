@@ -1,6 +1,13 @@
 import { Alert, Button, Checkbox, Modal, Select, Space } from "antd";
 import { useState } from "react";
-import type { Ticket, UpdateTicketInput, BulkTicketResult, Status, Priority } from "@ticket/shared";
+import type {
+    Ticket,
+    UpdateTicketInput,
+    BulkTicketResult,
+    Status,
+    Priority,
+    WorkflowStage,
+} from "@ticket/shared";
 import { boardStatuses } from "../tickets/TicketStatuses";
 
 const options = [
@@ -24,8 +31,10 @@ export function BulkToolbar({
     onApply,
     result,
     onClose,
+    stages,
 }: {
     tickets: Ticket[];
+    stages?: WorkflowStage[];
     selected: string[];
     setSelected: (ids: string[]) => void;
     busy: boolean;
@@ -39,7 +48,7 @@ export function BulkToolbar({
     const current = editable.filter((t) => selected.includes(t.id));
     const [kind, value] = action?.split(":") ?? [];
     const eligible = current.filter((t) =>
-        kind === "status" ? t.canMove : kind === "priority" ? t.canEdit : false,
+        kind === "status" || kind === "stage" ? t.canMove : kind === "priority" ? t.canEdit : false,
     );
     const all = editable.length > 0 && current.length === Math.min(100, editable.length);
     return (
@@ -61,7 +70,20 @@ export function BulkToolbar({
                     placeholder="Change status or priority"
                     value={action}
                     onChange={setAction}
-                    options={options}
+                    options={
+                        stages
+                            ? [
+                                  {
+                                      label: "Move to stage",
+                                      options: stages.map((s) => ({
+                                          label: s.label,
+                                          value: "stage:" + s.id,
+                                      })),
+                                  },
+                                  options[1],
+                              ]
+                            : options
+                    }
                     disabled={busy}
                 />
                 <Button
@@ -122,7 +144,9 @@ export function BulkToolbar({
                     const patch: UpdateTicketInput =
                         kind === "status"
                             ? { status: value as Status }
-                            : { priority: value as Priority };
+                            : kind === "stage"
+                              ? { stageId: value }
+                              : { priority: value as Priority };
                     await onApply(
                         eligible.map((t) => t.id),
                         patch,
@@ -132,7 +156,11 @@ export function BulkToolbar({
             >
                 <Space direction="vertical">
                     <span>
-                        Set {kind} to <strong>{value}</strong> for the selected tickets.
+                        Set {kind} to{" "}
+                        <strong>
+                            {kind === "stage" ? stages?.find((s) => s.id === value)?.label : value}
+                        </strong>{" "}
+                        for the selected tickets.
                     </span>
                     <span className="saved-view-help">
                         Each ticket is updated independently. Individual failures do not roll back
