@@ -558,6 +558,8 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
                     >
                         Related changes
                     </Link>
+                    <span> · </span>
+                    <Link to={"/knowledge?space=" + current.workspaceId}>Find knowledge</Link>
                 </div>
                 <TicketCustomFields key={"fields-" + current.id} ticket={current} />
                 <TicketAttachments

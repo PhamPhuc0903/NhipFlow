@@ -16,7 +16,7 @@ import {
     message,
 } from "antd";
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { PlusOutlined, ReloadOutlined } from "@ant-design/icons";
 import type { ManagedPortalArticle, PortalAdmin, TaskWorkspace } from "@ticket/shared";
 import { useWorkspaces } from "../spaces/WorkspaceContext";
@@ -99,11 +99,11 @@ function ArticleEditor({
         </Modal>
     );
 }
-function Desk({ space }: { space: TaskWorkspace }) {
+function Desk({ space, initialTab }: { space: TaskWorkspace; initialTab: string }) {
     const [data, setData] = useState<PortalAdmin | null>(null);
     const [error, setError] = useState("");
     const [tick, setTick] = useState(0);
-    const [tab, setTab] = useState("Catalog");
+    const [tab, setTab] = useState(initialTab);
     const [handle, setHandle] = useState("");
     const [busy, setBusy] = useState(false);
     const [editing, setEditing] = useState<ManagedPortalArticle | "new" | null>(null);
@@ -356,9 +356,11 @@ function Desk({ space }: { space: TaskWorkspace }) {
 }
 export default function ServiceDeskPage() {
     const { workspaces, error } = useWorkspaces();
-    const [id, setId] = useState("");
+    const [params, setParams] = useSearchParams();
+    const id = params.get("space");
+    const initialTab = params.get("tab") === "knowledge" ? "Knowledge base" : "Catalog";
     const options = workspaces?.filter((w) => w.role === "owner" || w.role === "admin") ?? [];
-    const space = options.find((w) => w.id === id) ?? options[0];
+    const space = options.find((w) => w.id === id) ?? (!id ? options[0] : undefined);
     return (
         <section className="portal-admin-page">
             <div className="portal-space-selector">
@@ -367,7 +369,12 @@ export default function ServiceDeskPage() {
                     placeholder="Select Space"
                     value={space?.id}
                     options={options.map((w) => ({ label: w.name, value: w.id }))}
-                    onChange={setId}
+                    onChange={(v) =>
+                        setParams({
+                            space: v,
+                            ...(params.get("tab") === "knowledge" ? { tab: "knowledge" } : {}),
+                        })
+                    }
                 />
             </div>
             {error ? (
@@ -375,7 +382,7 @@ export default function ServiceDeskPage() {
             ) : !workspaces ? (
                 <Skeleton active />
             ) : space ? (
-                <Desk key={space.id} space={space} />
+                <Desk key={space.id + initialTab} space={space} initialTab={initialTab} />
             ) : (
                 <Card>
                     <Empty description="Only Space owners and administrators can manage service desks" />
