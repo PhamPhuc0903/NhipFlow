@@ -288,6 +288,14 @@ export function InventoryDetail({
                     <Criticality value={r.criticality} />
                 </Space>
                 <h2>{r.name}</h2>
+                <Link
+                    to={
+                        "/changes?" +
+                        new URLSearchParams({ space, relatedType: "inventory", relatedId: r.id })
+                    }
+                >
+                    Related changes
+                </Link>
                 <div className="inv-meta">
                     <div>
                         <span>Owner / custodian</span>

@@ -545,6 +545,19 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
                     >
                         Related assets & services
                     </Link>
+                    <span> · </span>
+                    <Link
+                        to={
+                            "/changes?" +
+                            new URLSearchParams({
+                                space: current.workspaceId,
+                                relatedType: "ticket",
+                                relatedId: current.id,
+                            })
+                        }
+                    >
+                        Related changes
+                    </Link>
                 </div>
                 <TicketCustomFields key={"fields-" + current.id} ticket={current} />
                 <TicketAttachments
