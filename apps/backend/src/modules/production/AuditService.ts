@@ -36,7 +36,9 @@ export async function recordAudit(
         | "change_record_status"
         | "release_record_updated"
         | "release_record_status"
-        | "release_deployment_recorded",
+        | "release_deployment_recorded"
+        | "portfolio_project_changed"
+        | "resource_allocation_changed",
     target: string | null = null,
     details: Record<string, string | number> = {},
 ) {

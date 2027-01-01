@@ -44,6 +44,7 @@ import { githubAppRoutes } from "./modules/integrations/GithubAppRoutes";
 
 import { communicationRoutes } from "./modules/portal/CommunicationRoutes";
 import { portalFileRoutes } from "./modules/portal/PortalFileRoutes";
+import { portfolioRoutes } from "./modules/portfolio/PortfolioRoutes";
 import { changeRoutes } from "./modules/changes/ChangeRoutes";
 import { inventoryRoutes } from "./modules/inventory/InventoryRoutes";
 import { incidentRoutes } from "./modules/incidents/IncidentRoutes";
@@ -148,10 +149,17 @@ app.get("/api/ready", async (_req, res) => {
             timeout: 3000,
         });
         const [feature] = await pool.query<import("mysql2/promise").RowDataPacket[]>({
-            sql: "SELECT feature FROM tm_schema_features WHERE feature IN ('advanced_collaboration_v1','integrations_v1','github_app_v1','organizations_v1','space_status_workflows_v1','github_issues_v1','request_forms_v1','request_governance_v1','service_desk_v1','customer_communication_v1','service_operations_v1','incident_management_v1','asset_inventory_v1','change_release_v1')",
+            sql: "SELECT feature FROM tm_schema_features WHERE feature IN ('advanced_collaboration_v1','integrations_v1','github_app_v1','organizations_v1','space_status_workflows_v1','github_issues_v1','request_forms_v1','request_governance_v1','service_desk_v1','customer_communication_v1','service_operations_v1','incident_management_v1','asset_inventory_v1','change_release_v1','portfolio_resources_v1')",
             timeout: 3000,
         });
         for (const sql of [
+            "SELECT revision,health FROM portfolio_records LIMIT 0",
+            "SELECT workspace_id FROM portfolio_spaces LIMIT 0",
+            "SELECT target_value,current_value FROM portfolio_goals LIMIT 0",
+            "SELECT due_date,status FROM portfolio_milestones LIMIT 0",
+            "SELECT id FROM portfolio_events LIMIT 0",
+            "SELECT daily_minutes,revision FROM organization_resource_capacity LIMIT 0",
+            "SELECT start_date,end_date,revision FROM resource_allocations LIMIT 0",
             "SELECT revision,start_ms FROM change_records LIMIT 0",
             "SELECT revision,commit_sha FROM release_records LIMIT 0",
             "SELECT change_id FROM release_change_links LIMIT 0",
@@ -176,7 +184,7 @@ app.get("/api/ready", async (_req, res) => {
             "SELECT state,due_ms FROM service_followups LIMIT 0",
         ])
             await pool.query({ sql, timeout: 3000 });
-        if (feature.length !== 14) throw new Error("Missing schema migration");
+        if (feature.length !== 15) throw new Error("Missing schema migration");
         await pool.query({
             sql: "SELECT tm_can_view_ticket(NULL,NULL),tm_can_view_page(NULL,NULL)",
             timeout: 3000,
@@ -282,6 +290,7 @@ app.use("/api/data", requireTicketSession, dataRoutes);
 app.use("/api/experience", requireTicketSession, experienceRoutes);
 app.use("/api/live", requireTicketSession, realtimeRoutes);
 app.use("/api/incidents", requireTicketSession, incidentRoutes);
+app.use("/api/portfolio", requireTicketSession, portfolioRoutes);
 app.use("/api/changes", requireTicketSession, changeRoutes);
 app.use("/api/inventory", requireTicketSession, inventoryRoutes);
 app.use("/api/tickets", requireTicketSession, ticketRoutes);
