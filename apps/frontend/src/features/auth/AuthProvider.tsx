@@ -57,8 +57,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 loading,
                 error,
                 refresh,
-                login: async (identifier, password) =>
-                    change(await authApi.login(identifier, password)),
+                login: async (identifier, password) => {
+                    const result = await authApi.login(identifier, password);
+                    if ("mfaRequired" in result) return false;
+                    change(result);
+                    return true;
+                },
+                verifyMfa: async (code) => change(await authApi.verifyMfa(code)),
                 register: async (data) => change(await authApi.register(data)),
                 updateProfile: async (data) => change(await authApi.profile(data)),
                 logout: async () => {

@@ -130,7 +130,10 @@ export function SessionPanel({ revision }: { revision: number }) {
                                 "Signed in " +
                                 dayjs(session.createdAt).format("MMM D, YYYY HH:mm") +
                                 " · expires " +
-                                dayjs(session.expiresAt).format("MMM D, HH:mm")
+                                dayjs(session.expiresAt).format("MMM D, HH:mm") +
+                                " · last API activity " +
+                                dayjs(session.lastSeenAt).format("MMM D, HH:mm") +
+                                (session.ipAddress ? " · IP " + session.ipAddress : "")
                             }
                         />
                     </List.Item>

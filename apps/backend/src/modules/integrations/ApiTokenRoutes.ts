@@ -1,7 +1,7 @@
 import { lockWorkspace } from "../spaceWorkflows/SpaceWorkflowService";
 import { randomUUID, randomBytes } from "node:crypto";
 import { Router, type Request } from "express";
-import type { PoolConnection, RowDataPacket, ResultSetHeader } from "mysql2/promise";
+import type { PoolConnection, RowDataPacket } from "mysql2/promise";
 import pool from "../../../../../lib/database.js";
 import { HttpError, uuid } from "../../http";
 import { tokenHash, limitIp, limitAccount } from "../auth/AuthSecurity";
@@ -13,6 +13,7 @@ import {
     updateTicketInTransaction,
 } from "../tickets/TicketService";
 import { object } from "../workflows/WorkflowValidation";
+import { enforceApiPolicy, governanceEvent } from "../security/GovernanceService";
 import { requireRole } from "./IntegrationAccess";
 
 export const tokenRoutes = Router();
@@ -50,6 +51,7 @@ tokenRoutes.post("/spaces/:space/tokens", async (req, res) => {
     await inTransaction(async (db) => {
         await db.execute("SELECT id FROM users WHERE id=? FOR UPDATE", [user]);
         const role = await requireRole(db, space, user, false, true);
+        const org = await enforceApiPolicy(db, space, scope === "write", days);
         if (scope === "write" && role === "viewer")
             throw new HttpError(403, "Viewer cannot create a write token");
         const [[count]] = await db.execute<RowDataPacket[]>(
@@ -62,16 +64,38 @@ tokenRoutes.post("/spaces/:space/tokens", async (req, res) => {
             "INSERT INTO tm_api_tokens(id,workspace_id,user_id,name,token_hash,scope,expires_at) VALUES (?,?,?,?,?,?,DATE_ADD(NOW(3),INTERVAL ? DAY))",
             [id, space, user, name, tokenHash(secret), scope, days],
         );
+        if (org)
+            await governanceEvent(db, org, user, "token_created", {
+                tokenId: id,
+                spaceId: space,
+                scope,
+                days,
+            });
     });
     res.status(201).json({ data: { id, secret } });
 });
 
 tokenRoutes.delete("/tokens/:id", async (req, res) => {
-    const [result] = await pool.execute<ResultSetHeader>(
-        "UPDATE tm_api_tokens SET revoked_at=COALESCE(revoked_at,NOW(3)) WHERE id=? AND user_id=?",
-        [uuid(req.params.id, "token"), res.locals.userId],
-    );
-    if (!result.affectedRows) throw new HttpError(404, "Token not found");
+    const id = uuid(req.params.id, "token"),
+        user = String(res.locals.userId);
+    await inTransaction(async (db) => {
+        const [[token]] = await db.execute<RowDataPacket[]>(
+            "SELECT workspace_id,revoked_at FROM tm_api_tokens WHERE id=? AND user_id=? FOR UPDATE",
+            [id, user],
+        );
+        if (!token) throw new HttpError(404, "Token not found");
+        if (token.revoked_at) return;
+        const [[space]] = await db.execute<RowDataPacket[]>(
+            "SELECT organization_id FROM workspaces WHERE id=? FOR SHARE",
+            [token.workspace_id],
+        );
+        await db.execute("UPDATE tm_api_tokens SET revoked_at=NOW(3) WHERE id=?", [id]);
+        if (space?.organization_id)
+            await governanceEvent(db, String(space.organization_id), user, "token_revoked", {
+                tokenId: id,
+                spaceId: token.workspace_id,
+            });
+    }, true);
     res.json({ data: true });
 });
 
@@ -86,7 +110,7 @@ async function tokenAction<T>(
     const space = uuid(req.params.space, "space");
     return inTransaction(async (db) => {
         const [rows] = await db.execute<RowDataPacket[]>(
-            "SELECT id,user_id,workspace_id,scope FROM tm_api_tokens WHERE token_hash=? AND revoked_at IS NULL AND expires_at>NOW(3) FOR UPDATE",
+            "SELECT id,user_id,workspace_id,scope,created_at FROM tm_api_tokens WHERE token_hash=? AND revoked_at IS NULL AND expires_at>NOW(3) FOR UPDATE",
             [tokenHash(token)],
         );
         if (!rows.length) throw new HttpError(401, "Invalid or expired API token");
@@ -96,6 +120,7 @@ async function tokenAction<T>(
         if (row.workspace_id !== space)
             throw new HttpError(403, "Token is scoped to another Space");
         const role = await requireRole(db, space, user, false, true);
+        await enforceApiPolicy(db, space, write, undefined, row.created_at);
         if (write && (row.scope !== "write" || role === "viewer"))
             throw new HttpError(403, "Write permission required");
         const data = await action(db, user, space);

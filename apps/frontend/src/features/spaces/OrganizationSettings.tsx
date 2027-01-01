@@ -15,6 +15,7 @@ import {
 import { TeamOutlined, UserAddOutlined } from "@ant-design/icons";
 import type { TaskWorkspace } from "@ticket/shared";
 import { ticketError } from "../tickets/TicketApi";
+import { GovernancePanel } from "./GovernancePanel";
 import { organizationApi, type Organization, type OrganizationMember } from "./OrganizationApi";
 
 export function OrganizationSettings({
@@ -276,6 +277,7 @@ export function OrganizationSettings({
                     </div>
                 </div>
             )}
+            {manager && <GovernancePanel key={base} organizationId={base} />}
             {owner && (
                 <div className="organization-adopt">
                     <Popconfirm
