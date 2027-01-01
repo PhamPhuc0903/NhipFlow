@@ -1,0 +1,143 @@
+.ops-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+}
+.ops-toolbar,
+.ops-section-label,
+.ops-config-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+.ops-toolbar h2,
+.ops-section-label h3 {
+    margin: 0;
+}
+.ops-toolbar h2 {
+    font-size: 20px;
+}
+.ops-section-label h3 {
+    font-size: 15px;
+}
+.ops-metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 156px), 1fr));
+    gap: 12px;
+}
+.ops-metric .ant-card-body {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-height: 104px;
+}
+.ops-metric strong,
+.ops-sla-head strong {
+    font-size: 25px;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+}
+.ops-risk strong {
+    color: #bc7b18;
+}
+.ops-overdue strong {
+    color: #d14c54;
+}
+.ops-metric-note {
+    font-size: 12px;
+}
+.ops-two {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+    gap: 16px;
+}
+.ops-sla-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 28px;
+    margin-bottom: 12px;
+}
+.ops-sla-head > div {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.ops-sla-states {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 16px;
+    margin: 12px 0;
+}
+.ops-sla-states > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+.ops-capitalize {
+    text-transform: capitalize;
+}
+.ops-trend-scroll {
+    overflow-x: auto;
+    padding: 8px 0;
+}
+.ops-trend {
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+    height: 166px;
+}
+.ops-trend-day {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    text-align: center;
+}
+.ops-bar-track {
+    display: flex;
+    align-items: flex-end;
+    flex: 1;
+    justify-content: center;
+}
+.ops-bar {
+    width: 65%;
+    max-width: 28px;
+    background: #6186d1;
+    border-radius: 4px 4px 0 0;
+}
+.ops-trend-day span {
+    min-height: 22px;
+    font-size: 10px;
+    white-space: nowrap;
+}
+.ops-config {
+    max-width: 720px;
+}
+.ops-config .ant-form-item {
+    margin-bottom: 20px;
+}
+.ops-config .ant-alert {
+    margin-bottom: 16px;
+}
+.ops-config-separator {
+    border-top: 1px solid var(--tm-border, #d9d9d9);
+    margin: 12px 0 20px;
+}
+@media (max-width: 600px) {
+    .ops-metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .ops-metric strong {
+        font-size: 22px;
+    }
+    .ops-panel .ant-card-head-title {
+        white-space: normal;
+    }
+}

@@ -15,3 +15,5 @@ export * from "./spaceWorkflow";
 export * from "./requestForm";
 export * from "./requestGovernance";
 export * from "./serviceDesk";
+
+export * from "./serviceOperations";
