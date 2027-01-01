@@ -26,6 +26,7 @@ import {
     CalendarOutlined,
     BranchesOutlined,
     ProjectOutlined,
+    BookOutlined,
 } from "@ant-design/icons";
 import { Link, useLocation } from "react-router-dom";
 import { navigation } from "../../config/Navigation";
@@ -108,6 +109,8 @@ export function NavigationMenu({ collapsed = false, onNavigate }: Props) {
                                         <DatabaseOutlined />
                                     ) : item.href === "/reports" ? (
                                         <BarChartOutlined />
+                                    ) : item.href === "/knowledge" ? (
+                                        <BookOutlined />
                                     ) : item.href === "/pages" ? (
                                         <FileTextOutlined />
                                     ) : item.href === "/recents" ? (

@@ -22,3 +22,4 @@ export * from "./incident";
 export * from "./inventory";
 export * from "./change";
 export * from "./portfolio";
+export * from "./knowledge";

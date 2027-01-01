@@ -20,6 +20,7 @@ export const navigation = [
     { label: "Workflows", href: "/workflows", icon: TaskIcon },
     { label: "Reports", href: "/reports", icon: TaskIcon },
     { label: "Spaces", href: "/spaces", icon: SpaceIcon },
+    { label: "Knowledge base", href: "/knowledge", icon: SpaceIcon },
     { label: "Pages", href: "/pages", icon: SpaceIcon },
     { label: "Recents", href: "/recents", icon: ScheduleIcon },
     { label: "Data management", href: "/data", icon: SpaceIcon },

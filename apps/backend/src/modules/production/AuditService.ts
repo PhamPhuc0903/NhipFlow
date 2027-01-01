@@ -37,6 +37,8 @@ export async function recordAudit(
         | "release_record_updated"
         | "release_record_status"
         | "release_deployment_recorded"
+        | "knowledge_published"
+        | "knowledge_archived"
         | "portfolio_project_changed"
         | "resource_allocation_changed",
     target: string | null = null,
