@@ -96,6 +96,7 @@ jobs:
 
             - name: Check Compose configuration
               run: |
+                  node scripts/CheckMigrationWiring.mjs
                   docker compose config --quiet
                   docker compose -f compose.yaml -f compose.dev.yaml config --quiet
 
@@ -128,6 +129,7 @@ jobs:
                   docker compose run --rm demo node --test scripts/TestOrganizations.mjs
                   docker compose run --rm demo node --test scripts/TestSpaceWorkflows.mjs
                   docker compose run --rm demo node --test scripts/TestGithubIssues.mjs
+                  docker compose run --rm demo node --test scripts/TestRequestForms.mjs
 
             - name: Verify backup and isolated recovery
               run: |
