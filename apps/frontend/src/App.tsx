@@ -11,6 +11,9 @@ import { RegisterPage } from "./features/auth/RegisterPage";
 import ProfilePage from "./features/auth/ProfilePage";
 import { MainLayout } from "./layouts/MainLayout/MainLayout";
 
+const CustomerPortal = lazy(() => import("./features/portal/CustomerPortal"));
+const ServiceDeskPage = lazy(() => import("./features/portal/ServiceDeskPage"));
+const RequestsPage = lazy(() => import("./features/requests/RequestsPage"));
 const IntegrationsPage = lazy(() => import("./features/integrations/IntegrationsPage"));
 const MyWorkPage = lazy(() => import("./features/personal/MyWorkPage"));
 const SpaceChatPage = lazy(() => import("./features/personal/SpaceChatPage"));
@@ -47,7 +50,31 @@ function App() {
                     <Route path="/reset-password" element={<ResetPasswordPage />} />
                 </Route>
                 <Route element={<RequireAuth />}>
+                    <Route
+                        path="/portal"
+                        element={
+                            <Suspense fallback={<Spin />}>
+                                <CustomerPortal />
+                            </Suspense>
+                        }
+                    />
                     <Route element={<MainLayout />}>
+                        <Route
+                            path="/service-desk"
+                            element={
+                                <Suspense fallback={<Spin />}>
+                                    <ServiceDeskPage />
+                                </Suspense>
+                            }
+                        />
+                        <Route
+                            path="/requests"
+                            element={
+                                <Suspense fallback={<Spin />}>
+                                    <RequestsPage />
+                                </Suspense>
+                            }
+                        />
                         <Route
                             path="/integrations"
                             element={

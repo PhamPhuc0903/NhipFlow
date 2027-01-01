@@ -55,6 +55,7 @@ export interface RequestEntry {
     reviewedBy: string | null;
     canReview: boolean;
     mine: boolean;
+    portal?: boolean;
     governance: RequestGovernanceSummary | null;
 }
 export interface RequestDetail extends RequestEntry {

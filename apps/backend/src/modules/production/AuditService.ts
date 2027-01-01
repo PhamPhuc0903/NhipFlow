@@ -15,7 +15,11 @@ export async function recordAudit(
         | "organization_adopted"
         | "workflow_published"
         | "request_form_created"
-        | "request_form_updated",
+        | "request_form_updated"
+        | "portal_customer_access"
+        | "portal_form_publication"
+        | "portal_article_created"
+        | "portal_article_updated",
     target: string | null = null,
     details: Record<string, string | number> = {},
 ) {

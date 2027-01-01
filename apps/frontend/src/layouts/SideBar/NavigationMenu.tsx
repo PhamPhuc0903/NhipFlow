@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import { unreadCount } from "../../features/notifications/NotificationApi";
 import {
     FormOutlined,
+    CustomerServiceOutlined,
+    GlobalOutlined,
     DatabaseOutlined,
     ApiOutlined,
     DashboardOutlined,
@@ -74,6 +76,10 @@ export function NavigationMenu({ collapsed = false, onNavigate }: Props) {
                                         <CheckSquareOutlined />
                                     ) : item.href === "/chat" ? (
                                         <MessageOutlined />
+                                    ) : item.href === "/service-desk" ? (
+                                        <CustomerServiceOutlined />
+                                    ) : item.href === "/portal" ? (
+                                        <GlobalOutlined />
                                     ) : item.href === "/requests" ? (
                                         <FormOutlined />
                                     ) : item.href === "/workload" ? (

@@ -38,7 +38,10 @@ export function LoginPage() {
             title="Welcome Back!"
             subtitle={
                 <>
-                    Don't have an account? <Link to="/register">Register</Link>
+                    Don't have an account?{" "}
+                    <Link to="/register" state={location.state}>
+                        Register
+                    </Link>
                 </>
             }
         >

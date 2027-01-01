@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Alert, Button, Checkbox, Form, Input } from "antd";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import type { Registration } from "@ticket/shared";
 import { AuthFormLayout, GoogleSignInButton } from "./AuthFormLayout";
 import { errorMessage } from "./AuthApi";
@@ -14,6 +14,7 @@ interface RegisterValues extends Registration {
 export function RegisterPage() {
     const { register } = useAuth();
     const navigate = useNavigate();
+    const location = useLocation();
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
@@ -23,7 +24,10 @@ export function RegisterPage() {
         try {
             const { email, username, fullName, password, rememberMe } = values;
             await register({ email, username, fullName, password, rememberMe });
-            navigate("/dashboard", { replace: true });
+            const from = location.state?.from;
+            navigate(typeof from === "string" && /^\/(?![/\\])/.test(from) ? from : "/dashboard", {
+                replace: true,
+            });
         } catch (error) {
             setError(errorMessage(error));
         } finally {
@@ -36,7 +40,10 @@ export function RegisterPage() {
             title="Create your account"
             subtitle={
                 <>
-                    Already have an account? <Link to="/login">Sign in</Link>
+                    Already have an account?{" "}
+                    <Link to="/login" state={location.state}>
+                        Sign in
+                    </Link>
                 </>
             }
         >
