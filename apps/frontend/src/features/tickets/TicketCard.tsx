@@ -12,6 +12,7 @@ import type { SpaceWorkflow, Ticket, UpdateTicketInput, WorkspaceMember } from "
 import dayjs from "dayjs";
 import { Link } from "react-router-dom";
 import { AssigneeSelect } from "./AssigneeSelect";
+import { getStatusColor } from "./TicketStatuses";
 import { StatusDot, WorkflowTicketStatus } from "./TicketStatus";
 import "../agile/Agile.css";
 
@@ -69,7 +70,9 @@ export function TicketCard({
                     {ticket.workflowStage ? (
                         <span
                             className="ticket-status-dot"
-                            style={{ background: ticket.workflowStage.color }}
+                            style={{
+                                background: getStatusColor(ticket.status, ticket.workflowStage),
+                            }}
                             title={ticket.workflowStage.label}
                             aria-label={ticket.workflowStage.label}
                         />

@@ -5,7 +5,7 @@
     gap: 18px;
     padding: 25px 24px 18px;
     color: var(--ant-color-text, var(--tm-fg-262626));
-    background: var(--ant-color-bg-container, var(--tm-bg-fff));
+    background: var(--tm-canvas);
 }
 
 .tasks-header,
@@ -58,21 +58,21 @@
 
 .kanban-column {
     padding: 10px;
-    border: 1px solid var(--tm-border-e7ebf1);
+    border: 1px solid var(--tm-border);
     border-radius: 9px;
     min-height: max(360px, calc(100dvh - 330px));
     min-width: 0;
     display: flex;
     flex-direction: column;
     gap: 9px;
-    background: var(--tm-bg-f2f4f8);
+    background: var(--tm-fill);
     transition:
         background 120ms,
         border-color 120ms;
 }
 
 .kanban-column.is-drop-target {
-    background: var(--tm-bg-e7edfc);
+    background: var(--tm-accent);
     border-color: var(--tm-brand);
 }
 
@@ -90,7 +90,7 @@
     padding: 0 2px 4px;
 }
 .kanban-heading strong {
-    font-size: 13px;
+    font-size: var(--font-size-base);
     white-space: nowrap;
     min-width: 0;
     overflow: hidden;
@@ -116,8 +116,8 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
-    background: var(--ant-color-bg-container, var(--tm-bg-fff));
-    border: 1px solid var(--ant-color-border-secondary, var(--tm-border-e5e7eb));
+    background: var(--tm-surface);
+    border: 1px solid var(--tm-border);
     border-radius: 8px;
     padding: 12px;
     min-width: 0;
@@ -149,7 +149,7 @@
 }
 .ticket-description {
     color: var(--ant-color-text-secondary, var(--tm-fg-777));
-    font-size: 12px;
+    font-size: var(--font-size-small);
     overflow-wrap: anywhere;
     display: -webkit-box;
     -webkit-line-clamp: 3;
@@ -161,15 +161,15 @@
 }
 .ticket-muted {
     color: var(--ant-color-text-tertiary, var(--tm-fg-8c8c8c));
-    font-size: 11px;
+    font-size: 12px;
 }
 .ticket-card-footer > .ticket-muted:first-of-type,
 .ticket-create-actions {
     margin-left: auto;
 }
 .ticket-card .ant-avatar {
-    background: var(--tm-bg-edf1f3);
-    color: var(--tm-fg-344452);
+    background: var(--tm-neutral-subtle);
+    color: var(--tm-neutral);
     font-size: 10px;
 }
 .ticket-move .ant-select {
@@ -411,17 +411,18 @@
     white-space: nowrap;
 }
 .ticket-priority {
+    color: var(--tm-neutral);
     text-transform: capitalize;
 }
 .ticket-priority[data-priority="urgent"],
 .ticket-due.overdue {
-    color: var(--tm-fg-b93838);
+    color: var(--tm-danger);
 }
 .ticket-priority[data-priority="high"] {
-    color: var(--tm-fg-9a5b12);
+    color: var(--tm-warning);
 }
 .ticket-priority[data-priority="normal"] {
-    color: var(--tm-fg-3457ba);
+    color: var(--tm-info);
 }
 .ticket-move .ant-select {
     font-size: 12px;
@@ -438,7 +439,7 @@
 }
 .assignee-option[aria-pressed="true"] {
     background: var(--tm-bg-edf2ff);
-    color: var(--tm-fg-3457ba);
+    color: var(--tm-brand);
 }
 .assignee-trigger.ant-btn:not(:disabled) {
     color: var(--tm-muted);

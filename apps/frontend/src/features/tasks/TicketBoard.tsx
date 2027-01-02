@@ -37,7 +37,7 @@ import { agileApi } from "../agile/AgileApi";
 import { NewSpaceButton } from "../spaces/NewSpaceButton";
 import { ticketApi, ticketError } from "../tickets/TicketApi";
 import { TicketCard } from "../tickets/TicketCard";
-import { boardStatuses } from "../tickets/TicketStatuses";
+import { boardStatuses, getStatusColor } from "../tickets/TicketStatuses";
 import { spaceWorkflowApi } from "../spaceWorkflows/SpaceWorkflowApi";
 import { CreateTicketCard } from "./CreateTicketCard";
 import "./Tasks.css";
@@ -653,7 +653,8 @@ export function TicketBoard({
                     aria-label={workspaceId ? "Space board" : "Task board"}
                 >
                     {boardStages.map((stage) => {
-                        const { label, color } = stage;
+                        const { label } = stage;
+                        const color = getStatusColor(stage.category, stage);
                         const value = stageKey(stage);
                         const list = tickets.filter((t) =>
                             workflow ? t.stageId === stage.id : t.status === stage.category,

@@ -17,12 +17,7 @@ import { parseEstimate } from "../tickets/TicketEstimate";
 import { ticketApi, ticketError } from "../tickets/TicketApi";
 import "../tasks/Tasks.css";
 
-const priorities: { value: Priority; label: string; color: string }[] = [
-    { value: "low", label: "Low", color: "#9ca3af" },
-    { value: "normal", label: "Normal", color: "#4966d9" },
-    { value: "high", label: "High", color: "#e7b817" },
-    { value: "urgent", label: "Urgent", color: "#dc2838" },
-];
+import { priorities } from "../tickets/TicketStatuses";
 
 export function ScheduleTicketModal({
     day,

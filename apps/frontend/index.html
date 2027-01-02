@@ -5,6 +5,22 @@
         <link rel="icon" type="image/png" href="/favicon.png" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>NhipFlow</title>
+        <script>
+            // Set the saved theme before the first paint, including the system default.
+            (() => {
+                let appearance = "system";
+                try {
+                    appearance = localStorage.getItem("tm-appearance") || "system";
+                } catch {
+                    // Storage can be unavailable.
+                }
+                const dark =
+                    appearance === "dark" ||
+                    (appearance !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+                document.documentElement.dataset.theme = dark ? "dark" : "light";
+                document.documentElement.style.colorScheme = dark ? "dark" : "light";
+            })();
+        </script>
     </head>
     <body>
         <div id="root"></div>

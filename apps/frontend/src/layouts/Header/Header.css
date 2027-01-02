@@ -9,7 +9,7 @@
     background: var(--tm-surface);
 }
 .header__context {
-    font-size: 13px;
+    font-size: var(--font-size-base);
     font-weight: 600;
     color: var(--tm-muted);
 }
@@ -20,7 +20,7 @@
 }
 .header__search .ant-input-affix-wrapper,
 .header__search.ant-input-affix-wrapper {
-    background: var(--tm-bg-f7f9fc);
+    background: var(--tm-canvas);
 }
 .header__avatar {
     margin-left: auto;
@@ -30,7 +30,7 @@
     flex-shrink: 0;
 }
 .header__avatar > .ant-btn {
-    color: var(--tm-fg-58677d);
+    color: var(--tm-muted);
     font-size: 18px;
 }
 .header__avatar-button {
@@ -41,7 +41,7 @@
     border: 0;
     background: transparent;
     cursor: pointer;
-    border-radius: 7px;
+    border-radius: var(--tm-radius);
     color: var(--tm-ink);
     max-width: 195px;
 }
@@ -49,8 +49,8 @@
     background: var(--tm-canvas);
 }
 .header__avatar-button .account-avatar {
-    background: var(--tm-bg-e5ecfc);
-    color: var(--tm-fg-3152a8);
+    background: var(--tm-accent);
+    color: var(--tm-brand);
     font-weight: 650;
     flex-shrink: 0;
 }
@@ -59,7 +59,7 @@
     text-overflow: ellipsis;
     overflow: hidden;
     white-space: nowrap;
-    font-size: 12px;
+    font-size: var(--font-size-small);
     font-weight: 600;
 }
 .header__account-arrow {
@@ -100,16 +100,16 @@
     min-width: 0;
     padding: 7px 10px;
     color: var(--tm-muted);
-    border: 1px solid var(--tm-border-dbe1eb);
-    border-radius: 7px;
-    background: var(--tm-bg-f7f9fc);
+    border: 1px solid var(--tm-control-border);
+    border-radius: var(--tm-radius);
+    background: var(--tm-canvas);
     cursor: pointer;
     font: inherit;
-    font-size: 12px;
+    font-size: var(--font-size-small);
     text-align: left;
 }
 .header__command:hover {
-    border-color: #91a6d7;
+    border-color: var(--tm-focus);
     color: var(--tm-brand);
 }
 .header__command > .anticon {
@@ -133,7 +133,7 @@
 }
 
 .header__avatar > .header-create-button.ant-btn {
-    color: #fff;
+    color: var(--tm-on-brand);
 }
 .header-shortcuts {
     display: grid;

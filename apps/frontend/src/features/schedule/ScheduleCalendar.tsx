@@ -3,7 +3,7 @@ import { Badge, Button, Calendar, Typography } from "antd";
 import type { PersonalEvent, ScheduleItem } from "@ticket/shared";
 import dayjs, { type Dayjs } from "dayjs";
 import { Link } from "react-router-dom";
-import { boardStatuses } from "../tickets/TicketStatuses";
+import { boardStatuses, getStatusColor } from "../tickets/TicketStatuses";
 import { eventDayLabel, eventsOnDay, scheduleTicketPath } from "./ScheduleModel";
 import "./ScheduleCalendar.css";
 
@@ -106,7 +106,12 @@ export function ScheduleCalendar({
                                     >
                                         <span
                                             className="schedule-event-dot"
-                                            style={{ background: status.color }}
+                                            style={{
+                                                background: getStatusColor(
+                                                    event.extendedProps.status,
+                                                    event.extendedProps.workflowStage,
+                                                ),
+                                            }}
                                         />
                                         <span className="schedule-event-name">{event.title}</span>
                                         {label !== "Scheduled" && (

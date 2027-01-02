@@ -34,7 +34,7 @@ import { useWorkspaces } from "../spaces/WorkspaceContext";
 import { SpaceNavigation } from "../spaces/SpaceNavigation";
 import { useLiveRevision } from "../realtime/LiveStore";
 import { request, ticketError } from "../tickets/TicketApi";
-import { boardStatuses } from "../tickets/TicketStatuses";
+import { getStatusAppearance } from "../tickets/TicketStatuses";
 import "./Workload.css";
 
 function monday() {
@@ -413,9 +413,7 @@ export default function WorkloadPage() {
                                 onClick={() => setSelected(null)}
                             >
                                 <strong>{t.title}</strong>
-                                <Tag color={boardStatuses.find((s) => s.value === t.status)?.color}>
-                                    {t.status}
-                                </Tag>
+                                <Tag style={getStatusAppearance(t.status)}>{t.status}</Tag>
                                 <small>
                                     {t.startDate ?? t.endDate ?? "No date"}
                                     {t.startDate && t.endDate && t.endDate !== t.startDate

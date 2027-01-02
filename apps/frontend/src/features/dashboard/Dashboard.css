@@ -5,14 +5,14 @@
 .dashboard-metrics {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 14px;
-    margin: 20px 0;
+    gap: var(--tm-space-16);
+    margin: var(--tm-space-24) 0;
 }
 .dashboard-metric .ant-card-body {
     display: flex;
     align-items: center;
-    gap: 14px;
-    padding: 18px;
+    gap: var(--tm-space-16);
+    padding: var(--tm-space-16);
 }
 .dashboard-metric-icon {
     display: grid;
@@ -22,29 +22,30 @@
     border-radius: 10px;
     font-size: 20px;
     flex-shrink: 0;
-    color: var(--tm-fg-3457ba);
-    background: var(--tm-bg-edf2ff);
+    color: var(--tm-brand);
+    background: var(--tm-accent);
 }
-.dashboard-metric-icon.purple {
-    color: var(--tm-fg-7253b4);
-    background: var(--tm-bg-f3edff);
+.dashboard-metric-icon.info {
+    color: var(--tm-info);
+    background: var(--tm-info-subtle);
 }
 .dashboard-metric-icon.green {
-    color: var(--tm-fg-25845b);
-    background: var(--tm-bg-e7f6ed);
+    color: var(--tm-success);
+    background: var(--tm-success-subtle);
 }
 .dashboard-metric-icon.red {
-    color: var(--tm-fg-be4242);
-    background: var(--tm-bg-fceeee);
+    color: var(--tm-danger);
+    background: var(--tm-danger-subtle);
 }
 .dashboard-metric small,
 .dashboard-ticket small {
     display: block;
     color: var(--tm-muted);
-    font-size: 12px;
+    font-size: var(--font-size-small);
 }
 .dashboard-metric strong {
-    font-size: 27px;
+    font-size: 28px;
+    font-variant-numeric: tabular-nums;
     font-weight: 650;
     line-height: 1.2;
 }
@@ -60,7 +61,7 @@
     padding: 15px 20px;
 }
 .dashboard-grid .ant-card-extra {
-    font-size: 12px;
+    font-size: var(--font-size-small);
 }
 .dashboard-completion {
     display: flex;
@@ -80,7 +81,7 @@
     gap: 12px;
     align-items: center;
     margin: 8px 0;
-    font-size: 12px;
+    font-size: var(--font-size-small);
 }
 .dashboard-progress-row span:first-child {
     display: flex;
@@ -131,7 +132,7 @@
     text-transform: capitalize;
 }
 .dashboard-ticket .dashboard-overdue {
-    color: var(--tm-fg-b42318);
+    color: var(--tm-danger);
 }
 @media (max-width: 1050px) {
     .dashboard-metrics {
@@ -174,7 +175,7 @@
     height: 100%;
 }
 .dashboard-editor-note {
-    font-size: 12px;
+    font-size: var(--font-size-small);
     color: var(--tm-muted);
 }
 .dashboard-editor {

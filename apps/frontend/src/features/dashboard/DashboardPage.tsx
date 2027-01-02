@@ -23,7 +23,7 @@ import { DashboardLayoutEditor } from "./DashboardLayoutEditor";
 import { useAuth } from "../auth/AuthContext";
 import { useWorkspaces } from "../spaces/WorkspaceContext";
 import { request, ticketApi, ticketError } from "../tickets/TicketApi";
-import { boardStatuses } from "../tickets/TicketStatuses";
+import { boardStatuses, priorityColors, getPriorityAppearance } from "../tickets/TicketStatuses";
 import "./Dashboard.css";
 
 export default function DashboardPage() {
@@ -116,7 +116,7 @@ export default function DashboardPage() {
             label: "In progress",
             value: rows.filter((t) => t.status === "in progress").length,
             icon: <ClockCircleOutlined />,
-            color: "purple",
+            color: "info",
         },
         {
             label: "Completed",
@@ -139,19 +139,7 @@ export default function DashboardPage() {
                             </small>
                         </span>
                         <span className="dashboard-ticket-right">
-                            <Tag
-                                color={
-                                    t.priority === "urgent"
-                                        ? "red"
-                                        : t.priority === "high"
-                                          ? "orange"
-                                          : t.priority === "normal"
-                                            ? "blue"
-                                            : "default"
-                                }
-                            >
-                                {t.priority}
-                            </Tag>
+                            <Tag style={getPriorityAppearance(t.priority)}>{t.priority}</Tag>
                             {t.endDate && (
                                 <small className={t.endDate < today ? "dashboard-overdue" : ""}>
                                     {dayjs(t.endDate).format("MMM D")}
@@ -187,7 +175,7 @@ export default function DashboardPage() {
                                             : 0
                                     }
                                     size={102}
-                                    strokeColor="#259866"
+                                    strokeColor="var(--tm-success)"
                                 />
                                 <div>
                                     <strong>
@@ -304,12 +292,7 @@ export default function DashboardPage() {
                     <Card key={widget} title="Priority breakdown">
                         {[...PRIORITIES].reverse().map((priority) => {
                             const count = active.filter((t) => t.priority === priority).length;
-                            const color = {
-                                urgent: "#c63b3b",
-                                high: "#d68c25",
-                                normal: "#375cce",
-                                low: "#8b96a9",
-                            }[priority];
+                            const color = priorityColors[priority];
                             return (
                                 <Link
                                     key={priority}

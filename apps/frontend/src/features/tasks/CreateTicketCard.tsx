@@ -12,6 +12,7 @@ import {
 import { useEffect, useState } from "react";
 import { AssigneeSelect } from "../tickets/AssigneeSelect";
 import { workflowApi } from "../workflows/WorkflowApi";
+import { getStatusColor } from "../tickets/TicketStatuses";
 import { StatusDot } from "../tickets/TicketStatus";
 
 export function CreateTicketCard({
@@ -100,7 +101,7 @@ export function CreateTicketCard({
             {stage ? (
                 <span
                     className="ticket-status-dot"
-                    style={{ background: stage.color }}
+                    style={{ background: getStatusColor(stage.category, stage) }}
                     title={stage.label}
                 />
             ) : (

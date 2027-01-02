@@ -1,7 +1,7 @@
 .portal-shell {
     min-height: 100vh;
-    background: #f6f8fb;
-    color: #17243a;
+    background: var(--tm-canvas);
+    color: var(--tm-ink);
 }
 .portal-top {
     display: flex;
@@ -9,8 +9,8 @@
     justify-content: space-between;
     gap: 16px;
     padding: 16px max(24px, calc((100vw - 1200px) / 2));
-    background: white;
-    border-bottom: 1px solid #e1e7ef;
+    background: var(--tm-surface);
+    border-bottom: 1px solid var(--tm-border);
 }
 .portal-brand,
 .portal-top-actions,
@@ -23,7 +23,7 @@
     gap: 12px;
 }
 .portal-brand {
-    color: #22334c;
+    color: var(--tm-ink);
     white-space: nowrap;
 }
 .portal-brand img {
@@ -31,9 +31,9 @@
     height: 32px;
 }
 .portal-brand span {
-    color: #586b83;
+    color: var(--tm-muted);
     padding-left: 10px;
-    border-left: 1px solid #d9e2ed;
+    border-left: 1px solid var(--tm-border);
 }
 .portal-top-actions {
     flex-wrap: wrap;
@@ -53,9 +53,9 @@
     gap: 32px;
     align-items: center;
     padding: 32px;
-    background: #e8effc;
-    border: 1px solid #d8e3f7;
-    border-radius: 16px;
+    background: var(--tm-surface);
+    border: 1px solid var(--tm-border);
+    border-radius: var(--tm-card-radius);
 }
 .portal-hero h1 {
     font-size: clamp(26px, 4vw, 38px);
@@ -65,7 +65,7 @@
 }
 .portal-hero p {
     margin: 4px 0;
-    color: #485b77;
+    color: var(--tm-muted);
 }
 .portal-eyebrow {
     font-size: 12px;
@@ -102,7 +102,7 @@
     overflow-wrap: anywhere;
 }
 .portal-grid p {
-    color: #617086;
+    color: var(--tm-muted);
     flex: 1;
     margin: 0;
     overflow-wrap: anywhere;
@@ -111,24 +111,24 @@
 .portal-icon {
     display: grid;
     place-items: center;
-    background: #e9effd;
-    color: #3456aa;
+    background: var(--tm-accent);
+    color: var(--tm-brand);
     width: 40px;
     height: 40px;
     border-radius: 10px;
     font-size: 20px;
 }
 .portal-list {
-    background: white;
-    border: 1px solid #dce3ed;
+    background: var(--tm-surface);
+    border: 1px solid var(--tm-border);
     border-radius: 12px;
     overflow: hidden;
     margin-bottom: 16px;
 }
 .portal-request-row {
     border: 0;
-    border-bottom: 1px solid #e3e8ef;
-    background: white;
+    border-bottom: 1px solid var(--tm-border);
+    background: var(--tm-surface);
     color: inherit;
     width: 100%;
     padding: 16px;
@@ -141,7 +141,7 @@
 }
 .portal-request-row:hover,
 .portal-request-row:focus-visible {
-    background: #f0f5ff;
+    background: var(--tm-fill);
 }
 .portal-request-row > div {
     display: grid;
@@ -152,7 +152,7 @@
 .portal-request-row span:not(.ant-tag),
 .portal-muted,
 .portal-reply span:not(.ant-tag) {
-    color: #607086;
+    color: var(--tm-muted);
     font-size: 13px;
 }
 .portal-detail {
@@ -200,8 +200,8 @@
     overflow: auto;
 }
 .portal-reply {
-    background: var(--tm-surface, #f5f7fa);
-    border: 1px solid var(--border-color, #dde4ed);
+    background: var(--tm-surface);
+    border: 1px solid var(--tm-border);
     padding: 12px;
     border-radius: 10px;
 }
@@ -218,7 +218,7 @@
 }
 .portal-rating {
     padding: 14px;
-    border: 1px solid var(--border-color, #dce3ed);
+    border: 1px solid var(--tm-border);
     border-radius: 10px;
 }
 .portal-reply-editor .ant-btn,
@@ -252,7 +252,7 @@
 .portal-admin-head p,
 .portal-admin-row p,
 .portal-stats p {
-    color: var(--tm-muted, #607086);
+    color: var(--tm-muted);
     margin: 0;
 }
 .portal-stats {
@@ -275,7 +275,7 @@
 .portal-admin-row {
     justify-content: space-between;
     padding: 14px 0;
-    border-bottom: 1px solid var(--border-color, #dce3ed);
+    border-bottom: 1px solid var(--tm-border);
     flex-wrap: wrap;
 }
 .portal-admin-row > div {
@@ -324,11 +324,11 @@
     gap: 12px;
     padding: 0 0 16px;
     margin-bottom: 12px;
-    border-bottom: 1px solid var(--border-color, #dce3ed);
+    border-bottom: 1px solid var(--tm-border);
 }
 .portal-inbox-settings p {
     margin: 4px 0 0;
-    color: var(--tm-muted, #607086);
+    color: var(--tm-muted);
 }
 .portal-event {
     width: 100%;
@@ -336,7 +336,7 @@
     text-align: left;
 }
 .portal-event-unread {
-    border-left: 3px solid #3658aa;
+    border-left: 3px solid var(--tm-brand);
 }
 .portal-template-preview {
     white-space: pre-wrap;
@@ -347,7 +347,7 @@
     max-width: 600px;
 }
 .portal-file-panel {
-    border-top: 1px solid var(--border-color, #dce3ed);
+    border-top: 1px solid var(--tm-border);
     padding-top: 8px;
     display: grid;
     gap: 8px;

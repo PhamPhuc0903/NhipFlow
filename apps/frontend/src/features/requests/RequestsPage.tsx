@@ -46,9 +46,11 @@ import "./Requests.css";
 import "../portal/Portal.css";
 import { AgentConversation } from "../portal/PortalConversation";
 
+import { getPriorityAppearance } from "../tickets/TicketStatuses";
+
 const niceDate = (value: string) =>
     new Date(value).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
-const priorityColor = { low: "default", normal: "blue", high: "gold", urgent: "red" };
+
 function QueueDetail({
     space,
     id,
@@ -114,7 +116,7 @@ function QueueDetail({
                         <span>Ticket stage</span>
                         <strong>{data.stageLabel}</strong>
                         <span>Priority</span>
-                        <Tag color={priorityColor[data.priority]}>{data.priority}</Tag>
+                        <Tag style={getPriorityAppearance(data.priority)}>{data.priority}</Tag>
                     </div>
                     <RequestGovernancePanel
                         space={space}
@@ -195,7 +197,7 @@ function QueueRow({ item, open, space }: { item: RequestEntry; open: () => void;
             </div>
             <div className="request-queue-stage">
                 <Tag>{item.stageLabel}</Tag>
-                <Tag color={priorityColor[item.priority]}>{item.priority}</Tag>
+                <Tag style={getPriorityAppearance(item.priority)}>{item.priority}</Tag>
             </div>
             <div className="request-queue-state">
                 <Tag color={item.reviewedAt ? "green" : "orange"}>
@@ -368,7 +370,9 @@ function SpaceRequests({
                                         <span>Reviewer</span>
                                         <strong>{f.reviewerName}</strong>
                                         <span>Priority</span>
-                                        <Tag color={priorityColor[f.priority]}>{f.priority}</Tag>
+                                        <Tag style={getPriorityAppearance(f.priority)}>
+                                            {f.priority}
+                                        </Tag>
                                         <span>Questions</span>
                                         <strong>{f.fields.length + 2}</strong>
                                         {f.governance?.approverIds.length ? (
