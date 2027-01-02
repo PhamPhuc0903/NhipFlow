@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import {
     Alert,
     Avatar,
@@ -42,10 +43,15 @@ function monday() {
     return today.subtract((today.day() + 6) % 7, "day").format("YYYY-MM-DD");
 }
 const hours = (minutes: number) =>
-    minutes > 0 && minutes < 3 ? "<0.1h" : Number((minutes / 60).toFixed(1)).toLocaleString() + "h";
+    minutes > 0 && minutes < 3
+        ? "<0.1h"
+        : Number((minutes / 60).toFixed(1)).toLocaleString(
+              dayjs.locale() === "vi" ? "vi-VN" : "en-US",
+          ) + "h";
 const sum = (numbers: number[]) => numbers.reduce((a, b) => a + b, 0);
 
 export default function WorkloadPage() {
+    const { t: tr } = useLocale();
     const { workspaces, error: workspaceError, reload } = useWorkspaces();
     const [params, setParams] = useSearchParams();
     const requested = params.get("space");
@@ -159,10 +165,11 @@ export default function WorkloadPage() {
                                 className="workload-text-button"
                                 onClick={() => selectRow(id)}
                             >
-                                {row.member?.fullName ?? "Unassigned"}
+                                {row.member?.fullName ?? tr("Unassigned")}
                             </button>
                             <small>
-                                {row.tickets.length} ticket{row.tickets.length !== 1 ? "s" : ""}
+                                {row.tickets.length} {tr("ticket")}
+                                {row.tickets.length !== 1 ? "s" : ""}
                                 {incomplete > 0 && ` · ${incomplete} need planning`}
                             </small>
                         </div>
@@ -202,15 +209,23 @@ export default function WorkloadPage() {
                                 onClick={() => selectRow(id)}
                             >
                                 <b>{minutes ? hours(minutes) : "—"}</b>
-                                {assigned && !weekend && <small>{hours(limit)} capacity</small>}
-                                {assigned && above && <small>Over capacity</small>}
+                                {assigned && !weekend && (
+                                    <small>
+                                        {hours(limit)} {tr("capacity")}
+                                    </small>
+                                )}
+                                {assigned && above && <small>{tr("Over capacity")}</small>}
                             </button>
                         </td>
                     );
                 })}
                 <td className="workload-total">
                     <strong>{hours(total)}</strong>
-                    {assigned && <small>of {hours(capacityTotal)}</small>}
+                    {assigned && (
+                        <small>
+                            {tr("of")} {hours(capacityTotal)}
+                        </small>
+                    )}
                 </td>
             </tr>
         );
@@ -219,14 +234,14 @@ export default function WorkloadPage() {
         <section className="tm-feature-page workload">
             <div className="tm-page-heading">
                 <div>
-                    <h1>Workload</h1>
+                    <h1>{tr("Workload")}</h1>
                     <p className="tm-page-subtitle">
-                        Plan weekly effort and balance assignments within a space.
+                        {tr("Plan weekly effort and balance assignments within a space.")}
                     </p>
                 </div>
                 <Select
-                    aria-label="Workload space"
-                    placeholder="Select space"
+                    aria-label={tr("Workload space")}
+                    placeholder={tr("Select space")}
                     value={spaceId}
                     options={workspaces?.map((w) => ({ value: w.id, label: w.name }))}
                     onChange={chooseSpace}
@@ -238,7 +253,7 @@ export default function WorkloadPage() {
                 <Alert
                     type="error"
                     title={workspaceError}
-                    action={<Button onClick={reload}>Retry</Button>}
+                    action={<Button onClick={reload}>{tr("Retry")}</Button>}
                 />
             )}
             {!workspaces && !workspaceError && <Skeleton active />}
@@ -246,12 +261,12 @@ export default function WorkloadPage() {
                 <Empty
                     description={
                         requested
-                            ? "This space is unavailable. Select another space."
-                            : "Create a space to plan workload."
+                            ? tr("This space is unavailable. Select another space.")
+                            : tr("Create a space to plan workload.")
                     }
                 >
                     <Link to="/spaces">
-                        <Button>Manage spaces</Button>
+                        <Button>{tr("Manage spaces")}</Button>
                     </Link>
                 </Empty>
             ) : null}
@@ -259,14 +274,14 @@ export default function WorkloadPage() {
                 <>
                     <div className="workload-toolbar">
                         <Space wrap>
-                            <Button onClick={() => changeStart(monday())}>This week</Button>
+                            <Button onClick={() => changeStart(monday())}>{tr("This week")}</Button>
                             <Button
-                                aria-label="Previous week"
+                                aria-label={tr("Previous week")}
                                 icon={<LeftOutlined />}
                                 onClick={() => changeStart(calendarDay(calendarIndex(start) - 7))}
                             />
                             <Button
-                                aria-label="Next week"
+                                aria-label={tr("Next week")}
                                 icon={<RightOutlined />}
                                 onClick={() => changeStart(calendarDay(calendarIndex(start) + 7))}
                             />
@@ -277,11 +292,14 @@ export default function WorkloadPage() {
                                         ? "MMM D, YYYY"
                                         : "MMM D",
                                 )}{" "}
-                                – {dayjs(start).add(6, "day").format("MMM D, YYYY")}
+                                –{" "}
+                                {dayjs(start)
+                                    .add(6, "day")
+                                    .format(dayjs.locale() === "vi" ? "DD/MM/YYYY" : "MMM D, YYYY")}
                             </strong>
                         </Space>
                         <Button icon={<ReloadOutlined />} onClick={() => setAttempt((n) => n + 1)}>
-                            Refresh
+                            {tr("Refresh")}
                         </Button>
                     </div>
                     {error && (
@@ -289,7 +307,11 @@ export default function WorkloadPage() {
                             type="error"
                             showIcon
                             title={error}
-                            action={<Button onClick={() => setAttempt((n) => n + 1)}>Retry</Button>}
+                            action={
+                                <Button onClick={() => setAttempt((n) => n + 1)}>
+                                    {tr("Retry")}
+                                </Button>
+                            }
                         />
                     )}
                     {!data && !error && <Skeleton active />}
@@ -324,15 +346,15 @@ export default function WorkloadPage() {
                                 ))}
                             </div>
                             <Card
-                                title="Weekly allocation"
+                                title={tr("Weekly allocation")}
                                 className="workload-table-card"
                                 extra={
                                     <span className="workload-legend">
                                         <span>
-                                            <i className="planned" /> Planned
+                                            <i className="planned" /> {tr("Planned")}
                                         </span>
                                         <span>
-                                            <i className="over" /> Over capacity
+                                            <i className="over" /> {tr("Over capacity")}
                                         </span>
                                     </span>
                                 }
@@ -340,12 +362,12 @@ export default function WorkloadPage() {
                                 <div
                                     className="workload-table-scroll"
                                     tabIndex={0}
-                                    aria-label="Scrollable member workload table"
+                                    aria-label={tr("Scrollable member workload table")}
                                 >
                                     <table className="workload-table">
                                         <thead>
                                             <tr>
-                                                <th scope="col">Member</th>
+                                                <th scope="col">{tr("Member")}</th>
                                                 {data.dates.map((date) => (
                                                     <th
                                                         scope="col"
@@ -358,11 +380,15 @@ export default function WorkloadPage() {
                                                     >
                                                         <small>{dayjs(date).format("ddd")}</small>
                                                         <strong>
-                                                            {dayjs(date).format("MMM D")}
+                                                            {dayjs(date).format(
+                                                                dayjs.locale() === "vi"
+                                                                    ? "D MMM"
+                                                                    : "MMM D",
+                                                            )}
                                                         </strong>
                                                     </th>
                                                 ))}
-                                                <th scope="col">Total</th>
+                                                <th scope="col">{tr("Total")}</th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -385,7 +411,7 @@ export default function WorkloadPage() {
                                     active assignee in this view.
                                 </span>
                                 <Button type="link" onClick={() => selectRow("unassigned")}>
-                                    Review unassigned
+                                    {tr("Review unassigned")}
                                 </Button>
                             </div>
                         </>
@@ -395,7 +421,7 @@ export default function WorkloadPage() {
             <Drawer
                 open={Boolean(detail)}
                 onClose={() => setSelected(null)}
-                title={detail?.member?.fullName ?? "Unassigned tickets"}
+                title={detail?.member?.fullName ?? tr("Unassigned tickets")}
                 size={480}
             >
                 {detail && (
@@ -404,7 +430,9 @@ export default function WorkloadPage() {
                             {hours(sum(detail.days))} planned this week · {detail.tickets.length}{" "}
                             visible ticket{detail.tickets.length !== 1 ? "s" : ""}
                         </p>
-                        {!detail.tickets.length && <Empty description="No tickets in this view" />}
+                        {!detail.tickets.length && (
+                            <Empty description={tr("No tickets in this view")} />
+                        )}
                         {detail.tickets.map((t) => (
                             <Link
                                 key={t.id}
@@ -415,7 +443,7 @@ export default function WorkloadPage() {
                                 <strong>{t.title}</strong>
                                 <Tag style={getStatusAppearance(t.status)}>{t.status}</Tag>
                                 <small>
-                                    {t.startDate ?? t.endDate ?? "No date"}
+                                    {t.startDate ?? t.endDate ?? tr("No date")}
                                     {t.startDate && t.endDate && t.endDate !== t.startDate
                                         ? " – " + t.endDate
                                         : ""}
@@ -423,15 +451,15 @@ export default function WorkloadPage() {
                                 {t.issue ? (
                                     <Tag color="gold">
                                         {t.issue === "both"
-                                            ? "Missing date and estimate"
+                                            ? tr("Missing date and estimate")
                                             : t.issue === "undated"
-                                              ? "Missing date"
-                                              : "Missing estimate"}
+                                              ? tr("Missing date")
+                                              : tr("Missing estimate")}
                                     </Tag>
                                 ) : (
                                     <span>
                                         {hours(t.minutes)} this week / {hours(t.estimateMinutes!)}{" "}
-                                        total ticket effort
+                                        {tr("total ticket effort")}
                                     </span>
                                 )}
                             </Link>
@@ -446,7 +474,7 @@ export default function WorkloadPage() {
                     if (!saving) setCapacity(null);
                 }}
                 onOk={saveCapacity}
-                okText="Save capacity"
+                okText={tr("Save capacity")}
                 confirmLoading={saving}
                 okButtonProps={{
                     disabled:
@@ -462,7 +490,7 @@ export default function WorkloadPage() {
                     use 0 for an unavailable member.
                 </p>
                 {capacityError && <Alert type="error" title={capacityError} />}
-                <label htmlFor="capacity-hours">Hours per weekday</label>
+                <label htmlFor="capacity-hours">{tr("Hours per weekday")}</label>
                 <InputNumber
                     id="capacity-hours"
                     min={0}

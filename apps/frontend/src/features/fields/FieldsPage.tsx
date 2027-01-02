@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { useLiveRevision } from "../realtime/LiveStore";
 import {
     DeleteOutlined,
@@ -41,6 +42,7 @@ function FieldEditor({
     onClose: () => void;
     onSaved: (data: CustomField[]) => void;
 }) {
+    const { t: tr } = useLocale();
     const [form] = Form.useForm<{
         name: string;
         type: FieldInput["type"];
@@ -52,12 +54,12 @@ function FieldEditor({
         [error, setError] = useState("");
     return (
         <Modal
-            title={field ? "Edit custom field" : "New custom field"}
+            title={field ? tr("Edit custom field") : tr("New custom field")}
             open
             onCancel={busy ? undefined : onClose}
             maskClosable={!busy}
             closable={!busy}
-            okText={field ? "Save changes" : "Create field"}
+            okText={field ? tr("Save changes") : tr("Create field")}
             confirmLoading={busy}
             onOk={() => form.submit()}
         >
@@ -92,14 +94,14 @@ function FieldEditor({
                 }}
             >
                 <Form.Item
-                    label="Field name"
+                    label={tr("Field name")}
                     name="name"
-                    rules={[{ required: true, whitespace: true, message: "Enter a name" }]}
+                    rules={[{ required: true, whitespace: true, message: tr("Enter a name") }]}
                 >
                     <Input maxLength={80} placeholder="e.g. Customer, Story points" />
                 </Form.Item>
                 <Form.Item
-                    label="Field type"
+                    label={tr("Field type")}
                     name="type"
                     rules={[{ required: true }]}
                     extra={
@@ -118,31 +120,33 @@ function FieldEditor({
                 {type === "select" &&
                     (field ? (
                         <>
-                            <p className="fields-muted">Existing options (kept unchanged)</p>
+                            <p className="fields-muted">
+                                {tr("Existing options (kept unchanged)")}
+                            </p>
                             <div className="fields-options">
                                 {field.options.map((o) => (
                                     <Tag key={o}>{o}</Tag>
                                 ))}
                             </div>
-                            <Form.Item label="Additional options" name="additional">
+                            <Form.Item label={tr("Additional options")} name="additional">
                                 <Select
                                     mode="tags"
                                     tokenSeparators={[","]}
                                     maxCount={30 - field.options.length}
-                                    placeholder="Add a choice"
+                                    placeholder={tr("Add a choice")}
                                 />
                             </Form.Item>
                         </>
                     ) : (
                         <Form.Item
                             name="options"
-                            label="Options"
+                            label={tr("Options")}
                             rules={[
                                 {
                                     required: true,
                                     type: "array",
                                     min: 1,
-                                    message: "Add at least one option",
+                                    message: tr("Add at least one option"),
                                 },
                             ]}
                         >
@@ -150,7 +154,7 @@ function FieldEditor({
                                 mode="tags"
                                 maxCount={30}
                                 tokenSeparators={[","]}
-                                placeholder="Type a choice and press Enter"
+                                placeholder={tr("Type a choice and press Enter")}
                             />
                         </Form.Item>
                     ))}
@@ -159,6 +163,7 @@ function FieldEditor({
     );
 }
 function SpaceFields({ space }: { space: TaskWorkspace }) {
+    const { t: tr } = useLocale();
     const [data, setData] = useState<CustomField[] | null>(null),
         [error, setError] = useState(""),
         [revision, setRevision] = useState(0);
@@ -186,7 +191,7 @@ function SpaceFields({ space }: { space: TaskWorkspace }) {
         <>
             <div className="fields-toolbar">
                 <div>
-                    <h2>Field definitions</h2>
+                    <h2>{tr("Field definitions")}</h2>
                     <p className="fields-muted">
                         {data?.length ?? 0} of 30 fields · All tickets in this Space
                     </p>
@@ -194,7 +199,7 @@ function SpaceFields({ space }: { space: TaskWorkspace }) {
                 <Space wrap>
                     <Button
                         icon={<ReloadOutlined />}
-                        aria-label="Refresh fields"
+                        aria-label={tr("Refresh fields")}
                         onClick={() => setRevision((n) => n + 1)}
                     />
                     {manage && (
@@ -204,7 +209,7 @@ function SpaceFields({ space }: { space: TaskWorkspace }) {
                             disabled={!data || data.length >= 30 || busy}
                             onClick={() => setEditor({})}
                         >
-                            New field
+                            {tr("New field")}
                         </Button>
                     )}
                 </Space>
@@ -216,10 +221,12 @@ function SpaceFields({ space }: { space: TaskWorkspace }) {
                     <Card>
                         <Empty
                             image={Empty.PRESENTED_IMAGE_SIMPLE}
-                            description="No custom fields in this Space"
+                            description={tr("No custom fields in this Space")}
                         >
                             {manage && (
-                                <Button onClick={() => setEditor({})}>Create a field</Button>
+                                <Button onClick={() => setEditor({})}>
+                                    {tr("Create a field")}
+                                </Button>
                             )}
                         </Empty>
                     </Card>
@@ -250,9 +257,9 @@ function SpaceFields({ space }: { space: TaskWorkspace }) {
                                                 onClick={() => setEditor({ field: f })}
                                             />
                                             <Popconfirm
-                                                title="Delete this custom field?"
+                                                title={tr("Delete this custom field?")}
                                                 description="All values for this field in this Space will be permanently removed."
-                                                okText="Delete"
+                                                okText={tr("Delete")}
                                                 okButtonProps={{ danger: true }}
                                                 onConfirm={async () => {
                                                     setBusy(true);
@@ -301,6 +308,7 @@ function SpaceFields({ space }: { space: TaskWorkspace }) {
     );
 }
 export default function FieldsPage() {
+    const { t: tr } = useLocale();
     const { workspaces, error } = useWorkspaces(),
         [params, setParams] = useSearchParams();
     const selected = params.get("space"),
@@ -309,17 +317,17 @@ export default function FieldsPage() {
         <div className="tm-feature-page fields-page">
             <div className="tm-page-heading">
                 <div>
-                    <h1>Custom Fields</h1>
+                    <h1>{tr("Custom Fields")}</h1>
                     <p className="tm-page-subtitle">
-                        Define the information your team needs on each ticket.
+                        {tr("Define the information your team needs on each ticket.")}
                     </p>
                 </div>
                 <Select
-                    aria-label="Custom field space"
+                    aria-label={tr("Custom field space")}
                     className="fields-space-select"
                     value={space?.id}
                     options={(workspaces ?? []).map((s) => ({ value: s.id, label: s.name }))}
-                    placeholder="Choose a Space"
+                    placeholder={tr("Choose a Space")}
                     onChange={(id) => setParams({ space: id })}
                 />
             </div>
@@ -333,11 +341,11 @@ export default function FieldsPage() {
                         <Empty
                             description={
                                 workspaces.length
-                                    ? "Choose an available Space"
-                                    : "Create a Space first"
+                                    ? tr("Choose an available Space")
+                                    : tr("Create a Space first")
                             }
                         >
-                            <Link to="/spaces">Go to Spaces</Link>
+                            <Link to="/spaces">{tr("Go to Spaces")}</Link>
                         </Empty>
                     </Card>
                 )

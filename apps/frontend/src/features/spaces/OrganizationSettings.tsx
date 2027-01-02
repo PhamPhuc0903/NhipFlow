@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { useEffect, useState } from "react";
 import {
     Alert,
@@ -31,6 +32,7 @@ export function OrganizationSettings({
     onRemoved: () => void;
     onAdopted: () => void;
 }) {
+    const { t: tr } = useLocale();
     const [members, setMembers] = useState<OrganizationMember[]>([]);
     const [loadError, setLoadError] = useState("");
     const [error, setError] = useState("");
@@ -75,14 +77,14 @@ export function OrganizationSettings({
         }
     }
     const roleOptions = [
-        { label: "Member", value: "member" as const },
-        ...(owner ? [{ label: "Admin", value: "admin" as const }] : []),
+        { label: tr("Member"), value: "member" as const },
+        ...(owner ? [{ label: tr("Admin"), value: "admin" as const }] : []),
     ];
     return (
         <Card
             title={
                 <Space>
-                    <TeamOutlined /> Organization settings
+                    <TeamOutlined /> {tr("Organization settings")}
                 </Space>
             }
             className="organization-settings"
@@ -93,13 +95,13 @@ export function OrganizationSettings({
             {manager && (
                 <div className="organization-form">
                     <div>
-                        <Typography.Text strong>Organization name</Typography.Text>
+                        <Typography.Text strong>{tr("Organization name")}</Typography.Text>
                         <div className="organization-inline">
                             <Input
                                 value={rename}
                                 onChange={(e) => setRename(e.target.value)}
                                 maxLength={120}
-                                aria-label="Organization name"
+                                aria-label={tr("Organization name")}
                                 disabled={busy}
                             />
                             <Button
@@ -114,23 +116,23 @@ export function OrganizationSettings({
                                     )
                                 }
                             >
-                                Save
+                                {tr("Save")}
                             </Button>
                         </div>
                     </div>
                     <div>
-                        <Typography.Text strong>Add registered member</Typography.Text>
+                        <Typography.Text strong>{tr("Add registered member")}</Typography.Text>
                         <div className="organization-inline organization-member-form">
                             <Input
-                                placeholder="Username or email"
+                                placeholder={tr("Username or email")}
                                 value={handle}
                                 onChange={(e) => setHandle(e.target.value)}
-                                aria-label="Organization member account"
+                                aria-label={tr("Organization member account")}
                                 maxLength={255}
                                 disabled={busy}
                             />
                             <Select
-                                aria-label="Organization member role"
+                                aria-label={tr("Organization member role")}
                                 value={role}
                                 options={roleOptions}
                                 onChange={setRole}
@@ -149,18 +151,19 @@ export function OrganizationSettings({
                                     })
                                 }
                             >
-                                Add
+                                {tr("Add")}
                             </Button>
                         </div>
                         <Typography.Text type="secondary">
-                            Members do not automatically gain access to Spaces. Add them in each
-                            Space's settings.
+                            {tr(
+                                "Members do not automatically gain access to Spaces. Add them in each Space's settings.",
+                            )}
                         </Typography.Text>
                     </div>
                 </div>
             )}
             <div className="organization-list-title">
-                <Typography.Text strong>Members</Typography.Text>
+                <Typography.Text strong>{tr("Members")}</Typography.Text>
                 <Button
                     size="small"
                     disabled={busy}
@@ -169,11 +172,11 @@ export function OrganizationSettings({
                         setRefresh((n) => n + 1);
                     }}
                 >
-                    Refresh
+                    {tr("Refresh")}
                 </Button>
             </div>
             {loading ? (
-                <Typography.Text type="secondary">Loading members…</Typography.Text>
+                <Typography.Text type="secondary">{tr("Loading members…")}</Typography.Text>
             ) : loadError ? (
                 <Alert type="error" message={loadError} />
             ) : (
@@ -215,8 +218,8 @@ export function OrganizationSettings({
                             )}
                             {editable && (
                                 <Popconfirm
-                                    title="Remove organization member?"
-                                    description="Remove their Space memberships first."
+                                    title={tr("Remove organization member?")}
+                                    description={tr("Remove their Space memberships first.")}
                                     onConfirm={() =>
                                         run(async () =>
                                             setMembers(await organizationApi.kick(base, member.id)),
@@ -224,7 +227,7 @@ export function OrganizationSettings({
                                     }
                                 >
                                     <Button danger size="small" disabled={busy}>
-                                        Remove
+                                        {tr("Remove")}
                                     </Button>
                                 </Popconfirm>
                             )}
@@ -234,18 +237,20 @@ export function OrganizationSettings({
             )}
             {manager && (
                 <div className="organization-adopt">
-                    <Typography.Text strong>Adopt an existing independent Space</Typography.Text>
+                    <Typography.Text strong>
+                        {tr("Adopt an existing independent Space")}
+                    </Typography.Text>
                     <Typography.Paragraph type="secondary">
-                        Only a Space owner can adopt it. Add every existing member to this
-                        organization first. Adoption is permanent; former members lose access to
-                        managed resources.
+                        {tr(
+                            "Only a Space owner can adopt it. Add every existing member to this organization first. Adoption is permanent; former members lose access to managed resources.",
+                        )}
                     </Typography.Paragraph>
                     <div className="organization-inline">
                         <Select
                             showSearch
                             optionFilterProp="label"
-                            aria-label="Independent Space to adopt"
-                            placeholder="Choose a Space"
+                            aria-label={tr("Independent Space to adopt")}
+                            placeholder={tr("Choose a Space")}
                             value={adoptId}
                             options={independent
                                 .filter((s) => s.role === "owner")
@@ -257,10 +262,11 @@ export function OrganizationSettings({
                             disabled={busy || !adoptId}
                             onClick={() =>
                                 Modal.confirm({
-                                    title: "Adopt this Space?",
-                                    content:
+                                    title: tr("Adopt this Space?"),
+                                    content: tr(
                                         "This permanently attaches the Space to the organization without moving or duplicating its data. Former Space members will no longer see its managed resources.",
-                                    okText: "Adopt Space",
+                                    ),
+                                    okText: tr("Adopt Space"),
                                     onOk: () =>
                                         run(async () => {
                                             if (adoptId) {
@@ -272,7 +278,7 @@ export function OrganizationSettings({
                                 })
                             }
                         >
-                            Adopt
+                            {tr("Adopt")}
                         </Button>
                     </div>
                 </div>
@@ -281,8 +287,10 @@ export function OrganizationSettings({
             {owner && (
                 <div className="organization-adopt">
                     <Popconfirm
-                        title="Delete this organization?"
-                        description="Only organizations with no Spaces, including deleted Spaces, can be deleted."
+                        title={tr("Delete this organization?")}
+                        description={tr(
+                            "Only organizations with no Spaces, including deleted Spaces, can be deleted.",
+                        )}
                         onConfirm={() =>
                             run(async () => {
                                 await organizationApi.remove(base);
@@ -291,7 +299,7 @@ export function OrganizationSettings({
                         }
                     >
                         <Button danger disabled={busy}>
-                            Delete empty organization
+                            {tr("Delete empty organization")}
                         </Button>
                     </Popconfirm>
                 </div>

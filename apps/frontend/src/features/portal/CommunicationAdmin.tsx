@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import {
     Alert,
     Button,
@@ -20,6 +21,7 @@ import { portalDate } from "./PortalApi";
 import { ticketError } from "../tickets/TicketApi";
 
 export function CommunicationAdmin({ space }: { space: string }) {
+    const { t: tr } = useLocale();
     const [data, setData] = useState<{ items: PortalInvite[]; mailConfigured: boolean } | null>(
         null,
     );
@@ -66,17 +68,17 @@ export function CommunicationAdmin({ space }: { space: string }) {
             <Alert
                 type="error"
                 message={error}
-                action={<Button onClick={() => setTick((n) => n + 1)}>Retry</Button>}
+                action={<Button onClick={() => setTick((n) => n + 1)}>{tr("Retry")}</Button>}
             />
         );
     if (!data || !templates) return <Skeleton active />;
     return (
         <div className="portal-communication-admin">
             <Card
-                title="Email invitations"
+                title={tr("Email invitations")}
                 extra={
                     <Button icon={<ReloadOutlined />} onClick={() => setTick((n) => n + 1)}>
-                        Refresh
+                        {tr("Refresh")}
                     </Button>
                 }
             >
@@ -108,7 +110,7 @@ export function CommunicationAdmin({ space }: { space: string }) {
                         style={{ flex: 1, margin: 0 }}
                     >
                         <Input
-                            aria-label="Invite email address"
+                            aria-label={tr("Invite email address")}
                             placeholder="customer@example.com"
                             maxLength={255}
                         />
@@ -120,14 +122,16 @@ export function CommunicationAdmin({ space }: { space: string }) {
                         loading={busy}
                         disabled={!data.mailConfigured}
                     >
-                        Send invitation
+                        {tr("Send invitation")}
                     </Button>
                 </Form>
                 {data.items.map((i) => (
                     <div className="portal-admin-row" key={i.id}>
                         <div>
                             <strong>{i.email}</strong>
-                            <p>Expires {portalDate(i.expiresAt)}</p>
+                            <p>
+                                {tr("Expires")} {portalDate(i.expiresAt)}
+                            </p>
                         </div>
                         <Space wrap>
                             <Tag
@@ -143,13 +147,13 @@ export function CommunicationAdmin({ space }: { space: string }) {
                             </Tag>
                             {i.state === "pending" && (
                                 <Popconfirm
-                                    title="Revoke this invitation?"
+                                    title={tr("Revoke this invitation?")}
                                     onConfirm={() =>
                                         run(() => communicationApi.revoke(space, i.id))
                                     }
                                 >
                                     <Button danger disabled={busy}>
-                                        Revoke
+                                        {tr("Revoke")}
                                     </Button>
                                 </Popconfirm>
                             )}
@@ -159,19 +163,19 @@ export function CommunicationAdmin({ space }: { space: string }) {
                 {!data.items.length && (
                     <Empty
                         image={Empty.PRESENTED_IMAGE_SIMPLE}
-                        description="No email invitations"
+                        description={tr("No email invitations")}
                     />
                 )}
             </Card>
             <Card
-                title="Saved replies"
+                title={tr("Saved replies")}
                 extra={
                     <Button
                         type="primary"
                         icon={<PlusOutlined />}
                         onClick={() => setEditing("new")}
                     >
-                        New reply
+                        {tr("New reply")}
                     </Button>
                 }
             >
@@ -186,15 +190,15 @@ export function CommunicationAdmin({ space }: { space: string }) {
                             <p className="portal-template-preview">{t.body}</p>
                         </div>
                         <Space>
-                            <Button onClick={() => setEditing(t)}>Edit</Button>
+                            <Button onClick={() => setEditing(t)}>{tr("Edit")}</Button>
                             <Popconfirm
-                                title="Delete saved reply?"
+                                title={tr("Delete saved reply?")}
                                 onConfirm={() =>
                                     run(() => communicationApi.deleteTemplate(space, t.id))
                                 }
                             >
                                 <Button danger disabled={busy}>
-                                    Delete
+                                    {tr("Delete")}
                                 </Button>
                             </Popconfirm>
                         </Space>
@@ -203,14 +207,14 @@ export function CommunicationAdmin({ space }: { space: string }) {
                 {!templates.length && (
                     <Empty
                         image={Empty.PRESENTED_IMAGE_SIMPLE}
-                        description="Create a reply for common questions"
+                        description={tr("Create a reply for common questions")}
                     />
                 )}
             </Card>
             {editing && (
                 <Modal
                     open
-                    title={editing === "new" ? "New saved reply" : "Edit saved reply"}
+                    title={editing === "new" ? tr("New saved reply") : tr("Edit saved reply")}
                     footer={null}
                     onCancel={busy ? undefined : () => setEditing(null)}
                     closable={!busy}
@@ -233,20 +237,20 @@ export function CommunicationAdmin({ space }: { space: string }) {
                     >
                         <Form.Item
                             name="title"
-                            label="Name"
+                            label={tr("Name")}
                             rules={[{ required: true, whitespace: true }]}
                         >
                             <Input maxLength={100} />
                         </Form.Item>
                         <Form.Item
                             name="body"
-                            label="Reply"
+                            label={tr("Reply")}
                             rules={[{ required: true, whitespace: true }]}
                         >
                             <Input.TextArea rows={6} maxLength={4000} showCount />
                         </Form.Item>
                         <Button type="primary" htmlType="submit" loading={busy} block>
-                            Save reply
+                            {tr("Save reply")}
                         </Button>
                     </Form>
                 </Modal>

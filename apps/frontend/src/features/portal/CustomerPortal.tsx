@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import {
     ArrowLeftOutlined,
     BookOutlined,
@@ -68,6 +69,7 @@ function SubmitService({
     close: () => void;
     done: (id: string) => void;
 }) {
+    const { t: tr } = useLocale();
     const [key] = useState(requestId);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
@@ -115,12 +117,12 @@ function SubmitService({
             <Form layout="vertical" onFinish={submit} disabled={busy} className="portal-form">
                 <Form.Item
                     name="title"
-                    label="Request title"
+                    label={tr("Request title")}
                     rules={[{ required: true, whitespace: true }]}
                 >
                     <Input maxLength={200} />
                 </Form.Item>
-                <Form.Item name="description" label="Description">
+                <Form.Item name="description" label={tr("Description")}>
                     <Input.TextArea rows={4} maxLength={4000} />
                 </Form.Item>
                 {service.fields.map((f) => (
@@ -143,13 +145,14 @@ function SubmitService({
                     </Form.Item>
                 ))}
                 <Button type="primary" htmlType="submit" loading={busy} block>
-                    Submit request
+                    {tr("Submit request")}
                 </Button>
             </Form>
         </Modal>
     );
 }
 function RequestDetail({ space, id, back }: { space: string; id: string; back: () => void }) {
+    const { t: tr } = useLocale();
     const [data, setData] = useState<PortalRequestDetail | null>(null);
     const [error, setError] = useState("");
     const [tick, setTick] = useState(0);
@@ -178,14 +181,14 @@ function RequestDetail({ space, id, back }: { space: string; id: string; back: (
     return (
         <div className="portal-detail">
             <Button type="text" icon={<ArrowLeftOutlined />} onClick={back}>
-                My requests
+                {tr("My requests")}
             </Button>
             {error ? (
                 <Alert
                     type="error"
                     showIcon
                     message={error}
-                    action={<Button onClick={() => setTick((n) => n + 1)}>Retry</Button>}
+                    action={<Button onClick={() => setTick((n) => n + 1)}>{tr("Retry")}</Button>}
                 />
             ) : data ? (
                 <>
@@ -196,7 +199,7 @@ function RequestDetail({ space, id, back }: { space: string; id: string; back: (
                         </Space>
                         <h1>{data.title}</h1>
                         <p className="portal-muted">{data.service}</p>
-                        <p className="portal-text">{data.description || "No description"}</p>
+                        <p className="portal-text">{data.description || tr("No description")}</p>
                         {data.answers.map((a) => (
                             <div className="portal-answer" key={a.label}>
                                 <strong>{a.label}</strong>
@@ -220,6 +223,7 @@ function RequestDetail({ space, id, back }: { space: string; id: string; back: (
     );
 }
 function WorkspacePortal({ space }: { space: PortalSpace }) {
+    const { t: tr } = useLocale();
     const [tab, setTab] = useState("Services");
     const [search, setSearch] = useState("");
     const [catalog, setCatalog] = useState<{
@@ -286,13 +290,13 @@ function WorkspacePortal({ space }: { space: PortalSpace }) {
         <>
             <section className="portal-hero">
                 <div>
-                    <p className="portal-eyebrow">SERVICE DESK</p>
-                    <h1>How can we help?</h1>
+                    <p className="portal-eyebrow">{tr("SERVICE DESK")}</p>
+                    <h1>{tr("How can we help?")}</h1>
                     <p>Submit a request, track progress or find answers in {space.name}.</p>
                 </div>
                 <Input
                     prefix={<SearchOutlined />}
-                    placeholder="Search services or articles"
+                    placeholder={tr("Search services or articles")}
                     value={search}
                     onChange={(e) => {
                         setSearch(e.target.value);
@@ -316,7 +320,7 @@ function WorkspacePortal({ space }: { space: PortalSpace }) {
                     onChange={setTab}
                 />
                 <Button icon={<ReloadOutlined />} onClick={() => setTick((n) => n + 1)}>
-                    Refresh
+                    {tr("Refresh")}
                 </Button>
             </div>
             {err ? (
@@ -327,7 +331,7 @@ function WorkspacePortal({ space }: { space: PortalSpace }) {
                 <PortalInbox space={space.id} open={open} changed={() => setTick((n) => n + 1)} />
             ) : tab === "Services" ? (
                 <>
-                    <h2>Service catalog</h2>
+                    <h2>{tr("Service catalog")}</h2>
                     <div className="portal-grid">
                         {catalog.services
                             .filter((f) => matches(f.name + " " + f.description))
@@ -337,24 +341,26 @@ function WorkspacePortal({ space }: { space: PortalSpace }) {
                                         <FileTextOutlined />
                                     </div>
                                     <h3>{f.name}</h3>
-                                    <p>{f.description || "Send a request to the support team."}</p>
+                                    <p>
+                                        {f.description || tr("Send a request to the support team.")}
+                                    </p>
                                     <Button
                                         type="primary"
                                         icon={<PlusOutlined />}
                                         onClick={() => setService(f)}
                                     >
-                                        Request service
+                                        {tr("Request service")}
                                     </Button>
                                 </Card>
                             ))}
                     </div>
                     {!catalog.services.some((f) => matches(f.name + " " + f.description)) && (
-                        <Empty description="No matching services" />
+                        <Empty description={tr("No matching services")} />
                     )}
                 </>
             ) : tab === "Knowledge base" ? (
                 <>
-                    <h2>Knowledge base</h2>
+                    <h2>{tr("Knowledge base")}</h2>
                     <div className="portal-grid">
                         {catalog.articles
                             .filter((a) => matches(a.title + " " + a.category + " " + a.body))
@@ -365,17 +371,19 @@ function WorkspacePortal({ space }: { space: PortalSpace }) {
                                     </div>
                                     <Tag>{a.category}</Tag>
                                     <h3>{a.title}</h3>
-                                    <Button onClick={() => setArticle(a)}>Read article</Button>
+                                    <Button onClick={() => setArticle(a)}>
+                                        {tr("Read article")}
+                                    </Button>
                                 </Card>
                             ))}
                     </div>
                     {!catalog.articles.some((a) =>
                         matches(a.title + " " + a.category + " " + a.body),
-                    ) && <Empty description="No matching articles" />}
+                    ) && <Empty description={tr("No matching articles")} />}
                 </>
             ) : (
                 <>
-                    <h2>My requests</h2>
+                    <h2>{tr("My requests")}</h2>
                     <div className="portal-list">
                         {requests.items.map((r) => (
                             <button
@@ -394,14 +402,16 @@ function WorkspacePortal({ space }: { space: PortalSpace }) {
                             </button>
                         ))}
                     </div>
-                    {!requests.items.length && <Empty description="No requests yet" />}
+                    {!requests.items.length && <Empty description={tr("No requests yet")} />}
                     <Space>
                         <Button disabled={page === 1} onClick={() => setPage((n) => n - 1)}>
-                            Previous
+                            {tr("Previous")}
                         </Button>
-                        <span>Page {page}</span>
+                        <span>
+                            {tr("Page")} {page}
+                        </span>
                         <Button disabled={!requests.hasMore} onClick={() => setPage((n) => n + 1)}>
-                            Next
+                            {tr("Next")}
                         </Button>
                     </Space>
                 </>
@@ -421,7 +431,7 @@ function WorkspacePortal({ space }: { space: PortalSpace }) {
                 <Modal
                     open
                     title={article.title}
-                    footer={<Button onClick={() => setArticle(null)}>Close</Button>}
+                    footer={<Button onClick={() => setArticle(null)}>{tr("Close")}</Button>}
                     onCancel={() => setArticle(null)}
                 >
                     <Tag>{article.category}</Tag>
@@ -432,6 +442,7 @@ function WorkspacePortal({ space }: { space: PortalSpace }) {
     );
 }
 export default function CustomerPortal() {
+    const { t: tr } = useLocale();
     const { account, logout } = useAuth();
     const location = useLocation(),
         navigate = useNavigate();
@@ -479,12 +490,12 @@ export default function CustomerPortal() {
                 <Link to="/portal" className="portal-brand">
                     <img src="/favicon.png" alt="" />
                     <strong>NhipFlow</strong>
-                    <span>Support</span>
+                    <span>{tr("Support")}</span>
                 </Link>
                 <div className="portal-top-actions">
                     {space && (
                         <Select
-                            aria-label="Service desk"
+                            aria-label={tr("Service desk")}
                             value={space.id}
                             options={spaces?.map((s) => ({ label: s.name, value: s.id }))}
                             onChange={(id) => setParams({ space: id })}
@@ -492,10 +503,10 @@ export default function CustomerPortal() {
                     )}
                     <span>{account?.fullName}</span>
                     <Link to="/dashboard">
-                        <Button>Workspace</Button>
+                        <Button>{tr("Workspace")}</Button>
                     </Link>
                     <Button
-                        aria-label="Sign out"
+                        aria-label={tr("Sign out")}
                         icon={<LogoutOutlined />}
                         onClick={() => void logout().catch((e) => setError(ticketError(e)))}
                     />
@@ -503,7 +514,7 @@ export default function CustomerPortal() {
             </header>
             <main className="portal-main">
                 {invite && (
-                    <Card className="portal-invite-card" title="Service desk invitation">
+                    <Card className="portal-invite-card" title={tr("Service desk invitation")}>
                         <p>
                             Accept the invitation while signed in with the email that received it.
                             You are signed in as {account?.email}.
@@ -515,7 +526,7 @@ export default function CustomerPortal() {
                                 loading={inviteBusy}
                                 onClick={() => void acceptInvite()}
                             >
-                                Accept invitation
+                                {tr("Accept invitation")}
                             </Button>
                             <Button
                                 disabled={inviteBusy}
@@ -523,7 +534,7 @@ export default function CustomerPortal() {
                                     navigate(location.pathname + location.search, { replace: true })
                                 }
                             >
-                                Dismiss
+                                {tr("Dismiss")}
                             </Button>
                         </Space>
                     </Card>
@@ -532,7 +543,9 @@ export default function CustomerPortal() {
                     <Alert
                         type="error"
                         message={error}
-                        action={<Button onClick={() => setTick((n) => n + 1)}>Retry</Button>}
+                        action={
+                            <Button onClick={() => setTick((n) => n + 1)}>{tr("Retry")}</Button>
+                        }
                     />
                 ) : !spaces ? (
                     <Skeleton active />
@@ -541,7 +554,9 @@ export default function CustomerPortal() {
                 ) : (
                     <Card>
                         <Empty description="You have not been granted access to a service desk. Ask its administrator to add your registered account." />
-                        <Button onClick={() => setTick((n) => n + 1)}>Check access again</Button>
+                        <Button onClick={() => setTick((n) => n + 1)}>
+                            {tr("Check access again")}
+                        </Button>
                     </Card>
                 )}
             </main>

@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { Alert, Button, Form, Input, Modal, Select, Tag } from "antd";
 import { useState } from "react";
 import type { RequestForm } from "@ticket/shared";
@@ -18,6 +19,7 @@ export function RequestSubmit({
     close: () => void;
     done: (ticketId: string) => void;
 }) {
+    const { t: tr } = useLocale();
     const [key] = useState(requestId);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
@@ -57,9 +59,13 @@ export function RequestSubmit({
             maskClosable={!busy}
         >
             <div className="request-submit-intro">
-                <p>{form.description || "Complete this form to create a request."}</p>
-                <Tag>Reviewer: {form.reviewerName}</Tag>
-                <Tag>{form.priority} priority</Tag>
+                <p>{form.description || tr("Complete this form to create a request.")}</p>
+                <Tag>
+                    {tr("Reviewer:")} {form.reviewerName}
+                </Tag>
+                <Tag>
+                    {form.priority} {tr("priority")}
+                </Tag>
             </div>
             <Alert
                 className="request-alert"
@@ -78,9 +84,9 @@ export function RequestSubmit({
             ) : null}
             {form.governance?.sla && (
                 <p className="request-muted">
-                    Response target: {form.governance.sla.responseMinutes} min · resolution:{" "}
+                    {tr("Response target:")} {form.governance.sla.responseMinutes} min · resolution:{" "}
                     {form.governance.sla.resolutionMinutes} min (
-                    {form.governance.sla.calendar ? "working hours" : "24/7"})
+                    {form.governance.sla.calendar ? tr("working hours") : "24/7"})
                 </p>
             )}
             {(!canSubmit || !form.enabled) && (
@@ -89,7 +95,9 @@ export function RequestSubmit({
                     showIcon
                     type="warning"
                     message={
-                        !form.enabled ? "This form is closed." : "Viewers cannot submit requests."
+                        !form.enabled
+                            ? tr("This form is closed.")
+                            : tr("Viewers cannot submit requests.")
                     }
                 />
             )}
@@ -102,16 +110,16 @@ export function RequestSubmit({
             >
                 <Form.Item
                     name="title"
-                    label="Request title"
-                    rules={[{ required: true, whitespace: true, message: "Enter a title" }]}
+                    label={tr("Request title")}
+                    rules={[{ required: true, whitespace: true, message: tr("Enter a title") }]}
                 >
-                    <Input maxLength={200} placeholder="Give your request a clear title" />
+                    <Input maxLength={200} placeholder={tr("Give your request a clear title")} />
                 </Form.Item>
-                <Form.Item name="description" label="Description">
+                <Form.Item name="description" label={tr("Description")}>
                     <Input.TextArea
                         rows={4}
                         maxLength={4000}
-                        placeholder="Describe what you need."
+                        placeholder={tr("Describe what you need.")}
                         showCount
                     />
                 </Form.Item>
@@ -126,7 +134,7 @@ export function RequestSubmit({
                                       {
                                           required: true,
                                           whitespace: true,
-                                          message: "This question is required",
+                                          message: tr("This question is required"),
                                       },
                                   ]
                                 : []
@@ -135,7 +143,7 @@ export function RequestSubmit({
                         {f.kind === "select" ? (
                             <Select
                                 allowClear
-                                placeholder="Select an option"
+                                placeholder={tr("Select an option")}
                                 options={f.options.map((o) => ({ value: o, label: o }))}
                             />
                         ) : f.kind === "textarea" ? (
@@ -147,7 +155,7 @@ export function RequestSubmit({
                 ))}
                 <div className="request-modal-actions">
                     <Button disabled={busy} onClick={close}>
-                        Cancel
+                        {tr("Cancel")}
                     </Button>
                     <Button
                         type="primary"
@@ -155,7 +163,7 @@ export function RequestSubmit({
                         loading={busy}
                         disabled={!canSubmit || !form.enabled}
                     >
-                        Submit request
+                        {tr("Submit request")}
                     </Button>
                 </div>
             </Form>

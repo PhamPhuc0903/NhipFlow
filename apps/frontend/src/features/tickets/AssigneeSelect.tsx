@@ -1,6 +1,8 @@
-import { UserAddOutlined, CheckOutlined } from "@ant-design/icons";
+import { useLocale } from "../../i18n/LocaleContext";
+import { UserAddOutlined, CheckOutlined, CloseOutlined } from "@ant-design/icons";
 import { Avatar, Button, Input, Popover, Space, Tooltip } from "antd";
-import { useState } from "react";
+import { useId, useRef, useState } from "react";
+import type { InputRef } from "antd";
 import type { WorkspaceMember } from "@ticket/shared";
 
 const avatarColors = [
@@ -36,7 +38,16 @@ export function AssigneeSelect({
     disabled?: boolean;
     showSingleName?: boolean;
 }) {
+    const { t: tr } = useLocale();
     const [open, setOpen] = useState(false);
+    const popoverId = useId();
+    const trigger = useRef<HTMLButtonElement | HTMLAnchorElement>(null);
+    const searchInput = useRef<InputRef>(null);
+    const close = () => {
+        setOpen(false);
+        setQuery("");
+        trigger.current?.focus();
+    };
     const [query, setQuery] = useState("");
     const selected = value.map(
         (id) =>
@@ -50,14 +61,28 @@ export function AssigneeSelect({
         member.fullName.toLowerCase().includes(query.trim().toLowerCase()),
     );
     const content = (
-        <div className="assignee-popover">
+        <div
+            className="assignee-popover"
+            id={popoverId}
+            role="dialog"
+            aria-label={tr("Choose assignees")}
+            aria-modal={false}
+            onKeyDown={(event) => {
+                if (event.key === "Escape") {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    close();
+                }
+            }}
+        >
             <div className="assignee-heading">
-                Assignees <span>{members.length}</span>
+                {tr("Assignees")} <span>{members.length}</span>
             </div>
             <Input
+                ref={searchInput}
                 size="small"
-                aria-label="Search members"
-                placeholder="Search members"
+                aria-label={tr("Search members")}
+                placeholder={tr("Search members")}
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
             />
@@ -88,20 +113,33 @@ export function AssigneeSelect({
                         {value.includes(member.id) && <CheckOutlined aria-hidden />}
                     </button>
                 ))}
-                {!visible.length && <span className="ticket-muted">No members found</span>}
+                {!visible.length && <span className="ticket-muted">{tr("No members found")}</span>}
             </div>
-            {!!value.length && (
-                <Button type="link" size="small" onClick={() => onChange?.([])} disabled={disabled}>
-                    Clear assignees
+            <div className="assignee-actions">
+                {!!value.length && (
+                    <Button
+                        type="link"
+                        size="small"
+                        onClick={() => onChange?.([])}
+                        disabled={disabled}
+                    >
+                        {tr("Clear assignees")}
+                    </Button>
+                )}
+                <Button size="small" icon={<CloseOutlined />} onClick={close}>
+                    {tr("Close")}
                 </Button>
-            )}
+            </div>
         </div>
     );
     return (
         <Popover
             trigger="click"
             placement="bottomLeft"
-            open={!disabled && open}
+            open={open}
+            afterOpenChange={(next) => {
+                if (next) searchInput.current?.focus();
+            }}
             onOpenChange={(next) => {
                 setOpen(next);
                 if (!next) setQuery("");
@@ -109,11 +147,20 @@ export function AssigneeSelect({
             content={content}
         >
             <Button
+                ref={trigger}
                 type="text"
                 size="small"
                 disabled={disabled}
                 className="assignee-trigger"
-                aria-label="Assign members"
+                aria-label={
+                    "Assign members: " +
+                    (selected.length
+                        ? selected.map((member) => member.fullName).join(", ")
+                        : "unassigned")
+                }
+                aria-haspopup="dialog"
+                aria-expanded={open}
+                aria-controls={open ? popoverId : undefined}
             >
                 {selected.length ? (
                     <Space size={2}>

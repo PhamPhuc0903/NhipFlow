@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { Alert, Badge, Button, Card, Empty, Skeleton, Space, Switch, Tag } from "antd";
 import { BellOutlined, CheckOutlined } from "@ant-design/icons";
 import { useEffect, useState } from "react";
@@ -18,6 +19,7 @@ const labels: Record<PortalEventKind, string> = {
     attachment: "Support team shared a file",
 };
 export function PortalInboxBadge({ space, tick }: { space: string; tick: number }) {
+    const { t: tr } = useLocale();
     const [unread, setUnread] = useState(0);
     useEffect(() => {
         const c = new AbortController();
@@ -38,7 +40,7 @@ export function PortalInboxBadge({ space, tick }: { space: string; tick: number 
     return (
         <Badge count={unread} size="small" offset={[7, -1]}>
             <span className="portal-updates-label">
-                <BellOutlined /> Updates
+                <BellOutlined /> {tr("Updates")}
             </span>
         </Badge>
     );
@@ -52,6 +54,7 @@ export function PortalInbox({
     open: (id: string) => void;
     changed: () => void;
 }) {
+    const { t: tr } = useLocale();
     const [data, setData] = useState<Inbox | null>(null),
         [error, setError] = useState(""),
         [page, setPage] = useState(1),
@@ -95,14 +98,14 @@ export function PortalInbox({
     }
     return (
         <Card
-            title="Request updates"
+            title={tr("Request updates")}
             extra={
                 <Button
                     icon={<CheckOutlined />}
                     disabled={busy || !data?.unread}
                     onClick={() => void run(() => communicationApi.read(space, null))}
                 >
-                    Mark all read
+                    {tr("Mark all read")}
                 </Button>
             }
         >
@@ -111,7 +114,7 @@ export function PortalInbox({
                     type="error"
                     showIcon
                     message={error}
-                    action={<Button onClick={() => setTick((n) => n + 1)}>Retry</Button>}
+                    action={<Button onClick={() => setTick((n) => n + 1)}>{tr("Retry")}</Button>}
                 />
             )}
             {!data ? (
@@ -120,14 +123,14 @@ export function PortalInbox({
                 <>
                     <div className="portal-inbox-settings">
                         <div>
-                            <strong>Email updates</strong>
+                            <strong>{tr("Email updates")}</strong>
                             <p>
                                 Receive an email when your requests change. No private ticket
                                 details are sent.
                             </p>
                         </div>
                         <Switch
-                            aria-label="Email updates"
+                            aria-label={tr("Email updates")}
                             checked={data.emailEnabled}
                             disabled={busy}
                             onChange={(value) =>
@@ -157,20 +160,22 @@ export function PortalInbox({
                                     {e.title} · {portalDate(e.createdAt)}
                                 </span>
                             </div>
-                            {!e.read && <Tag color="blue">New</Tag>}
+                            {!e.read && <Tag color="blue">{tr("New")}</Tag>}
                         </button>
                     ))}
-                    {!data.items.length && <Empty description="No request updates yet" />}
+                    {!data.items.length && <Empty description={tr("No request updates yet")} />}
                     <Space>
                         <Button disabled={page === 1 || busy} onClick={() => setPage((n) => n - 1)}>
-                            Previous
+                            {tr("Previous")}
                         </Button>
-                        <span>Page {page}</span>
+                        <span>
+                            {tr("Page")} {page}
+                        </span>
                         <Button
                             disabled={!data.hasMore || busy}
                             onClick={() => setPage((n) => n + 1)}
                         >
-                            Next
+                            {tr("Next")}
                         </Button>
                     </Space>
                 </>

@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import {
     ApartmentOutlined,
     ArrowRightOutlined,
@@ -42,10 +43,11 @@ import { pretty } from "./WorkflowLabels";
 import "./Workflows.css";
 
 function RuleDescription({ rule }: { rule: AutomationRule }) {
+    const { t: tr } = useLocale();
     return (
         <div className="workflow-flow">
             <span>
-                <span className="workflow-flow-label">When</span>
+                <span className="workflow-flow-label">{tr("When")}</span>
                 {rule.trigger === "created"
                     ? "Ticket created" +
                       (rule.targetStatus ? " · " + pretty(rule.targetStatus) : "")
@@ -53,13 +55,13 @@ function RuleDescription({ rule }: { rule: AutomationRule }) {
             </span>
             {rule.conditionPriority && (
                 <span>
-                    <span className="workflow-flow-label">If</span>
-                    {pretty(rule.conditionPriority)} priority
+                    <span className="workflow-flow-label">{tr("If")}</span>
+                    {pretty(rule.conditionPriority)} {tr("priority")}
                 </span>
             )}
             <ArrowRightOutlined className="workflow-arrow" />
             <span>
-                <span className="workflow-flow-label">Then</span>
+                <span className="workflow-flow-label">{tr("Then")}</span>
                 {rule.action.kind === "priority"
                     ? "Set " + pretty(rule.action.priority) + " priority"
                     : "Set due in " + rule.action.days + " days (if missing)"}
@@ -77,6 +79,7 @@ function SpaceWorkflows({
     tab: WorkflowKind;
     setTab: (tab: WorkflowKind) => void;
 }) {
+    const { t: tr } = useLocale();
     const [data, setData] = useState<WorkflowData | null>(null);
     const [members, setMembers] = useState<WorkspaceMember[]>([]);
     const [error, setError] = useState("");
@@ -130,9 +133,9 @@ function SpaceWorkflows({
     const edit = (mode: EditorMode, item?: WorkflowRecord) => setEditor({ mode, item });
     const remove = (kind: WorkflowKind, id: string) => (
         <Popconfirm
-            title="Delete this configuration?"
-            description="Previously created tickets are kept."
-            okText="Delete"
+            title={tr("Delete this configuration?")}
+            description={tr("Previously created tickets are kept.")}
+            okText={tr("Delete")}
             okButtonProps={{ danger: true }}
             onConfirm={() => mutate(() => workflowApi.remove(space.id, kind, id), "Deleted")}
             disabled={busy}
@@ -142,13 +145,13 @@ function SpaceWorkflows({
                 danger
                 size="small"
                 icon={<DeleteOutlined />}
-                aria-label="Delete configuration"
+                aria-label={tr("Delete configuration")}
                 disabled={busy}
             />
         </Popconfirm>
     );
     const editButton = (kind: EditorMode, item: WorkflowRecord) => (
-        <Tooltip title="Edit">
+        <Tooltip title={tr("Edit")}>
             <Button
                 type="text"
                 size="small"
@@ -163,7 +166,11 @@ function SpaceWorkflows({
         const canToggle = kind === "rules" ? manage : item.enabled || write;
         return (
             <Popconfirm
-                title={item.enabled ? "Pause this configuration?" : "Enable this configuration?"}
+                title={
+                    item.enabled
+                        ? tr("Pause this configuration?")
+                        : tr("Enable this configuration?")
+                }
                 description={
                     kind === "recurring" && !item.enabled
                         ? "If the next date has passed, one ticket will be created on the next worker scan."
@@ -185,13 +192,13 @@ function SpaceWorkflows({
                 disabled={!canToggle || busy}
             >
                 <Button size="small" disabled={!canToggle || busy}>
-                    {item.enabled ? "Pause" : "Enable"}
+                    {item.enabled ? tr("Pause") : tr("Enable")}
                 </Button>
             </Popconfirm>
         );
     };
     const chip = (enabled: boolean) => (
-        <Tag color={enabled ? "green" : "default"}>{enabled ? "Active" : "Paused"}</Tag>
+        <Tag color={enabled ? "green" : "default"}>{enabled ? tr("Active") : tr("Paused")}</Tag>
     );
     function templateCard(t: TicketTemplate) {
         const d = t.draft;
@@ -210,11 +217,22 @@ function SpaceWorkflows({
                 </div>
                 <h3>{t.name}</h3>
                 <strong className="workflow-ticket-title">{d.title}</strong>
-                <p className="workflow-description">{d.description || "No description"}</p>
+                <p className="workflow-description">{d.description || tr("No description")}</p>
                 <div className="workflow-meta">
-                    <Tag>{pretty(d.priority)} priority</Tag>
-                    {d.estimate !== null && <Tag>{d.estimate}h</Tag>}
-                    {!!d.assignees.length && <Tag>{d.assignees.length} assigned</Tag>}
+                    <Tag>
+                        {pretty(d.priority)} {tr("priority")}
+                    </Tag>
+                    {d.estimate !== null && (
+                        <Tag>
+                            {d.estimate}
+                            {tr("h")}
+                        </Tag>
+                    )}
+                    {!!d.assignees.length && (
+                        <Tag>
+                            {d.assignees.length} {tr("assigned")}
+                        </Tag>
+                    )}
                 </div>
                 <div className="workflow-tags">
                     {d.tags.slice(0, 4).map((tag) => (
@@ -229,7 +247,7 @@ function SpaceWorkflows({
                         onClick={() => edit("use", t)}
                         disabled={busy}
                     >
-                        Use template
+                        {tr("Use template")}
                     </Button>
                 )}
             </Card>
@@ -256,25 +274,25 @@ function SpaceWorkflows({
                 </div>
                 <div className="workflow-details">
                     <div>
-                        <small>Repeats</small>
+                        <small>{tr("Repeats")}</small>
                         <strong>{pretty(t.cadence)}</strong>
                     </div>
                     <div>
-                        <small>Next occurrence</small>
+                        <small>{tr("Next occurrence")}</small>
                         <strong>{t.nextDate}</strong>
                     </div>
                     <div>
-                        <small>Deadline</small>
+                        <small>{tr("Deadline")}</small>
                         <strong>
                             {t.dueDays === null
-                                ? "None"
+                                ? tr("None")
                                 : t.dueDays === 0
-                                  ? "Same day"
+                                  ? tr("Same day")
                                   : "+" + t.dueDays + " days"}
                         </strong>
                     </div>
                     <div>
-                        <small>Tickets created</small>
+                        <small>{tr("Tickets created")}</small>
                         <strong>{t.runCount}</strong>
                     </div>
                 </div>
@@ -283,10 +301,10 @@ function SpaceWorkflows({
                 )}
                 {t.lastRunDate && (
                     <div className="workflow-last">
-                        Last run: {t.lastRunDate}{" "}
+                        {tr("Last run:")} {t.lastRunDate}{" "}
                         {t.lastTicketId && (
                             <Link to={"/tasks/tickets/" + t.lastTicketId}>
-                                Open ticket <ArrowRightOutlined />
+                                {tr("Open ticket")} <ArrowRightOutlined />
                             </Link>
                         )}
                     </div>
@@ -306,7 +324,7 @@ function SpaceWorkflows({
                             {r.name} {chip(r.enabled)}
                         </h3>
                         <p>
-                            {r.runCount} {r.runCount === 1 ? "change" : "changes"} applied
+                            {r.runCount} {r.runCount === 1 ? tr("change") : tr("changes")} applied
                             {r.lastRunAt ? " · Last run " + r.lastRunAt : " · Not run yet"}
                         </p>
                     </div>
@@ -322,19 +340,19 @@ function SpaceWorkflows({
     }
     const section = {
         templates: {
-            title: "Ticket templates",
+            title: tr("Ticket templates"),
             description: "Reusable ticket drafts shared with this Space.",
             button: "New template",
             canAdd: manage,
         },
         recurring: {
-            title: "Recurring tasks",
+            title: tr("Recurring tasks"),
             description: "Your personal schedules create tickets automatically in this Space.",
             button: "New recurring task",
             canAdd: write,
         },
         rules: {
-            title: "Automation rules",
+            title: tr("Automation rules"),
             description:
                 "When an authorized user creates or moves a ticket, apply a configured action. Oldest matching rule wins for each field.",
             button: "New rule",
@@ -354,7 +372,7 @@ function SpaceWorkflows({
                             key: "templates",
                             label: (
                                 <span>
-                                    <FileTextOutlined /> Templates
+                                    <FileTextOutlined /> {tr("Templates")}
                                     {data ? " (" + data.templates.length + ")" : ""}
                                 </span>
                             ),
@@ -363,7 +381,7 @@ function SpaceWorkflows({
                             key: "recurring",
                             label: (
                                 <span>
-                                    <SyncOutlined /> Recurring
+                                    <SyncOutlined /> {tr("Recurring")}
                                     {data ? " (" + data.recurring.length + ")" : ""}
                                 </span>
                             ),
@@ -374,7 +392,7 @@ function SpaceWorkflows({
                                       key: "rules",
                                       label: (
                                           <span>
-                                              <ThunderboltOutlined /> Rules
+                                              <ThunderboltOutlined /> {tr("Rules")}
                                               {data ? " (" + data.rules.length + ")" : ""}
                                           </span>
                                       ),
@@ -383,10 +401,10 @@ function SpaceWorkflows({
                             : []),
                     ]}
                 />
-                <Tooltip title="Refresh workflows">
+                <Tooltip title={tr("Refresh workflows")}>
                     <Button
                         icon={<ReloadOutlined />}
-                        aria-label="Refresh workflows"
+                        aria-label={tr("Refresh workflows")}
                         onClick={refresh}
                     />
                 </Tooltip>
@@ -414,7 +432,7 @@ function SpaceWorkflows({
                     message={error}
                     action={
                         <Button size="small" onClick={refresh}>
-                            Retry
+                            {tr("Retry")}
                         </Button>
                     }
                 />
@@ -465,6 +483,7 @@ function SpaceWorkflows({
 }
 
 export default function WorkflowsPage() {
+    const { t: tr } = useLocale();
     const { workspaces, error } = useWorkspaces();
     const [params, setParams] = useSearchParams();
     const selected = params.get("space");
@@ -475,18 +494,18 @@ export default function WorkflowsPage() {
         <div className="tm-feature-page workflows-page">
             <div className="tm-page-heading">
                 <div>
-                    <h1>Workflows</h1>
+                    <h1>{tr("Workflows")}</h1>
                     <p className="tm-page-subtitle">
-                        Standardize recurring work and automate routine ticket updates.
+                        {tr("Standardize recurring work and automate routine ticket updates.")}
                     </p>
                 </div>
                 <div className="workflow-space-select">
                     <ApartmentOutlined />
                     <Select
-                        aria-label="Workflow space"
+                        aria-label={tr("Workflow space")}
                         value={space?.id}
                         options={(workspaces ?? []).map((s) => ({ value: s.id, label: s.name }))}
-                        placeholder="Choose a Space"
+                        placeholder={tr("Choose a Space")}
                         onChange={(id) => setParams({ space: id, tab })}
                     />
                 </div>
@@ -506,11 +525,11 @@ export default function WorkflowsPage() {
                         <Empty
                             description={
                                 workspaces.length
-                                    ? "This Space is unavailable. Choose another Space."
-                                    : "Create a Space to get started."
+                                    ? tr("This Space is unavailable. Choose another Space.")
+                                    : tr("Create a Space to get started.")
                             }
                         >
-                            <Link to="/spaces">Go to Spaces</Link>
+                            <Link to="/spaces">{tr("Go to Spaces")}</Link>
                         </Empty>
                     </Card>
                 )

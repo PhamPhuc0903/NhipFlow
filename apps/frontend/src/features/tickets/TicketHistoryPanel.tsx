@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { ClockCircleOutlined, ReloadOutlined } from "@ant-design/icons";
 import { Alert, Button, Empty, Spin } from "antd";
 import type { TicketHistoryEntry } from "@ticket/shared";
@@ -17,6 +18,7 @@ function load(id: string, before?: string, signal?: AbortSignal) {
     ).then((r) => r.data);
 }
 export function TicketHistoryPanel({ ticketId }: { ticketId: string }) {
+    const { t: tr } = useLocale();
     const [open, setOpen] = useState(false),
         [page, setPage] = useState<Page | null>(null),
         [error, setError] = useState(""),
@@ -55,18 +57,18 @@ export function TicketHistoryPanel({ ticketId }: { ticketId: string }) {
         }
     }
     return (
-        <section className="ticket-extra-panel" aria-label="Ticket history">
+        <section className="ticket-extra-panel" aria-label={tr("Ticket history")}>
             <div className="extra-panel-heading">
                 <h2>
-                    <ClockCircleOutlined /> History
+                    <ClockCircleOutlined /> {tr("History")}
                 </h2>
                 <div>
                     <Button type="text" size="small" onClick={() => setOpen((v) => !v)}>
-                        {open ? "Hide history" : "Show history"}
+                        {open ? tr("Hide history") : tr("Show history")}
                     </Button>
                     {open && (
                         <Button
-                            aria-label="Refresh history"
+                            aria-label={tr("Refresh history")}
                             type="text"
                             size="small"
                             icon={<ReloadOutlined />}
@@ -96,7 +98,7 @@ export function TicketHistoryPanel({ ticketId }: { ticketId: string }) {
                                                 {f.name}
                                                 {f.from !== undefined
                                                     ? " · " + f.from + " → " + f.to
-                                                    : " changed"}
+                                                    : tr("changed")}
                                             </div>
                                         ))}
                                     </div>
@@ -106,12 +108,12 @@ export function TicketHistoryPanel({ ticketId }: { ticketId: string }) {
                     ) : (
                         <Empty
                             image={Empty.PRESENTED_IMAGE_SIMPLE}
-                            description="No recorded activity"
+                            description={tr("No recorded activity")}
                         />
                     )}
                     {page?.next && (
                         <Button size="small" loading={busy} onClick={() => void more()}>
-                            Load older activity
+                            {tr("Load older activity")}
                         </Button>
                     )}
                 </>

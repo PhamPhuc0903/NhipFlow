@@ -1,9 +1,10 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { PageErrorBoundary } from "../../components/PageErrorBoundary";
 import { TimerProvider } from "../../features/personal/TimerProvider";
 import { TimerDialog } from "../../features/personal/TimerControls";
 import { LiveConnection } from "../../features/realtime/LiveConnection";
 import { Drawer } from "antd";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Outlet, useLocation, useMatch } from "react-router-dom";
 import { BreadCrumbs } from "../BreadCrumbs";
 import { Header } from "../Header";
@@ -27,7 +28,20 @@ export const MainLayout = () => {
 };
 
 function AccountLayout({ accountId }: { accountId: string }) {
+    const { t: tr } = useLocale();
     const { pathname } = useLocation();
+    const mainRef = useRef<HTMLElement>(null);
+    const focusedPath = useRef(pathname);
+    useEffect(() => {
+        if (focusedPath.current === pathname) return;
+        focusedPath.current = pathname;
+        // Leave query-only filter changes alone. On navigation, skip the persistent shell.
+        const frame = requestAnimationFrame(() => {
+            mainRef.current?.scrollTo({ top: 0, left: 0, behavior: "instant" });
+            mainRef.current?.focus({ preventScroll: true });
+        });
+        return () => cancelAnimationFrame(frame);
+    }, [pathname]);
     const preferencesKey = navigationStorageKey(accountId);
     const [preferences, setPreferences] = useState(() => {
         try {
@@ -114,6 +128,16 @@ function AccountLayout({ accountId }: { accountId: string }) {
                     <TimerDialog />
                     <TicketTabContext.Provider value={{ titles, remember, recents }}>
                         <div className="main-layout">
+                            <a
+                                className="workspace-skip-link"
+                                href="#workspace-main"
+                                onClick={(event) => {
+                                    event.preventDefault();
+                                    mainRef.current?.focus();
+                                }}
+                            >
+                                {tr("Skip to main content")}
+                            </a>
                             {!isMobile && (
                                 <SideBar
                                     collapsed={preferences.collapsed}
@@ -134,7 +158,12 @@ function AccountLayout({ accountId }: { accountId: string }) {
                                     search={isSchedule ? { query, onChange: setQuery } : undefined}
                                 />
                                 <BreadCrumbs />
-                                <main className="main-content">
+                                <main
+                                    className="main-content"
+                                    id="workspace-main"
+                                    tabIndex={-1}
+                                    ref={mainRef}
+                                >
                                     <PageErrorBoundary resetKey={pathname}>
                                         <Outlet context={{ query, setQuery }} />
                                     </PageErrorBoundary>
@@ -142,7 +171,7 @@ function AccountLayout({ accountId }: { accountId: string }) {
                             </div>
 
                             <Drawer
-                                title="Workspace"
+                                title={tr("Workspace")}
                                 placement="left"
                                 size="min(90vw, 300px)"
                                 open={isMobile && drawerOpen}

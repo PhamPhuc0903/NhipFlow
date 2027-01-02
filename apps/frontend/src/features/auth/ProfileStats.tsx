@@ -1,8 +1,10 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { Alert, Button, Card, Checkbox, InputNumber, Progress, Space, Spin, Statistic } from "antd";
 import type { AccountStats, NoticePreferences } from "@ticket/shared";
 import { useEffect, useState } from "react";
 import { request, ticketError } from "../tickets/TicketApi";
 export function ProfileStats() {
+    const { t: tr } = useLocale();
     const [stats, setStats] = useState<AccountStats | null>(null),
         [prefs, setPrefs] = useState<NoticePreferences | null>(null),
         [error, setError] = useState(""),
@@ -26,19 +28,19 @@ export function ProfileStats() {
     }
     return (
         <>
-            <Card title="Ticket performance">
+            <Card title={tr("Ticket performance")}>
                 {error && <Alert type="error" title={error} />}
                 {!stats && !error && <Spin />}
                 {stats && (
                     <>
                         <div className="tm-stat-grid">
-                            <Statistic title="Assigned" value={stats.assigned} />
-                            <Statistic title="Done / completed" value={stats.done} />
-                            <Statistic title="On time" value={stats.onTime} />
-                            <Statistic title="Completed late" value={stats.late} />
+                            <Statistic title={tr("Assigned")} value={stats.assigned} />
+                            <Statistic title={tr("Done / completed")} value={stats.done} />
+                            <Statistic title={tr("On time")} value={stats.onTime} />
+                            <Statistic title={tr("Completed late")} value={stats.late} />
                         </div>
                         <div style={{ marginTop: 16 }}>
-                            Efficiency (on-time completions / assigned)
+                            {tr("Efficiency (on-time completions / assigned)")}
                             <Progress
                                 percent={Math.round(stats.efficiency * 10000) / 100}
                                 format={(percent) => `${percent ?? 0}%`}
@@ -48,30 +50,30 @@ export function ProfileStats() {
                 )}
             </Card>
             {prefs && (
-                <Card title="Email notifications">
+                <Card title={tr("Email notifications")}>
                     <Space direction="vertical" style={{ width: "100%" }}>
                         <Checkbox
                             checked={prefs.emailEnabled}
                             onChange={(e) => change({ emailEnabled: e.target.checked })}
                         >
-                            Enable email notifications
+                            {tr("Enable email notifications")}
                         </Checkbox>
                         <Checkbox
                             disabled={!prefs.emailEnabled}
                             checked={prefs.ticketChanges}
                             onChange={(e) => change({ ticketChanges: e.target.checked })}
                         >
-                            Ticket assignments, updates and shares
+                            {tr("Ticket assignments, updates and shares")}
                         </Checkbox>
                         <Checkbox
                             disabled={!prefs.emailEnabled}
                             checked={prefs.dueSoon}
                             onChange={(e) => change({ dueSoon: e.target.checked })}
                         >
-                            Due soon reminders
+                            {tr("Due soon reminders")}
                         </Checkbox>
                         <label>
-                            Reminder lead time (hours){" "}
+                            {tr("Reminder lead time (hours)")}{" "}
                             <InputNumber
                                 min={1}
                                 max={168}
@@ -98,9 +100,9 @@ export function ProfileStats() {
                                 }
                             }}
                         >
-                            Save notifications
+                            {tr("Save notifications")}
                         </Button>
-                        {saved && <Alert type="success" title="Preferences saved" />}
+                        {saved && <Alert type="success" title={tr("Preferences saved")} />}
                     </Space>
                 </Card>
             )}

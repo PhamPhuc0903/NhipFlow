@@ -1,7 +1,6 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { DeleteOutlined, UndoOutlined } from "@ant-design/icons";
 import type { NotificationAction, NotificationFolder, NotificationItem } from "@ticket/shared";
-
-const timeFormat = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" });
 
 // The team's icon represents the current state. Closed = read, open = unread.
 function Envelope({ isRead }: { isRead: boolean }) {
@@ -41,7 +40,9 @@ type RowProps = {
 };
 
 export function NotificationRow({ item, folder, busy, onOpen, onChange }: RowProps) {
-    const toggle = item.isRead ? "Mark as unread" : "Mark as read";
+    const { t: tr, locale } = useLocale();
+    const timeFormat = new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" });
+    const toggle = item.isRead ? tr("Mark as unread") : tr("Mark as read");
     return (
         <li className="notice-row" data-read={item.isRead} data-folder={folder}>
             <span className="notice-dot" aria-hidden="true" />
@@ -62,8 +63,8 @@ export function NotificationRow({ item, folder, busy, onOpen, onChange }: RowPro
                 {folder !== "News" && (
                     <button
                         type="button"
-                        title="Restore"
-                        aria-label={"Restore — " + item.title}
+                        title={tr("Restore")}
+                        aria-label={tr("Restore") + " — " + item.title}
                         disabled={busy}
                         onClick={() => onChange(folder === "Deleted" ? "restore" : "unclear")}
                     >
@@ -74,8 +75,8 @@ export function NotificationRow({ item, folder, busy, onOpen, onChange }: RowPro
                     <button
                         type="button"
                         className="notice-trash"
-                        title="Delete"
-                        aria-label={"Delete — " + item.title}
+                        title={tr("Delete")}
+                        aria-label={tr("Delete") + " — " + item.title}
                         disabled={busy}
                         onClick={() => onChange("trash")}
                     >

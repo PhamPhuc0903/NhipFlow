@@ -117,3 +117,8 @@
         gap: 17px;
     }
 }
+
+.login-language {
+    display: flex;
+    justify-content: flex-end;
+}

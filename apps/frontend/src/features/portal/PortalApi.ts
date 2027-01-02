@@ -1,3 +1,4 @@
+import dayjs from "dayjs";
 import type {
     ManagedPortalArticle,
     PortalAdmin,
@@ -67,4 +68,7 @@ export const portalApi = {
 };
 
 export const portalDate = (value: string) =>
-    new Date(value).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+    new Date(value).toLocaleString(dayjs.locale() === "vi" ? "vi-VN" : "en-US", {
+        dateStyle: "medium",
+        timeStyle: "short",
+    });

@@ -1,7 +1,12 @@
 import { theme, type ThemeConfig } from "antd";
 import designTokens from "./designTokens.json";
+import type { Density } from "./DisplayPreferences";
 
-export const getThemeConfig = (mode: "light" | "dark"): ThemeConfig => {
+export const getThemeConfig = (
+    mode: "light" | "dark",
+    density: Density = "comfortable",
+): ThemeConfig => {
+    const compact = density === "compact";
     const c = designTokens[mode];
     const s = designTokens.shared;
     const baseAlgorithm = mode === "dark" ? theme.darkAlgorithm : theme.defaultAlgorithm;
@@ -54,8 +59,8 @@ export const getThemeConfig = (mode: "light" | "dark"): ThemeConfig => {
             fontSize: s.fontSize,
             fontSizeSM: s.fontSizeSmall,
             borderRadius: s.radius,
-            controlHeight: s.controlHeight,
-            controlHeightLG: s.controlHeightLarge,
+            controlHeight: compact ? 32 : s.controlHeight,
+            controlHeightLG: compact ? 40 : s.controlHeightLarge,
             controlHeightSM: s.controlHeightSmall,
             wireframe: false,
         },
@@ -80,7 +85,18 @@ export const getThemeConfig = (mode: "light" | "dark"): ThemeConfig => {
                 itemHoverColor: c.brandHover,
                 inkBarColor: c.brand,
             },
-            Table: { headerBg: c.canvas, rowHoverBg: c.fill },
+            Table: {
+                headerBg: c.canvas,
+                rowHoverBg: c.fill,
+                ...(compact
+                    ? {
+                          cellPaddingBlock: 8,
+                          cellPaddingInline: 12,
+                          cellPaddingBlockMD: 6,
+                          cellPaddingBlockSM: 5,
+                      }
+                    : {}),
+            },
             Tooltip: { colorTextLightSolid: mode === "dark" ? c.ink : c.onBrand },
         },
     };

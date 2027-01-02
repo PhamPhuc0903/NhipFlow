@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { useLiveRevision } from "../realtime/LiveStore";
 import { EditOutlined, SlidersOutlined } from "@ant-design/icons";
 import {
@@ -38,6 +39,7 @@ function ValueEditor({
     onClose: () => void;
     onSave: (v: FieldValue) => Promise<void>;
 }) {
+    const { t: tr } = useLocale();
     const [value, setValue] = useState<FieldValue>(field.value),
         [busy, setBusy] = useState(false),
         [error, setError] = useState("");
@@ -63,13 +65,13 @@ function ValueEditor({
             footer={
                 <Space wrap>
                     <Button disabled={busy} onClick={() => void save(null)}>
-                        Clear value
+                        {tr("Clear value")}
                     </Button>
                     <Button disabled={busy} onClick={onClose}>
-                        Cancel
+                        {tr("Cancel")}
                     </Button>
                     <Button type="primary" loading={busy} onClick={() => void save(value)}>
-                        Save value
+                        {tr("Save value")}
                     </Button>
                 </Space>
             }
@@ -79,7 +81,7 @@ function ValueEditor({
                 <label>{FIELD_LABEL[field.type]}</label>
                 {field.type === "text" ? (
                     <Input.TextArea
-                        aria-label="Field value"
+                        aria-label={tr("Field value")}
                         value={typeof value === "string" ? value : ""}
                         rows={4}
                         maxLength={2000}
@@ -88,7 +90,7 @@ function ValueEditor({
                     />
                 ) : field.type === "number" ? (
                     <InputNumber
-                        aria-label="Field value"
+                        aria-label={tr("Field value")}
                         style={{ width: "100%" }}
                         value={typeof value === "number" ? value : null}
                         max={1e12}
@@ -99,15 +101,15 @@ function ValueEditor({
                 ) : field.type === "date" ? (
                     <Input
                         type="date"
-                        aria-label="Field value"
+                        aria-label={tr("Field value")}
                         value={typeof value === "string" ? value : ""}
                         disabled={busy}
                         onChange={(e) => setValue(e.target.value || null)}
                     />
                 ) : field.type === "select" ? (
                     <Select
-                        aria-label="Field value"
-                        placeholder="Choose an option"
+                        aria-label={tr("Field value")}
+                        placeholder={tr("Choose an option")}
                         style={{ width: "100%" }}
                         value={typeof value === "string" ? value : undefined}
                         options={field.options.map((o) => ({ label: o, value: o }))}
@@ -116,14 +118,14 @@ function ValueEditor({
                     />
                 ) : (
                     <Radio.Group
-                        aria-label="Field value"
+                        aria-label={tr("Field value")}
                         disabled={busy}
                         value={value}
                         onChange={(e) => setValue(e.target.value)}
                         options={[
-                            { value: true, label: "Yes" },
-                            { value: false, label: "No" },
-                            { value: null, label: "Not set" },
+                            { value: true, label: tr("Yes") },
+                            { value: false, label: tr("No") },
+                            { value: null, label: tr("Not set") },
                         ]}
                     />
                 )}
@@ -132,6 +134,7 @@ function ValueEditor({
     );
 }
 export function TicketCustomFields({ ticket }: { ticket: Ticket }) {
+    const { t: tr } = useLocale();
     const [rows, setRows] = useState<TicketCustomField[] | null>(null),
         [error, setError] = useState(""),
         [revision, setRevision] = useState(0),
@@ -155,15 +158,18 @@ export function TicketCustomFields({ ticket }: { ticket: Ticket }) {
         return () => c.abort();
     }, [ticket.id, revision, live]);
     return (
-        <section className="ticket-extra-panel ticket-custom-fields" aria-label="Custom fields">
+        <section
+            className="ticket-extra-panel ticket-custom-fields"
+            aria-label={tr("Custom fields")}
+        >
             <div className="extra-panel-heading">
                 <div>
                     <h2>
-                        <SlidersOutlined /> Custom fields
+                        <SlidersOutlined /> {tr("Custom fields")}
                     </h2>
                 </div>
                 {(role === "owner" || role === "admin") && (
-                    <Link to={"/fields?space=" + ticket.workspaceId}>Manage fields</Link>
+                    <Link to={"/fields?space=" + ticket.workspaceId}>{tr("Manage fields")}</Link>
                 )}
             </div>
             {error && (
@@ -173,7 +179,7 @@ export function TicketCustomFields({ ticket }: { ticket: Ticket }) {
                     title={error}
                     action={
                         <Button size="small" onClick={() => setRevision((n) => n + 1)}>
-                            Refresh
+                            {tr("Refresh")}
                         </Button>
                     }
                 />
@@ -183,7 +189,7 @@ export function TicketCustomFields({ ticket }: { ticket: Ticket }) {
                 (!rows.length ? (
                     <Empty
                         image={Empty.PRESENTED_IMAGE_SIMPLE}
-                        description="No custom fields configured"
+                        description={tr("No custom fields configured")}
                     />
                 ) : (
                     <div className="ticket-field-list">

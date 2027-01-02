@@ -330,3 +330,38 @@
         opacity: 1;
     }
 }
+
+@media (min-width: 768px) and (pointer: fine) {
+    html[data-density="compact"] .sidebar-navigation {
+        padding-block: 8px 12px;
+    }
+    html[data-density="compact"] .navigation-section {
+        margin-bottom: 8px;
+    }
+    html[data-density="compact"] .navigation-item,
+    html[data-density="compact"] .navigation-item a {
+        min-height: 30px;
+    }
+    html[data-density="compact"] .navigation-item a {
+        padding-block: 4px;
+    }
+}
+@media (max-width: 767px), (pointer: coarse) {
+    .navigation-drawer .navigation-item,
+    .navigation-drawer .navigation-item a,
+    .navigation-drawer .navigation-section-heading button,
+    .navigation-drawer .navigation-spaces-toggle {
+        min-height: 44px;
+    }
+    .navigation-drawer .navigation-item button {
+        min-width: 36px;
+        min-height: 40px;
+    }
+}
+
+html[lang="vi"] .navigation-section-heading button {
+    white-space: normal;
+}
+html[lang="vi"] .navigation__name {
+    min-width: 0;
+}

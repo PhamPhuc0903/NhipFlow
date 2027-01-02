@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { BookOutlined, DeleteOutlined, EditOutlined, SaveOutlined } from "@ant-design/icons";
 import { Alert, Button, Input, Modal, Popconfirm, Select, Space } from "antd";
 import { normalizeViewQuery, type SavedTicketView } from "@ticket/shared";
@@ -15,6 +16,7 @@ export function SavedViews({
     onApply: (query: string) => void;
     disabled: boolean;
 }) {
+    const { t: tr } = useLocale();
     const [views, setViews] = useState<SavedTicketView[]>([]);
     const [loading, setLoading] = useState(true);
     const [attempt, setAttempt] = useState(0);
@@ -87,11 +89,11 @@ export function SavedViews({
         <div className="saved-views">
             <Space wrap size={6}>
                 <span className="saved-views-label">
-                    <BookOutlined /> My views
+                    <BookOutlined /> {tr("My views")}
                 </span>
                 <Select
-                    aria-label="Saved views"
-                    placeholder={views.length ? "Choose a view" : "No saved views"}
+                    aria-label={tr("Saved views")}
+                    placeholder={views.length ? tr("Choose a view") : tr("No saved views")}
                     value={chosen?.id}
                     loading={loading}
                     disabled={disabled || busy || loading}
@@ -112,7 +114,7 @@ export function SavedViews({
                         setEditing({ name: "" });
                     }}
                 >
-                    Save view
+                    {tr("Save view")}
                 </Button>
                 {chosen && (
                     <>
@@ -122,12 +124,12 @@ export function SavedViews({
                                 disabled={disabled || busy}
                                 onClick={() => onApply(chosen.query)}
                             >
-                                Reset to saved
+                                {tr("Reset to saved")}
                             </Button>
                         )}
                         <Button
-                            aria-label="Update saved view"
-                            title="Save current filters to selected view"
+                            aria-label={tr("Update saved view")}
+                            title={tr("Save current filters to selected view")}
                             icon={<EditOutlined />}
                             disabled={disabled || busy}
                             onClick={() => {
@@ -142,7 +144,7 @@ export function SavedViews({
                             <Button
                                 danger
                                 disabled={busy}
-                                aria-label="Delete saved view"
+                                aria-label={tr("Delete saved view")}
                                 icon={<DeleteOutlined />}
                             />
                         </Popconfirm>
@@ -162,13 +164,13 @@ export function SavedViews({
                                 setAttempt((n) => n + 1);
                             }}
                         >
-                            Retry
+                            {tr("Retry")}
                         </Button>
                     }
                 />
             )}
             <Modal
-                title={editing?.id ? "Update view" : "Save current view"}
+                title={editing?.id ? tr("Update view") : tr("Save current view")}
                 open={!!editing}
                 onCancel={() => {
                     if (!busy) {
@@ -178,18 +180,18 @@ export function SavedViews({
                 }}
                 onOk={() => void save()}
                 confirmLoading={busy}
-                okText="Save view"
+                okText={tr("Save view")}
                 okButtonProps={{ disabled: !editing?.name.trim() }}
             >
                 <label className="saved-view-field">
-                    View name
+                    {tr("View name")}
                     <Input
                         autoFocus
                         value={editing?.name ?? ""}
-                        aria-label="View name"
+                        aria-label={tr("View name")}
                         maxLength={80}
                         disabled={busy}
-                        placeholder="e.g. My overdue tickets"
+                        placeholder={tr("e.g. My overdue tickets")}
                         onChange={(e) =>
                             setEditing((v) => (v ? { ...v, name: e.target.value } : null))
                         }
@@ -197,8 +199,9 @@ export function SavedViews({
                     />
                 </label>
                 <p className="saved-view-help">
-                    Filters, sorting and board/list mode are saved to your account, not shared with
-                    other members.
+                    {tr(
+                        "Filters, sorting and board/list mode are saved to your account, not shared with other members.",
+                    )}
                 </p>
                 {error && <Alert type="error" showIcon title={error} />}
             </Modal>

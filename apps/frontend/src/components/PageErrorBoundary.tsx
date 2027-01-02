@@ -1,3 +1,5 @@
+import { LocaleContext } from "../i18n/LocaleContext";
+import type { ContextType } from "react";
 import { Component, type ReactNode } from "react";
 import { Button, Result, Space } from "antd";
 
@@ -11,6 +13,8 @@ type State = { failed: boolean };
 // Handles render and lazy-chunk failures, including stale tabs after a deployment.
 // Never auto-reload or replay mutations; the user decides when to reload.
 export class PageErrorBoundary extends Component<Props, State> {
+    static contextType = LocaleContext;
+    declare context: ContextType<typeof LocaleContext>;
     state: State = { failed: false };
 
     static getDerivedStateFromError(): State {
@@ -36,14 +40,23 @@ export class PageErrorBoundary extends Component<Props, State> {
             >
                 <Result
                     status="error"
-                    title="This page could not load"
-                    subTitle="The connection may have dropped, or NhipFlow may have been updated. Reload to try again. Unsaved changes may be lost."
+                    title={
+                        this.context?.t("This page could not load") ?? "This page could not load"
+                    }
+                    subTitle={
+                        this.context?.t(
+                            "The connection may have dropped, or NhipFlow may have been updated. Reload to try again. Unsaved changes may be lost.",
+                        ) ??
+                        "The connection may have dropped, or NhipFlow may have been updated. Reload to try again. Unsaved changes may be lost."
+                    }
                     extra={
                         <Space wrap>
                             <Button type="primary" onClick={() => window.location.reload()}>
-                                Reload page
+                                {this.context?.t("Reload page") ?? "Reload page"}
                             </Button>
-                            <Button href="/dashboard">Back to overview</Button>
+                            <Button href="/dashboard">
+                                {this.context?.t("Back to overview") ?? "Back to overview"}
+                            </Button>
                         </Space>
                     }
                 />

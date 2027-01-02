@@ -24,10 +24,14 @@ function isScheduleItem(item: unknown): item is ScheduleItem {
 
 export async function fetchSchedule(month: string, signal: AbortSignal): Promise<ScheduleItem[]> {
     // The calendar renders six weeks, including days outside the selected month.
-    const first = dayjs(month + "-01").startOf("week");
+    const first = dayjs(month + "-01");
+    const sunday = first.subtract(first.day(), "day");
+    const monday = first.subtract((first.day() + 6) % 7, "day");
+    const earliest = sunday.isBefore(monday) ? sunday : monday;
+    const latest = sunday.isAfter(monday) ? sunday : monday;
     const query = new URLSearchParams({
-        from: first.format("YYYY-MM-DD"),
-        to: first.add(41, "day").format("YYYY-MM-DD"),
+        from: earliest.format("YYYY-MM-DD"),
+        to: latest.add(41, "day").format("YYYY-MM-DD"),
     });
     const response = await fetch(`${apiBase}/api/schedule?${query}`, {
         credentials: "include",

@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { FolderOutlined, RightOutlined, TeamOutlined, PlusOutlined } from "@ant-design/icons";
 import { Alert, Button, Input, Modal, Select, Spin, Tag, Typography } from "antd";
 import { useEffect, useState } from "react";
@@ -12,6 +13,7 @@ import { EmptyState } from "../../components/EmptyState";
 import "./Spaces.css";
 
 export default function SpacesPage() {
+    const { t: tr } = useLocale();
     const { workspaces, error, reload } = useWorkspaces();
     const navigate = useNavigate();
     const live = useLiveRevision();
@@ -78,9 +80,9 @@ export default function SpacesPage() {
         <section className="spaces-page">
             <div className="spaces-heading">
                 <div>
-                    <h1>Spaces</h1>
+                    <h1>{tr("Spaces")}</h1>
                     <Typography.Text type="secondary">
-                        Organize your projects and manage team access.
+                        {tr("Organize your projects and manage team access.")}
                     </Typography.Text>
                 </div>
                 {workspaces && canCreate && (
@@ -96,7 +98,7 @@ export default function SpacesPage() {
                     type="error"
                     showIcon
                     title={error}
-                    action={<Button onClick={reload}>Retry</Button>}
+                    action={<Button onClick={reload}>{tr("Retry")}</Button>}
                 />
             )}
             {orgError && (
@@ -104,18 +106,20 @@ export default function SpacesPage() {
                     type="error"
                     showIcon
                     message={orgError}
-                    action={<Button onClick={() => setOrgRevision((n) => n + 1)}>Retry</Button>}
+                    action={
+                        <Button onClick={() => setOrgRevision((n) => n + 1)}>{tr("Retry")}</Button>
+                    }
                 />
             )}
             <div className="organization-toolbar">
                 <div className="organization-picker">
                     <TeamOutlined aria-hidden />
                     <Select
-                        aria-label="Filter Spaces by organization"
+                        aria-label={tr("Filter Spaces by organization")}
                         value={selection}
                         options={[
-                            { label: "All my Spaces", value: "all" },
-                            { label: "Independent Spaces", value: "independent" },
+                            { label: tr("All my Spaces"), value: "all" },
+                            { label: tr("Independent Spaces"), value: "independent" },
                             ...organizations.map((o) => ({ value: o.id, label: o.name })),
                         ]}
                         onChange={(value) => {
@@ -127,7 +131,7 @@ export default function SpacesPage() {
                 {organization && <Tag>{organization.role}</Tag>}
                 {organization && (
                     <Button onClick={() => setShowSettings((v) => !v)}>
-                        {showSettings ? "Hide settings" : "Organization settings"}
+                        {showSettings ? tr("Hide settings") : tr("Organization settings")}
                     </Button>
                 )}
                 <Button
@@ -138,7 +142,7 @@ export default function SpacesPage() {
                         setOpen(true);
                     }}
                 >
-                    New organization
+                    {tr("New organization")}
                 </Button>
             </div>
             {organization && showSettings && (
@@ -170,7 +174,9 @@ export default function SpacesPage() {
                                     {space.role} ·{" "}
                                     {organizations.find((o) => o.id === space.organizationId)
                                         ?.name ??
-                                        (space.organizationId ? "Organization" : "Independent")}
+                                        (space.organizationId
+                                            ? tr("Organization")
+                                            : tr("Independent"))}
                                 </span>
                             </div>
                             <RightOutlined aria-hidden />
@@ -184,38 +190,42 @@ export default function SpacesPage() {
                         icon={<FolderOutlined />}
                         title={
                             workspaces.length === 0 && canCreate
-                                ? "Create your first Space"
-                                : "No spaces in this view"
+                                ? tr("Create your first Space")
+                                : tr("No spaces in this view")
                         }
                         description={
                             canCreate
-                                ? "A Space brings related tickets, notes and people together."
-                                : "Ask an organization administrator for access, or switch to another organization."
+                                ? tr("A Space brings related tickets, notes and people together.")
+                                : tr(
+                                      "Ask an organization administrator for access, or switch to another organization.",
+                                  )
                         }
                         actions={
                             canCreate ? (
                                 <NewSpaceButton
                                     type="primary"
-                                    label="Create a space"
+                                    label={tr("Create a space")}
                                     organizationId={organization?.id}
                                     organizationName={organization?.name}
                                     onCreated={(space) => navigate("/spaces/" + space.id)}
                                 />
                             ) : selection !== "all" ? (
-                                <Button onClick={() => setSelection("all")}>Show all spaces</Button>
+                                <Button onClick={() => setSelection("all")}>
+                                    {tr("Show all spaces")}
+                                </Button>
                             ) : undefined
                         }
                     />
                 )
             )}
             <Modal
-                title="Create an organization"
+                title={tr("Create an organization")}
                 open={open}
                 onCancel={() => {
                     if (!saving) setOpen(false);
                 }}
                 onOk={() => void createOrganization()}
-                okText="Create"
+                okText={tr("Create")}
                 confirmLoading={saving}
                 okButtonProps={{ disabled: !name.trim() }}
                 cancelButtonProps={{ disabled: saving }}
@@ -224,12 +234,13 @@ export default function SpacesPage() {
                     <Alert type="error" message={createError} className="organization-alert" />
                 )}
                 <Typography.Paragraph type="secondary">
-                    Create a team for related Spaces. Organization members need explicit access to
-                    each Space.
+                    {tr(
+                        "Create a team for related Spaces. Organization members need explicit access to each Space.",
+                    )}
                 </Typography.Paragraph>
                 <Input
-                    aria-label="New organization name"
-                    placeholder="e.g. Engineering"
+                    aria-label={tr("New organization name")}
+                    placeholder={tr("e.g. Engineering")}
                     value={name}
                     maxLength={120}
                     disabled={saving}

@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { useState } from "react";
 import { Alert, Button, Form, Input } from "antd";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -11,6 +12,7 @@ interface LoginValues {
 }
 
 export function LoginPage() {
+    const { t: tr } = useLocale();
     const { login, verifyMfa } = useAuth();
     const location = useLocation();
     const navigate = useNavigate();
@@ -41,8 +43,8 @@ export function LoginPage() {
     if (mfa)
         return (
             <AuthFormLayout
-                title="Verify your sign-in"
-                subtitle="Enter a code from your authenticator or an unused recovery code."
+                title={tr("Verify your sign-in")}
+                subtitle={tr("Enter a code from your authenticator or an unused recovery code.")}
             >
                 <Form
                     name="mfa-login"
@@ -67,16 +69,20 @@ export function LoginPage() {
                     }}
                 >
                     {error && <Alert title={error} type="error" showIcon />}
-                    <Form.Item label="Verification code" name="code" rules={[{ required: true }]}>
+                    <Form.Item
+                        label={tr("Verification code")}
+                        name="code"
+                        rules={[{ required: true }]}
+                    >
                         <Input
                             autoComplete="one-time-code"
                             maxLength={32}
                             autoFocus
-                            placeholder="6-digit code or recovery code"
+                            placeholder={tr("6-digit code or recovery code")}
                         />
                     </Form.Item>
                     <Button block type="primary" htmlType="submit" loading={busy}>
-                        Verify and sign in
+                        {tr("Verify and sign in")}
                     </Button>
                     <Button
                         block
@@ -88,7 +94,7 @@ export function LoginPage() {
                             navigate("/login", { replace: true, state: location.state });
                         }}
                     >
-                        Back to sign in
+                        {tr("Back to sign in")}
                     </Button>
                 </Form>
             </AuthFormLayout>
@@ -96,12 +102,12 @@ export function LoginPage() {
 
     return (
         <AuthFormLayout
-            title="Welcome Back!"
+            title={tr("Welcome Back!")}
             subtitle={
                 <>
-                    Don't have an account?{" "}
+                    {tr("Don't have an account?")}{" "}
                     <Link to="/register" state={location.state}>
-                        Register
+                        {tr("Register")}
                     </Link>
                 </>
             }
@@ -109,47 +115,47 @@ export function LoginPage() {
             <Form<LoginValues>
                 className="login-form"
                 name="login"
-                aria-label="Sign in"
+                aria-label={tr("Sign in")}
                 layout="vertical"
                 requiredMark={false}
                 onFinish={signIn}
             >
                 {error && <Alert type="error" title={error} showIcon />}
                 <Form.Item
-                    label="Email or username"
+                    label={tr("Email or username")}
                     name="identifier"
                     rules={[
                         {
                             required: true,
                             whitespace: true,
-                            message: "Enter your email or username",
+                            message: tr("Enter your email or username"),
                         },
                     ]}
                 >
                     <Input
                         autoComplete="username"
-                        placeholder="Enter your email or username"
+                        placeholder={tr("Enter your email or username")}
                         maxLength={255}
                     />
                 </Form.Item>
                 <Form.Item
-                    label="Password"
+                    label={tr("Password")}
                     name="password"
-                    rules={[{ required: true, message: "Enter your password" }]}
+                    rules={[{ required: true, message: tr("Enter your password") }]}
                 >
                     <Input.Password
                         autoComplete="current-password"
-                        placeholder="Enter your password"
+                        placeholder={tr("Enter your password")}
                         maxLength={128}
                     />
                 </Form.Item>
 
                 <Button type="primary" htmlType="submit" block loading={busy}>
-                    Sign In
+                    {tr("Sign In")}
                 </Button>
                 <GoogleSignInButton />
                 <Link className="login-forgot" to="/forgot-password">
-                    Forgot password?
+                    {tr("Forgot password?")}
                 </Link>
             </Form>
         </AuthFormLayout>

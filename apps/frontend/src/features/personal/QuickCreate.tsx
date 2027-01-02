@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { Alert, Button, DatePicker, Form, Input, Modal, Select } from "antd";
 import type { CreateTicketInput, Priority, WorkspaceMember } from "@ticket/shared";
 import type { Dayjs } from "dayjs";
@@ -24,6 +25,7 @@ export function QuickCreate({
     onCreated?: () => void;
     preferredSpaceId?: string;
 }) {
+    const { t: tr } = useLocale();
     const { workspaces, error: spacesError } = useWorkspaces();
     const { pathname } = useLocation();
     const writable = (workspaces ?? []).filter((s) => s.role !== "viewer");
@@ -85,7 +87,7 @@ export function QuickCreate({
     return (
         <Modal
             open
-            title="Create ticket"
+            title={tr("Create ticket")}
             onCancel={() => {
                 if (!busy) onClose();
             }}
@@ -95,15 +97,15 @@ export function QuickCreate({
         >
             {spacesError && <Alert type="error" showIcon title={spacesError} />}
             {!workspaces ? (
-                !spacesError && <Alert type="info" title="Loading Spaces…" />
+                !spacesError && <Alert type="info" title={tr("Loading Spaces…")} />
             ) : !writable.length ? (
                 !spacesError && (
                     <Alert
                         type="info"
-                        title="Join or create a Space with write access first."
+                        title={tr("Join or create a Space with write access first.")}
                         action={
                             <Link to="/spaces" onClick={onClose}>
-                                Go to Spaces
+                                {tr("Go to Spaces")}
                             </Link>
                         }
                     />
@@ -117,7 +119,7 @@ export function QuickCreate({
                     onFinish={submit}
                 >
                     {error && <Alert type="error" showIcon title={error} />}
-                    <Form.Item name="workspaceId" label="Space" rules={[{ required: true }]}>
+                    <Form.Item name="workspaceId" label={tr("Space")} rules={[{ required: true }]}>
                         <Select
                             options={writable.map((s) => ({ value: s.id, label: s.name }))}
                             onChange={() => {
@@ -128,15 +130,23 @@ export function QuickCreate({
                     </Form.Item>
                     <Form.Item
                         name="title"
-                        label="Title"
+                        label={tr("Title")}
                         rules={[{ required: true, whitespace: true, max: 450 }]}
                     >
-                        <Input autoFocus placeholder="What needs to be done?" maxLength={450} />
+                        <Input
+                            autoFocus
+                            placeholder={tr("What needs to be done?")}
+                            maxLength={450}
+                        />
                     </Form.Item>
-                    <Form.Item name="description" label="Description">
+                    <Form.Item name="description" label={tr("Description")}>
                         <Input.TextArea autoSize={{ minRows: 2, maxRows: 5 }} maxLength={12000} />
                     </Form.Item>
-                    <Form.Item name="assignees" label="Assignees" extra={memberError || undefined}>
+                    <Form.Item
+                        name="assignees"
+                        label={tr("Assignees")}
+                        extra={memberError || undefined}
+                    >
                         <Select
                             mode="multiple"
                             allowClear
@@ -147,23 +157,26 @@ export function QuickCreate({
                                     : []
                             }
                             optionFilterProp="label"
-                            placeholder="Unassigned"
+                            placeholder={tr("Unassigned")}
                         />
                     </Form.Item>
-                    <Form.Item name="priority" label="Priority">
+                    <Form.Item name="priority" label={tr("Priority")}>
                         <Select
-                            options={priorities.map((p) => ({ value: p.value, label: p.label }))}
+                            options={priorities.map((p) => ({
+                                value: p.value,
+                                label: tr(p.label),
+                            }))}
                         />
                     </Form.Item>
-                    <Form.Item name="due" label="Due date">
+                    <Form.Item name="due" label={tr("Due date")}>
                         <DatePicker style={{ width: "100%" }} />
                     </Form.Item>
                     <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
                         <Button onClick={onClose} disabled={busy}>
-                            Cancel
+                            {tr("Cancel")}
                         </Button>
                         <Button type="primary" htmlType="submit" loading={busy}>
-                            Create & open
+                            {tr("Create & open")}
                         </Button>
                     </div>
                 </Form>

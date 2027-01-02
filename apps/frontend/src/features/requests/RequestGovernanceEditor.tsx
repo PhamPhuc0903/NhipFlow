@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import {
     ArrowDownOutlined,
     ArrowUpOutlined,
@@ -52,6 +53,7 @@ export function RequestGovernanceEditor({
     members: ManagedMember[] | null;
     disabled: boolean;
 }) {
+    const { t: tr } = useLocale();
     const options =
         members?.map((m) => ({ value: m.id, label: m.fullName + " · " + m.role })) ?? [];
     const approve = (ids: string[]) => onChange({ ...value, approverIds: ids });
@@ -72,9 +74,11 @@ export function RequestGovernanceEditor({
         <section className="request-governance-editor">
             <div className="request-section-head">
                 <div>
-                    <h3>Approval workflow</h3>
+                    <h3>{tr("Approval workflow")}</h3>
                     <p>
-                        Approvers decide in order. Work cannot leave Open until everyone approves.
+                        {tr(
+                            "Approvers decide in order. Work cannot leave Open until everyone approves.",
+                        )}
                     </p>
                 </div>
             </div>
@@ -83,7 +87,7 @@ export function RequestGovernanceEditor({
                     <span className="request-step-number">{i + 1}</span>
                     <Select
                         aria-label={"Approver " + (i + 1)}
-                        placeholder="Choose approver"
+                        placeholder={tr("Choose approver")}
                         value={id || undefined}
                         loading={!members}
                         disabled={disabled}
@@ -100,14 +104,14 @@ export function RequestGovernanceEditor({
                         <Button
                             type="text"
                             icon={<ArrowUpOutlined />}
-                            aria-label="Move approver up"
+                            aria-label={tr("Move approver up")}
                             disabled={disabled || i === 0}
                             onClick={() => move(i, i - 1)}
                         />
                         <Button
                             type="text"
                             icon={<ArrowDownOutlined />}
-                            aria-label="Move approver down"
+                            aria-label={tr("Move approver down")}
                             disabled={disabled || i === value.approverIds.length - 1}
                             onClick={() => move(i, i + 1)}
                         />
@@ -115,7 +119,7 @@ export function RequestGovernanceEditor({
                             type="text"
                             danger
                             icon={<DeleteOutlined />}
-                            aria-label="Remove approver"
+                            aria-label={tr("Remove approver")}
                             disabled={disabled}
                             onClick={() => approve(value.approverIds.filter((_, n) => n !== i))}
                         />
@@ -131,7 +135,7 @@ export function RequestGovernanceEditor({
                 }
                 onClick={() => approve([...value.approverIds, ""])}
             >
-                Add approval step
+                {tr("Add approval step")}
             </Button>
             {value.approverIds.length > 0 && (
                 <Alert
@@ -143,12 +147,12 @@ export function RequestGovernanceEditor({
             )}
             <div className="request-sla-toggle">
                 <div>
-                    <h3>Service level targets</h3>
+                    <h3>{tr("Service level targets")}</h3>
                     <p>Measure first intake review and first Completed stage from submission.</p>
                 </div>
                 <Switch
                     checked={Boolean(policy)}
-                    aria-label="Enable SLA"
+                    aria-label={tr("Enable SLA")}
                     disabled={disabled}
                     onChange={(checked) =>
                         onChange({ ...value, sla: checked ? defaultSla() : null })
@@ -159,9 +163,9 @@ export function RequestGovernanceEditor({
                 <div className="request-sla-config">
                     <div className="request-editor-columns">
                         <label>
-                            Response target (minutes)
+                            {tr("Response target (minutes)")}
                             <InputNumber
-                                aria-label="Response target (minutes)"
+                                aria-label={tr("Response target (minutes)")}
                                 min={15}
                                 max={10080}
                                 precision={0}
@@ -171,9 +175,9 @@ export function RequestGovernanceEditor({
                             />
                         </label>
                         <label>
-                            Resolution target (minutes)
+                            {tr("Resolution target (minutes)")}
                             <InputNumber
-                                aria-label="Resolution target (minutes)"
+                                aria-label={tr("Resolution target (minutes)")}
                                 min={policy.responseMinutes}
                                 max={20160}
                                 precision={0}
@@ -183,9 +187,9 @@ export function RequestGovernanceEditor({
                             />
                         </label>
                         <label>
-                            Warn before deadline (minutes)
+                            {tr("Warn before deadline (minutes)")}
                             <InputNumber
-                                aria-label="Warning minutes"
+                                aria-label={tr("Warning minutes")}
                                 min={1}
                                 max={Math.max(1, policy.responseMinutes - 1)}
                                 precision={0}
@@ -195,10 +199,10 @@ export function RequestGovernanceEditor({
                             />
                         </label>
                         <label>
-                            Escalation contact
+                            {tr("Escalation contact")}
                             <Select
-                                aria-label="Escalation contact"
-                                placeholder="Optional"
+                                aria-label={tr("Escalation contact")}
+                                placeholder={tr("Optional")}
                                 allowClear
                                 value={policy.escalationUserId ?? undefined}
                                 options={options}
@@ -216,14 +220,14 @@ export function RequestGovernanceEditor({
                             sla({ calendar: e.target.checked ? defaultCalendar() : null })
                         }
                     >
-                        Count working hours only
+                        {tr("Count working hours only")}
                     </Checkbox>
                     {calendar && (
                         <div className="request-calendar-config">
                             <label>
-                                Time zone (fixed offset)
+                                {tr("Time zone (fixed offset)")}
                                 <Select
-                                    aria-label="Time zone"
+                                    aria-label={tr("Time zone")}
                                     showSearch
                                     optionFilterProp="label"
                                     options={offsets}
@@ -233,7 +237,7 @@ export function RequestGovernanceEditor({
                                 />
                             </label>
                             <label>
-                                Working days
+                                {tr("Working days")}
                                 <Checkbox.Group
                                     options={workdays}
                                     value={calendar.weekdays}
@@ -243,10 +247,10 @@ export function RequestGovernanceEditor({
                             </label>
                             <div className="request-editor-columns">
                                 <label>
-                                    Work starts
+                                    {tr("Work starts")}
                                     <Input
                                         type="time"
-                                        aria-label="Work starts"
+                                        aria-label={tr("Work starts")}
                                         value={clock(calendar.startMinute)}
                                         disabled={disabled}
                                         onChange={(e) =>
@@ -256,9 +260,9 @@ export function RequestGovernanceEditor({
                                     />
                                 </label>
                                 <label>
-                                    Work ends
+                                    {tr("Work ends")}
                                     <Select
-                                        aria-label="Work ends"
+                                        aria-label={tr("Work ends")}
                                         value={calendar.endMinute}
                                         disabled={disabled}
                                         options={Array.from({ length: 96 }, (_, i) => (i + 1) * 15)
@@ -278,12 +282,12 @@ export function RequestGovernanceEditor({
                                 </label>
                             </div>
                             <label>
-                                Holidays (YYYY-MM-DD)
+                                {tr("Holidays (YYYY-MM-DD)")}
                                 <Select
                                     mode="tags"
-                                    aria-label="Holidays"
+                                    aria-label={tr("Holidays")}
                                     tokenSeparators={[",", " "]}
-                                    placeholder="Enter dates and press Enter"
+                                    placeholder={tr("Enter dates and press Enter")}
                                     value={calendar.holidays}
                                     options={[]}
                                     disabled={disabled}

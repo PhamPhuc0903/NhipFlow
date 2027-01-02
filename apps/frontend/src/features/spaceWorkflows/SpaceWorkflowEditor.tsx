@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import {
     ArrowDownOutlined,
     ArrowUpOutlined,
@@ -30,21 +31,23 @@ const categories = DEFAULT_SPACE_WORKFLOW.stages.map((s) => ({
     label: s.label,
 }));
 export function SpaceWorkflowButton({ space, name }: { space: string; name: string }) {
+    const { t: tr } = useLocale();
     const [open, setOpen] = useState(false);
     return (
         <>
             <Button
                 icon={<SettingOutlined />}
-                aria-label="Configure workflow"
+                aria-label={tr("Configure workflow")}
                 onClick={() => setOpen(true)}
             >
-                Configure workflow
+                {tr("Configure workflow")}
             </Button>
             {open && <Editor space={space} name={name} close={() => setOpen(false)} />}
         </>
     );
 }
 function Editor({ space, name, close }: { space: string; name: string; close: () => void }) {
+    const { t: tr } = useLocale();
     const [original, setOriginal] = useState<SpaceWorkflow | null>(null);
     const [draft, setDraft] = useState<SpaceWorkflow | null>(null);
     const [reload, setReload] = useState(0);
@@ -144,7 +147,7 @@ function Editor({ space, name, close }: { space: string; name: string; close: ()
             onCancel={() => {
                 if (!saving) close();
             }}
-            okText="Publish workflow"
+            okText={tr("Publish workflow")}
             onOk={() => void save()}
             confirmLoading={saving}
             okButtonProps={{
@@ -168,7 +171,7 @@ function Editor({ space, name, close }: { space: string; name: string; close: ()
                                 setReload((n) => n + 1);
                             }}
                         >
-                            Reload
+                            {tr("Reload")}
                         </Button>
                     }
                 />
@@ -183,14 +186,14 @@ function Editor({ space, name, close }: { space: string; name: string; close: ()
                         blockers.
                     </Typography.Paragraph>
                     <div className="space-workflow-heading">
-                        <Typography.Text strong>Stages</Typography.Text>
+                        <Typography.Text strong>{tr("Stages")}</Typography.Text>
                         <Tag>{draft.stages.length}/20</Tag>
                         <Button
                             icon={<PlusOutlined />}
                             onClick={add}
                             disabled={saving || draft.stages.length >= 20}
                         >
-                            Add stage
+                            {tr("Add stage")}
                         </Button>
                     </div>
                     {draft.stages.map((stage, index) => (
@@ -207,7 +210,7 @@ function Editor({ space, name, close }: { space: string; name: string; close: ()
                                 />
                                 <Input
                                     aria-label={"Stage " + (index + 1) + " name"}
-                                    placeholder="Stage name"
+                                    placeholder={tr("Stage name")}
                                     value={stage.label}
                                     maxLength={50}
                                     onChange={(e) =>
@@ -226,7 +229,7 @@ function Editor({ space, name, close }: { space: string; name: string; close: ()
                                 />
                                 <InputNumber
                                     aria-label={"WIP limit for stage " + (index + 1)}
-                                    placeholder="No limit"
+                                    placeholder={tr("No limit")}
                                     min={1}
                                     max={999}
                                     precision={0}
@@ -267,7 +270,7 @@ function Editor({ space, name, close }: { space: string; name: string; close: ()
                                         patchStage(stage.id, { requireAssignee: e.target.checked })
                                     }
                                 >
-                                    Require assignee
+                                    {tr("Require assignee")}
                                 </Checkbox>
                                 <Checkbox
                                     checked={stage.requireChecklist}
@@ -276,13 +279,13 @@ function Editor({ space, name, close }: { space: string; name: string; close: ()
                                         patchStage(stage.id, { requireChecklist: e.target.checked })
                                     }
                                 >
-                                    Require completed checklist
+                                    {tr("Require completed checklist")}
                                 </Checkbox>
                             </div>
                             {draft.transitions !== null && (
                                 <div className="space-workflow-transition">
                                     <Typography.Text type="secondary">
-                                        Allowed destinations
+                                        {tr("Allowed destinations")}
                                     </Typography.Text>
                                     <Select
                                         mode="multiple"
@@ -290,7 +293,7 @@ function Editor({ space, name, close }: { space: string; name: string; close: ()
                                             "Allowed destinations from " +
                                             (stage.label || "stage " + (index + 1))
                                         }
-                                        placeholder="No outgoing transitions"
+                                        placeholder={tr("No outgoing transitions")}
                                         value={draft.transitions
                                             .filter((e) => e.from === stage.id)
                                             .map((e) => e.to)}
@@ -299,7 +302,7 @@ function Editor({ space, name, close }: { space: string; name: string; close: ()
                                             .filter((s) => s.id !== stage.id)
                                             .map((s) => ({
                                                 value: s.id,
-                                                label: s.label || "Untitled stage",
+                                                label: s.label || tr("Untitled stage"),
                                             }))}
                                         onChange={(ids: string[]) =>
                                             setDraft(
@@ -325,7 +328,7 @@ function Editor({ space, name, close }: { space: string; name: string; close: ()
                     ))}
                     <div className="space-workflow-restrict">
                         <div>
-                            <Typography.Text strong>Restrict transitions</Typography.Text>
+                            <Typography.Text strong>{tr("Restrict transitions")}</Typography.Text>
                             <Typography.Paragraph type="secondary">
                                 When enabled, new tickets start in an Open stage and may move only
                                 to selected destinations. Every active stage must have a path to
@@ -333,7 +336,7 @@ function Editor({ space, name, close }: { space: string; name: string; close: ()
                             </Typography.Paragraph>
                         </div>
                         <Switch
-                            aria-label="Restrict transitions"
+                            aria-label={tr("Restrict transitions")}
                             checked={draft.transitions !== null}
                             disabled={saving}
                             onChange={(checked) =>

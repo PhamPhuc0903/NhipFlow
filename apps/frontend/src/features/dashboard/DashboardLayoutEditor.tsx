@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { ArrowDownOutlined, ArrowUpOutlined } from "@ant-design/icons";
 import { Alert, Button, Checkbox, Modal } from "antd";
 import { useState } from "react";
@@ -23,6 +24,7 @@ export function DashboardLayoutEditor({
     onClose: () => void;
     onSave: (layout: DashboardLayout) => void;
 }) {
+    const { t: tr } = useLocale();
     const [draft, setDraft] = useState(layout);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState("");
@@ -54,17 +56,18 @@ export function DashboardLayoutEditor({
     return (
         <Modal
             open
-            title="Customize dashboard"
+            title={tr("Customize dashboard")}
             onCancel={() => {
                 if (!saving) onClose();
             }}
             onOk={save}
             confirmLoading={saving}
-            okText="Save layout"
+            okText={tr("Save layout")}
         >
             <p className="dashboard-editor-note">
-                Choose which cards to show and their display order. Your layout follows your account
-                on other devices.
+                {tr(
+                    "Choose which cards to show and their display order. Your layout follows your account on other devices.",
+                )}
             </p>
             {error && <Alert type="error" title={error} />}
             <div className="dashboard-editor">
@@ -84,7 +87,7 @@ export function DashboardLayoutEditor({
                                     }))
                                 }
                             >
-                                {widgetNames[widget]}
+                                {tr(widgetNames[widget])}
                             </Checkbox>
                             <Button
                                 size="small"
@@ -111,7 +114,7 @@ export function DashboardLayoutEditor({
                 disabled={saving}
                 onClick={() => setDraft(defaultDashboardLayout())}
             >
-                Restore default layout
+                {tr("Restore default layout")}
             </Button>
         </Modal>
     );

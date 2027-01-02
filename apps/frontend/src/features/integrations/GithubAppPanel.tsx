@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { useEffect, useState } from "react";
 import { Alert, Button, Card, Checkbox, Empty, Select, Space, Tag, Typography } from "antd";
 import { GithubOutlined, ReloadOutlined, SafetyCertificateOutlined } from "@ant-design/icons";
@@ -5,6 +6,7 @@ import { integration, type GithubAppState } from "./IntegrationApi";
 import { ticketError } from "../tickets/TicketApi";
 
 export function GithubAppPanel({ space, onConnected }: { space: string; onConnected: () => void }) {
+    const { t: tr } = useLocale();
     const base = "/spaces/" + space + "/github-app";
     const [data, setData] = useState<GithubAppState>();
     const [rev, setRev] = useState(0);
@@ -82,13 +84,13 @@ export function GithubAppPanel({ space, onConnected }: { space: string; onConnec
             title={
                 <Space>
                     <GithubOutlined />
-                    GitHub App <Tag color="blue">Recommended</Tag>
+                    GitHub App <Tag color="blue">{tr("Recommended")}</Tag>
                 </Space>
             }
             extra={
                 <Button
                     type="text"
-                    aria-label="Refresh GitHub App"
+                    aria-label={tr("Refresh GitHub App")}
                     icon={<ReloadOutlined />}
                     onClick={() => setRev((v) => v + 1)}
                 />
@@ -104,7 +106,7 @@ export function GithubAppPanel({ space, onConnected }: { space: string; onConnec
                 <Alert
                     type="info"
                     showIcon
-                    message="GitHub App is not configured on this server"
+                    message={tr("GitHub App is not configured on this server")}
                     description="A server administrator can enable secure repository selection. The manual webhook connection below remains available."
                 />
             ) : (
@@ -123,7 +125,7 @@ export function GithubAppPanel({ space, onConnected }: { space: string; onConnec
                                 rel="noreferrer"
                                 icon={<GithubOutlined />}
                             >
-                                1. Install on GitHub
+                                {tr("1. Install on GitHub")}
                             </Button>
                         )}
                         <Button
@@ -133,12 +135,12 @@ export function GithubAppPanel({ space, onConnected }: { space: string; onConnec
                             loading={busy}
                             onClick={authorize}
                         >
-                            2. {data?.login ? "Authorize again" : "Authorize GitHub"}
+                            2. {data?.login ? tr("Authorize again") : tr("Authorize GitHub")}
                         </Button>
                         {data?.login && <Tag color="green">@{data.login}</Tag>}
                         {data?.login && (
                             <Button type="link" disabled={busy} onClick={forget}>
-                                Clear authorization
+                                {tr("Clear authorization")}
                             </Button>
                         )}
                     </Space>
@@ -154,16 +156,20 @@ export function GithubAppPanel({ space, onConnected }: { space: string; onConnec
                             {data.repos.length === 0 ? (
                                 <Empty
                                     image={Empty.PRESENTED_IMAGE_SIMPLE}
-                                    description="No administrative repositories available. Install the App and authorize again."
+                                    description={tr(
+                                        "No administrative repositories available. Install the App and authorize again.",
+                                    )}
                                 />
                             ) : (
                                 <>
-                                    <Typography.Text strong>3. Select a repository</Typography.Text>
+                                    <Typography.Text strong>
+                                        {tr("3. Select a repository")}
+                                    </Typography.Text>
                                     <Select
                                         showSearch
                                         optionFilterProp="label"
-                                        aria-label="GitHub App repository"
-                                        placeholder="Choose a repository"
+                                        aria-label={tr("GitHub App repository")}
+                                        placeholder={tr("Choose a repository")}
                                         value={selected}
                                         onChange={setSelected}
                                         options={data.repos.map((r) => ({
@@ -175,7 +181,7 @@ export function GithubAppPanel({ space, onConnected }: { space: string; onConnec
                                         checked={autoStatus}
                                         onChange={(e) => setAutoStatus(e.target.checked)}
                                     >
-                                        Auto-update ticket status from push and PR events
+                                        {tr("Auto-update ticket status from push and PR events")}
                                     </Checkbox>
                                     <Typography.Text type="secondary">
                                         Connecting an existing manual repository upgrades it without
@@ -189,7 +195,7 @@ export function GithubAppPanel({ space, onConnected }: { space: string; onConnec
                                         disabled={!selected}
                                         onClick={connect}
                                     >
-                                        Connect selected repository
+                                        {tr("Connect selected repository")}
                                     </Button>
                                 </>
                             )}

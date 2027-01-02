@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { useRef, useState } from "react";
 import { Input, Modal } from "antd";
 
@@ -22,6 +23,7 @@ export function InlineTicketField({
     placeholder,
     onCommit,
 }: Props) {
+    const { t: tr } = useLocale();
     const [draft, setDraft] = useState(value);
     const [source, setSource] = useState(value);
     const [focused, setFocused] = useState(false);
@@ -48,11 +50,12 @@ export function InlineTicketField({
         try {
             if (source !== value) {
                 const overwrite = await modal.confirm({
-                    title: "This field changed while you were editing",
-                    content:
+                    title: tr("This field changed while you were editing"),
+                    content: tr(
                         "Keep your draft and overwrite the current value? Cancel to use the latest saved value.",
-                    okText: "Save my draft",
-                    cancelText: "Use latest",
+                    ),
+                    okText: tr("Save my draft"),
+                    cancelText: tr("Use latest"),
                 });
                 if (!overwrite) {
                     setDraft(value);

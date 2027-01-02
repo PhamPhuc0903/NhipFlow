@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { LeftOutlined } from "@ant-design/icons";
 import { Breadcrumb, Button } from "antd";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
@@ -51,12 +52,13 @@ function truncate(value: string, max: number) {
 }
 
 export const BreadCrumbs = () => {
+    const { t: tr } = useLocale();
     const { pathname, search } = useLocation();
     const [history, setHistory] = useState(loadHistory);
     const { titles } = useTicketTabs();
     const { workspaces } = useWorkspaces();
     const spaceName = (path: string) =>
-        workspaces?.find((space) => "/spaces/" + space.id === spacePath(path))?.name ?? "Space";
+        workspaces?.find((space) => "/spaces/" + space.id === spacePath(path))?.name ?? tr("Space");
     const navigate = useNavigate();
     const container = useRef<HTMLDivElement>(null);
     if (
@@ -107,17 +109,17 @@ export const BreadCrumbs = () => {
         const active = pathname === path;
         const detail = isDetail(path);
         const title = detail
-            ? (titles[path] ?? (isNote(path) ? "Page detail" : "Ticket detail"))
+            ? (titles[path] ?? (isNote(path) ? tr("Page detail") : tr("Ticket detail")))
             : isSpacePages(path)
               ? spaceName(path) +
                 (path.endsWith("/plan")
-                    ? " / Planning"
+                    ? tr(" / Planning")
                     : path.endsWith("/analytics")
-                      ? " / Analytics"
-                      : " / Pages")
+                      ? tr(" / Analytics")
+                      : tr(" / Pages"))
               : isSpace(path)
                 ? spaceName(path)
-                : pageNames.get(path);
+                : tr(pageNames.get(path) ?? path);
         return {
             key: path,
             title: (
@@ -140,7 +142,7 @@ export const BreadCrumbs = () => {
                                   ? "Pages"
                                   : "Tasks") +
                           " / " +
-                          truncate(title ?? "Ticket detail", active ? 100 : 10)
+                          truncate(title ?? tr("Ticket detail"), active ? 100 : 10)
                         : title}
                 </Link>
             ),
@@ -153,7 +155,7 @@ export const BreadCrumbs = () => {
                 type="text"
                 className="breadcrumb-back"
                 icon={<LeftOutlined style={{ fontSize: 12 }} />}
-                aria-label="Previous page"
+                aria-label={tr("Previous page")}
                 onClick={() =>
                     isDetail(pathname)
                         ? navigate(

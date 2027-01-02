@@ -1,3 +1,5 @@
+import { displayStatus } from "../../i18n/Locale";
+import { useLocale } from "../../i18n/LocaleContext";
 import { useLiveRevision } from "../realtime/LiveStore";
 import { CloseOutlined, SendOutlined, CheckOutlined, ThunderboltOutlined } from "@ant-design/icons";
 import { Alert, Button, Dropdown, Mentions, Spin, Avatar } from "antd";
@@ -6,7 +8,6 @@ import dayjs from "dayjs";
 import { useEffect, useRef, useState } from "react";
 import { ticketApi, ticketError } from "./TicketApi";
 import { personalApi } from "../personal/PersonalApi";
-import { boardStatuses } from "./TicketStatuses";
 
 export function TicketComments({
     ticketId,
@@ -19,6 +20,7 @@ export function TicketComments({
     revision: number;
     onClose: () => void;
 }) {
+    const { t: tr } = useLocale();
     const [thread, setThread] = useState<TicketThread | null>(null);
     const [draft, setDraft] = useState("");
     const [reply, setReply] = useState<TicketComment | null>(null);
@@ -116,15 +118,20 @@ export function TicketComments({
         })),
     ].sort((a, b) => a.time.localeCompare(b.time) || a.id.localeCompare(b.id));
     return (
-        <aside id="ticket-comments" className="detail-comments" aria-label="Comments" tabIndex={-1}>
+        <aside
+            id="ticket-comments"
+            className="detail-comments"
+            aria-label={tr("Comments")}
+            tabIndex={-1}
+        >
             <header className="detail-comments-header">
-                <strong>Comments</strong>
+                <strong>{tr("Comments")}</strong>
                 <span className="detail-count">{thread?.comments.length ?? 0}</span>
                 <Button
                     type="text"
                     size="small"
                     icon={<CloseOutlined />}
-                    aria-label="Close comments"
+                    aria-label={tr("Close comments")}
                     onClick={onClose}
                 />
             </header>
@@ -134,7 +141,7 @@ export function TicketComments({
                     title={error}
                     action={
                         <Button size="small" onClick={() => setReload((n) => n + 1)}>
-                            Retry
+                            {tr("Retry")}
                         </Button>
                     }
                 />
@@ -142,7 +149,7 @@ export function TicketComments({
             <div className="detail-thread" ref={listRef}>
                 {!thread && !error && <Spin />}
                 {thread && !entries.length && (
-                    <div className="detail-no-comments">No comments yet.</div>
+                    <div className="detail-no-comments">{tr("No comments yet.")}</div>
                 )}
                 {entries.map((entry, index) => {
                     const date = dayjs(entry.time);
@@ -154,26 +161,26 @@ export function TicketComments({
                         <div key={entry.type + entry.id} className="detail-thread-entry">
                             {first && (
                                 <div className="detail-day">
-                                    {date.isSame(dayjs(), "day") ? "Today, " : ""}
-                                    {date.format("MMM D, YYYY")}
+                                    {date.isSame(dayjs(), "day") ? tr("Today,") : ""}
+                                    {date.format(
+                                        dayjs.locale() === "vi" ? "DD/MM/YYYY" : "MMM D, YYYY",
+                                    )}
                                 </div>
                             )}
                             {entry.type === "activity" ? (
                                 <div className="detail-activity">
-                                    <CheckOutlined /> {entry.activity.actorName} changed status to{" "}
-                                    {
-                                        boardStatuses.find((s) => s.value === entry.activity.status)
-                                            ?.label
-                                    }
+                                    <CheckOutlined /> {entry.activity.actorName}{" "}
+                                    {tr("changed status to")}{" "}
+                                    {displayStatus(entry.activity.status, tr)}
                                 </div>
                             ) : entry.type === "workflow" ? (
                                 <div className="detail-activity">
                                     <ThunderboltOutlined />{" "}
                                     {entry.workflow.kind === "recurring"
-                                        ? "Created by recurring schedule"
+                                        ? tr("Created by recurring schedule")
                                         : entry.workflow.kind === "priority"
-                                          ? "Automation updated priority"
-                                          : "Automation assigned a deadline"}
+                                          ? tr("Automation updated priority")
+                                          : tr("Automation assigned a deadline")}
                                 </div>
                             ) : (
                                 <div className="detail-comment">
@@ -183,10 +190,10 @@ export function TicketComments({
                                     </div>
                                     {entry.comment.parentId && (
                                         <div className="detail-reply-context">
-                                            Reply to{" "}
+                                            {tr("Reply to")}{" "}
                                             {thread?.comments.find(
                                                 (c) => c.id === entry.comment.parentId,
-                                            )?.authorName ?? "comment"}
+                                            )?.authorName ?? tr("comment")}
                                         </div>
                                     )}
                                     <div className="detail-comment-body">
@@ -208,7 +215,7 @@ export function TicketComments({
                                             size="small"
                                             onClick={() => setReply(entry.comment)}
                                         >
-                                            Reply
+                                            {tr("Reply")}
                                         </Button>
                                     )}
                                 </div>
@@ -227,19 +234,19 @@ export function TicketComments({
                 >
                     {reply && (
                         <div className="detail-reply-context">
-                            Replying to {reply.authorName}
+                            {tr("Replying to")} {reply.authorName}
                             <Button
                                 size="small"
                                 type="text"
                                 icon={<CloseOutlined />}
-                                aria-label="Cancel reply"
+                                aria-label={tr("Cancel reply")}
                                 onClick={() => setReply(null)}
                             />
                         </div>
                     )}
                     <Mentions
-                        aria-label="Write a comment"
-                        placeholder="Write a comment… type @ to mention"
+                        aria-label={tr("Write a comment")}
+                        placeholder={tr("Write a comment… type @ to mention")}
                         value={draft}
                         onChange={setDraft}
                         onSearch={setMentionQuery}
@@ -281,7 +288,7 @@ export function TicketComments({
                                 type="text"
                                 size="small"
                                 disabled={!candidates.length || sending}
-                                aria-label="Mention a participant"
+                                aria-label={tr("Mention a participant")}
                             >
                                 @
                             </Button>
@@ -290,17 +297,17 @@ export function TicketComments({
                             type="primary"
                             size="small"
                             htmlType="submit"
-                            aria-label="Send comment"
+                            aria-label={tr("Send comment")}
                             loading={sending}
                             disabled={!draft.trim()}
                             icon={<SendOutlined />}
                         >
-                            Send
+                            {tr("Send")}
                         </Button>
                     </div>
                 </form>
             ) : (
-                <div className="detail-no-comment-permission">You can view comments.</div>
+                <div className="detail-no-comment-permission">{tr("You can view comments.")}</div>
             )}
         </aside>
     );

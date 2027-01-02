@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { useState } from "react";
 import { Alert, Button, Checkbox, Form, Input } from "antd";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -12,6 +13,7 @@ interface RegisterValues extends Registration {
 }
 
 export function RegisterPage() {
+    const { t: tr } = useLocale();
     const { register } = useAuth();
     const navigate = useNavigate();
     const location = useLocation();
@@ -37,12 +39,12 @@ export function RegisterPage() {
 
     return (
         <AuthFormLayout
-            title="Create your account"
+            title={tr("Create your account")}
             subtitle={
                 <>
-                    Already have an account?{" "}
+                    {tr("Already have an account?")}{" "}
                     <Link to="/login" state={location.state}>
-                        Sign in
+                        {tr("Sign in")}
                     </Link>
                 </>
             }
@@ -50,7 +52,7 @@ export function RegisterPage() {
             <Form<RegisterValues>
                 className="login-form register-form"
                 name="register"
-                aria-label="Register"
+                aria-label={tr("Register")}
                 layout="vertical"
                 requiredMark={false}
                 initialValues={{ rememberMe: true }}
@@ -58,85 +60,93 @@ export function RegisterPage() {
             >
                 {error && <Alert type="error" title={error} showIcon />}
                 <Form.Item
-                    label="Full Name"
+                    label={tr("Full Name")}
                     name="fullName"
                     rules={[
-                        { required: true, whitespace: true, message: "Enter your full name" },
+                        { required: true, whitespace: true, message: tr("Enter your full name") },
                         { max: 255 },
                     ]}
                 >
-                    <Input autoComplete="name" placeholder="Enter your full name" maxLength={255} />
+                    <Input
+                        autoComplete="name"
+                        placeholder={tr("Enter your full name")}
+                        maxLength={255}
+                    />
                 </Form.Item>
                 <Form.Item
-                    label="Username"
+                    label={tr("Username")}
                     name="username"
                     rules={[
-                        { required: true, message: "Enter your username" },
+                        { required: true, message: tr("Enter your username") },
                         {
                             pattern: /^[A-Za-z0-9_.-]{3,32}$/,
-                            message: "Use 3–32 letters, numbers, dots, hyphens or underscores",
+                            message: tr("Use 3–32 letters, numbers, dots, hyphens or underscores"),
                         },
                     ]}
                 >
-                    <Input autoComplete="username" placeholder="Choose a username" maxLength={32} />
+                    <Input
+                        autoComplete="username"
+                        placeholder={tr("Choose a username")}
+                        maxLength={32}
+                    />
                 </Form.Item>
                 <Form.Item
                     label="Email"
                     name="email"
                     rules={[
-                        { required: true, message: "Enter your email" },
-                        { type: "email", message: "Enter a valid email" },
+                        { required: true, message: tr("Enter your email") },
+                        { type: "email", message: tr("Enter a valid email") },
                         { max: 255 },
                     ]}
                 >
                     <Input
                         type="email"
                         autoComplete="email"
-                        placeholder="Enter your email"
+                        placeholder={tr("Enter your email")}
                         maxLength={255}
                     />
                 </Form.Item>
                 <Form.Item
-                    label="Password"
+                    label={tr("Password")}
                     name="password"
                     rules={[
-                        { required: true, message: "Enter a password" },
-                        { min: 12, max: 128, message: "Use 12–128 characters" },
+                        { required: true, message: tr("Enter a password") },
+                        { min: 12, max: 128, message: tr("Use 12–128 characters") },
                     ]}
                 >
                     <Input.Password
                         autoComplete="new-password"
-                        placeholder="At least 12 characters"
+                        placeholder={tr("At least 12 characters")}
                         maxLength={128}
                     />
                 </Form.Item>
                 <Form.Item
-                    label="Confirm password"
+                    label={tr("Confirm password")}
                     name="confirmPassword"
                     dependencies={["password"]}
                     rules={[
-                        { required: true, message: "Confirm your password" },
+                        { required: true, message: tr("Confirm your password") },
                         ({ getFieldValue }) => ({
                             validator(_, value) {
                                 return !value || value === getFieldValue("password")
                                     ? Promise.resolve()
-                                    : Promise.reject(new Error("Passwords do not match"));
+                                    : Promise.reject(new Error(tr("Passwords do not match")));
                             },
                         }),
                     ]}
                 >
                     <Input.Password
                         autoComplete="new-password"
-                        placeholder="Repeat password"
+                        placeholder={tr("Repeat password")}
                         maxLength={128}
                     />
                 </Form.Item>
 
                 <Form.Item name="rememberMe" valuePropName="checked" className="register-remember">
-                    <Checkbox>Remember me</Checkbox>
+                    <Checkbox>{tr("Remember me")}</Checkbox>
                 </Form.Item>
                 <Button type="primary" htmlType="submit" block loading={busy}>
-                    Register
+                    {tr("Register")}
                 </Button>
                 <GoogleSignInButton />
             </Form>

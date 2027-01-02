@@ -1,3 +1,4 @@
+import { useLocale } from "./i18n/LocaleContext";
 import { lazy, Suspense } from "react";
 import { Button, Result, Spin } from "antd";
 import { Navigate, Route, Routes } from "react-router-dom";
@@ -43,6 +44,7 @@ const RecentsPage = lazy(() => import("./features/recents/RecentsPage"));
 const SpacesPage = lazy(() => import("./features/spaces/SpacesPage"));
 
 function App() {
+    const { t: tr } = useLocale();
     return (
         <AuthProvider>
             <Routes>
@@ -320,10 +322,12 @@ function App() {
                                 <Result
                                     status="404"
                                     title="404"
-                                    subTitle="This page does not exist or is no longer available."
+                                    subTitle={tr(
+                                        "This page does not exist or is no longer available.",
+                                    )}
                                     extra={
                                         <Button type="primary" href="/dashboard">
-                                            Back to overview
+                                            {tr("Back to overview")}
                                         </Button>
                                     }
                                 />

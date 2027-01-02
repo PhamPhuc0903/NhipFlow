@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { Button, Space } from "antd";
 import {
     LineChartOutlined,
@@ -20,6 +21,7 @@ export function SpaceNavigation({
     space: TaskWorkspace;
     active: "tasks" | "pages" | "plan" | "analytics" | "workload";
 }) {
+    const { t: tr } = useLocale();
     return (
         <div className="tm-space-navigation">
             <Space wrap>
@@ -28,7 +30,7 @@ export function SpaceNavigation({
                         type={active === "tasks" ? "primary" : "default"}
                         icon={<AppstoreOutlined />}
                     >
-                        Tasks
+                        {tr("Tasks")}
                     </Button>
                 </Link>
                 <Link to={"/spaces/" + space.id + "/plan"}>
@@ -36,7 +38,7 @@ export function SpaceNavigation({
                         type={active === "plan" ? "primary" : "default"}
                         icon={<RocketOutlined />}
                     >
-                        Planning
+                        {tr("Planning")}
                     </Button>
                 </Link>
                 <Link to={"/spaces/" + space.id + "/analytics"}>
@@ -44,7 +46,7 @@ export function SpaceNavigation({
                         type={active === "analytics" ? "primary" : "default"}
                         icon={<LineChartOutlined />}
                     >
-                        Analytics
+                        {tr("Analytics")}
                     </Button>
                 </Link>
                 <Link to={"/workload?space=" + space.id}>
@@ -52,7 +54,7 @@ export function SpaceNavigation({
                         type={active === "workload" ? "primary" : "default"}
                         icon={<TeamOutlined />}
                     >
-                        Workload
+                        {tr("Workload")}
                     </Button>
                 </Link>
                 <Link to={"/spaces/" + space.id + "/pages"}>
@@ -60,17 +62,17 @@ export function SpaceNavigation({
                         type={active === "pages" ? "primary" : "default"}
                         icon={<FileTextOutlined />}
                     >
-                        Pages
+                        {tr("Pages")}
                     </Button>
                 </Link>
                 <Link to={"/timeline?space=" + space.id}>
-                    <Button icon={<BarsOutlined />}>Timeline</Button>
+                    <Button icon={<BarsOutlined />}>{tr("Timeline")}</Button>
                 </Link>
                 <Link to={"/fields?space=" + space.id}>
-                    <Button icon={<SlidersOutlined />}>Fields</Button>
+                    <Button icon={<SlidersOutlined />}>{tr("Fields")}</Button>
                 </Link>
                 <Link to={"/workflows?space=" + space.id}>
-                    <Button icon={<ThunderboltOutlined />}>Workflows</Button>
+                    <Button icon={<ThunderboltOutlined />}>{tr("Workflows")}</Button>
                 </Link>
             </Space>
             <Space wrap>

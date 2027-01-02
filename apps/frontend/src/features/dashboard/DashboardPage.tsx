@@ -1,3 +1,5 @@
+import { displayStage, displayPriority } from "../../i18n/Locale";
+import { useLocale } from "../../i18n/LocaleContext";
 import { useLiveRevision } from "../realtime/LiveStore";
 import { Alert, Button, Card, Empty, Progress, Select, Skeleton, Space, Tag } from "antd";
 import {
@@ -42,6 +44,7 @@ export default function DashboardPage() {
 }
 
 function DashboardContent() {
+    const { t: tr } = useLocale();
     const { account } = useAuth();
     const { workspaces, error: spacesError } = useWorkspaces();
     const [setupPreference, setSetupPreference] = useState<SetupPreference>(() => {
@@ -136,28 +139,28 @@ function DashboardContent() {
         .slice(0, 6);
     const metric = [
         {
-            label: "Total tickets",
+            label: tr("Total tickets"),
             value: rows.length,
             icon: <UnorderedListOutlined />,
             color: "blue",
             path: taskPath({ view: "list" }),
         },
         {
-            label: "In progress",
+            label: tr("In progress"),
             value: rows.filter((t) => t.status === "in progress").length,
             icon: <ClockCircleOutlined />,
             color: "info",
             path: taskPath({ status: "in progress", view: "list" }),
         },
         {
-            label: "Completed",
+            label: tr("Completed"),
             value: complete.length,
             icon: <CheckCircleOutlined />,
             color: "green",
             path: taskPath({ status: "completed", view: "list" }),
         },
         {
-            label: "Overdue",
+            label: tr("Overdue"),
             value: overdue.length,
             icon: <CalendarOutlined />,
             color: "red",
@@ -172,9 +175,7 @@ function DashboardContent() {
                         <span className="dashboard-ticket-text">
                             <strong>{t.title}</strong>
                             <small>
-                                {t.workspaceName} ·{" "}
-                                {t.workflowStage?.label ??
-                                    boardStatuses.find((s) => s.value === t.status)?.label}
+                                {t.workspaceName} · {displayStage(t.workflowStage, tr, t.status)}
                             </small>
                         </span>
                         <span className="dashboard-ticket-right">
@@ -190,11 +191,13 @@ function DashboardContent() {
                                     }
                                 >
                                     {deadlineState(t, today) === "overdue"
-                                        ? "Overdue · "
+                                        ? tr("Overdue ·")
                                         : deadlineState(t, today) === "today"
-                                          ? "Today · "
+                                          ? tr("Today ·")
                                           : ""}
-                                    {dayjs(t.endDate).format("MMM D")}
+                                    {dayjs(t.endDate).format(
+                                        dayjs.locale() === "vi" ? "D MMM" : "MMM D",
+                                    )}
                                 </small>
                             )}
                         </span>
@@ -211,10 +214,10 @@ function DashboardContent() {
                 return (
                     <div key={widget} className="dashboard-widget">
                         <Card
-                            title="Ticket progress"
+                            title={tr("Ticket progress")}
                             extra={
                                 <Link to={taskPath()}>
-                                    View board <ArrowRightOutlined />
+                                    {tr("View board")} <ArrowRightOutlined />
                                 </Link>
                             }
                         >
@@ -231,9 +234,9 @@ function DashboardContent() {
                                 />
                                 <div>
                                     <strong>
-                                        {complete.length} of {rows.length}
+                                        {complete.length} {tr("of")} {rows.length}
                                     </strong>
-                                    <p>tickets completed</p>
+                                    <p>{tr("tickets completed")}</p>
                                 </div>
                             </div>
                             {boardStatuses.map((s) => {
@@ -243,11 +246,11 @@ function DashboardContent() {
                                         key={s.value}
                                         className="dashboard-progress-row dashboard-progress-link"
                                         to={taskPath({ status: s.value, view: "list" })}
-                                        aria-label={`${s.label}: ${count} ${count === 1 ? "ticket" : "tickets"}`}
+                                        aria-label={`${tr(s.label)}: ${count} ${count === 1 ? "ticket" : "tickets"}`}
                                     >
                                         <span>
                                             <i style={{ background: s.color }} />
-                                            {s.label}
+                                            {tr(s.label)}
                                         </span>
                                         <Progress
                                             percent={rows.length ? (count / rows.length) * 100 : 0}
@@ -266,10 +269,10 @@ function DashboardContent() {
                 return (
                     <div key={widget} className="dashboard-widget">
                         <Card
-                            title="Due in the next 7 days"
+                            title={tr("Due in the next 7 days")}
                             extra={
                                 <Link to={taskPath({ due: "next7", sort: "due", view: "list" })}>
-                                    View deadlines <ArrowRightOutlined />
+                                    {tr("View deadlines")} <ArrowRightOutlined />
                                 </Link>
                             }
                         >
@@ -281,7 +284,7 @@ function DashboardContent() {
                 return (
                     <div key={widget} className="dashboard-widget">
                         <Card
-                            title="Assigned to me"
+                            title={tr("Assigned to me")}
                             extra={
                                 <Link
                                     to={taskPath({
@@ -290,7 +293,7 @@ function DashboardContent() {
                                         view: "list",
                                     })}
                                 >
-                                    All tasks <ArrowRightOutlined />
+                                    {tr("All tasks")} <ArrowRightOutlined />
                                 </Link>
                             }
                         >
@@ -302,10 +305,10 @@ function DashboardContent() {
                 return (
                     <div key={widget} className="dashboard-widget">
                         <Card
-                            title="Your spaces"
+                            title={tr("Your spaces")}
                             extra={
                                 <Link to="/spaces">
-                                    Manage <ArrowRightOutlined />
+                                    {tr("Manage")} <ArrowRightOutlined />
                                 </Link>
                             }
                         >
@@ -323,7 +326,7 @@ function DashboardContent() {
                                         </span>
                                         <span>
                                             {rows.filter((t) => t.workspaceId === s.id).length}{" "}
-                                            tickets
+                                            {tr("tickets")}
                                         </span>
                                         <ArrowRightOutlined />
                                     </Link>
@@ -331,10 +334,10 @@ function DashboardContent() {
                             ) : (
                                 <Empty
                                     image={Empty.PRESENTED_IMAGE_SIMPLE}
-                                    description="No spaces yet"
+                                    description={tr("No spaces yet")}
                                 >
                                     <Link to="/spaces">
-                                        <Button>Create a space</Button>
+                                        <Button>{tr("Create a space")}</Button>
                                     </Link>
                                 </Empty>
                             )}
@@ -344,19 +347,19 @@ function DashboardContent() {
 
             case "priority":
                 return (
-                    <Card key={widget} title="Priority breakdown">
+                    <Card key={widget} title={tr("Priority breakdown")}>
                         {[...PRIORITIES].reverse().map((priority) => {
                             const count = active.filter((t) => t.priority === priority).length;
                             const color = priorityColors[priority];
                             return (
                                 <Link
-                                    key={priority}
+                                    key={displayPriority(priority, tr)}
                                     className="dashboard-progress-row dashboard-priority"
                                     to={taskPath({ priority, status: "active", view: "list" })}
                                 >
                                     <span>
                                         <i style={{ background: color }} />
-                                        {priority}
+                                        {displayPriority(priority, tr)}
                                     </span>
                                     <Progress
                                         percent={active.length ? (count / active.length) * 100 : 0}
@@ -368,17 +371,19 @@ function DashboardContent() {
                                 </Link>
                             );
                         })}
-                        <p className="dashboard-editor-note">{active.length} active tickets</p>
+                        <p className="dashboard-editor-note">
+                            {active.length} {tr("active tickets")}
+                        </p>
                     </Card>
                 );
             case "overdue":
                 return (
                     <Card
                         key={widget}
-                        title="Overdue tickets"
+                        title={tr("Overdue tickets")}
                         extra={
                             <Link to={taskPath({ due: "overdue", view: "list", sort: "due" })}>
-                                View all <ArrowRightOutlined />
+                                {tr("View all")} <ArrowRightOutlined />
                             </Link>
                         }
                     >
@@ -394,7 +399,7 @@ function DashboardContent() {
                 return (
                     <Card
                         key={widget}
-                        title="Planning health"
+                        title={tr("Planning health")}
                         extra={
                             <Link
                                 to={
@@ -403,7 +408,7 @@ function DashboardContent() {
                                         : "/workload?space=" + selectedSpace
                                 }
                             >
-                                Workload <ArrowRightOutlined />
+                                {tr("Workload")} <ArrowRightOutlined />
                             </Link>
                         }
                     >
@@ -449,10 +454,10 @@ function DashboardContent() {
         <section className="tm-feature-page dashboard">
             <div className="tm-page-heading">
                 <div>
-                    <h1>Overview</h1>
+                    <h1>{tr("Overview")}</h1>
                     <p className="tm-page-subtitle">
-                        Welcome back, {account?.fullName ?? "there"}. Here’s what’s happening in
-                        your workspace.
+                        {tr("Welcome back,")} {account?.fullName ?? tr("there")}
+                        {tr(". Here’s what’s happening in your workspace.")}
                     </p>
                 </div>
                 <Space wrap className="dashboard-controls">
@@ -461,15 +466,15 @@ function DashboardContent() {
                             icon={<RocketOutlined />}
                             onClick={() => updateSetupPreference("open")}
                         >
-                            Setup guide
+                            {tr("Setup guide")}
                         </Button>
                     )}
                     <Select
-                        aria-label="Dashboard space"
+                        aria-label={tr("Dashboard space")}
                         value={selectedSpace}
                         onChange={setSpaceFilter}
                         options={[
-                            { value: "all", label: "All spaces" },
+                            { value: "all", label: tr("All spaces") },
                             ...(workspaces ?? []).map((space) => ({
                                 value: space.id,
                                 label: space.name,
@@ -482,11 +487,11 @@ function DashboardContent() {
                         disabled={!layout}
                         onClick={() => setEditing(true)}
                     >
-                        Customize
+                        {tr("Customize")}
                     </Button>
                     <Link to={taskPath()}>
                         <Button type="primary" icon={<ArrowRightOutlined />} iconPosition="end">
-                            Open tasks
+                            {tr("Open tasks")}
                         </Button>
                     </Link>
                 </Space>
@@ -495,7 +500,11 @@ function DashboardContent() {
                 <Alert
                     type="warning"
                     title={"Could not load your saved layout: " + layoutError}
-                    action={<Button onClick={() => setLayoutAttempt((n) => n + 1)}>Retry</Button>}
+                    action={
+                        <Button onClick={() => setLayoutAttempt((n) => n + 1)}>
+                            {tr("Retry")}
+                        </Button>
+                    }
                 />
             )}
             {editing && layout && (
@@ -517,7 +526,7 @@ function DashboardContent() {
                                 setAttempt((a) => a + 1);
                             }}
                         >
-                            Retry
+                            {tr("Retry")}
                         </Button>
                     }
                 />
