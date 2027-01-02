@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { BellOutlined, NotificationOutlined } from "@ant-design/icons";
 import { Alert, Button, Tooltip } from "antd";
 import { useState } from "react";
@@ -6,6 +7,7 @@ import { personalApi } from "./PersonalApi";
 import { ticketError } from "../tickets/TicketApi";
 
 export function FollowButton({ ticket }: { ticket: Ticket }) {
+    const { t: tr } = useLocale();
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
     const [source, setSource] = useState(ticket.following);
@@ -31,8 +33,10 @@ export function FollowButton({ ticket }: { ticket: Ticket }) {
             <Tooltip
                 title={
                     following
-                        ? "Mute routine ticket updates and comments. Mentions and assignments stay enabled."
-                        : "Follow ticket updates and comments."
+                        ? tr(
+                              "Mute routine ticket updates and comments. Mentions and assignments stay enabled.",
+                          )
+                        : tr("Follow ticket updates and comments.")
                 }
             >
                 <Button
@@ -40,7 +44,7 @@ export function FollowButton({ ticket }: { ticket: Ticket }) {
                     loading={busy}
                     onClick={() => void toggle()}
                 >
-                    {following ? "Following" : "Muted"}
+                    {following ? tr("Following") : tr("Muted")}
                 </Button>
             </Tooltip>
             {error && <Alert showIcon type="error" title={error} />}

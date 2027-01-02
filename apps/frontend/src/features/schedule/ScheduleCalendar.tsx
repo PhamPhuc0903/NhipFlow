@@ -1,3 +1,5 @@
+import { displayStage } from "../../i18n/Locale";
+import { useLocale } from "../../i18n/LocaleContext";
 import { LeftOutlined, PlusOutlined, RightOutlined } from "@ant-design/icons";
 import { Badge, Button, Calendar, Typography } from "antd";
 import type { PersonalEvent, ScheduleItem } from "@ticket/shared";
@@ -26,6 +28,7 @@ export function ScheduleCalendar({
     loading,
     onEditEvent,
 }: CalendarProps) {
+    const { t: tr, language } = useLocale();
     return (
         <Calendar
             className="schedule-calendar"
@@ -47,19 +50,28 @@ export function ScheduleCalendar({
                             <button
                                 type="button"
                                 className="schedule-day-number"
-                                aria-label={`View ${current.format("MMMM D, YYYY")}, ${items.length} ${items.some((item) => item.event) ? "items" : "tickets"}`}
+                                aria-label={tr("View {date}, {count} items", {
+                                    date: current
+                                        .locale(language)
+                                        .format(
+                                            language === "vi" ? "D MMMM, YYYY" : "MMMM D, YYYY",
+                                        ),
+                                    count: items.length,
+                                })}
                                 aria-current={isToday ? "date" : undefined}
                                 onClick={(event) => {
                                     event.stopPropagation();
                                     onDay(current);
                                 }}
                             >
-                                {current.date() === 1 ? current.format("MMM D") : current.date()}
+                                {current.date() === 1
+                                    ? current.format(dayjs.locale() === "vi" ? "D MMM" : "MMM D")
+                                    : current.date()}
                             </button>
                             <button
                                 type="button"
                                 className="schedule-day-add"
-                                aria-label={`Add ticket for ${key}`}
+                                aria-label={tr("Add ticket for {date}", { date: key })}
                                 onClick={(event) => {
                                     event.stopPropagation();
                                     onAdd(current);
@@ -76,7 +88,9 @@ export function ScheduleCalendar({
                                             type="button"
                                             key={event.id}
                                             className="schedule-event tm-personal-event"
-                                            aria-label={"Edit event " + event.title}
+                                            aria-label={tr("Edit event {name}", {
+                                                name: event.title,
+                                            })}
                                             onClick={(e) => {
                                                 e.stopPropagation();
                                                 onEditEvent(event.event!);
@@ -101,8 +115,8 @@ export function ScheduleCalendar({
                                         data-completed={event.extendedProps.status === "completed"}
                                         to={scheduleTicketPath(event.id, key)}
                                         onClick={(e) => e.stopPropagation()}
-                                        title={`${event.title} · ${status.label} · ${label}`}
-                                        aria-label={`${event.title}, ${label}, ${key}`}
+                                        title={`${event.title} · ${event.extendedProps.workflowStage ? displayStage(event.extendedProps.workflowStage, tr) : tr(status.label)} · ${tr(label)}`}
+                                        aria-label={`${event.title}, ${tr(label)}, ${key}`}
                                     >
                                         <span
                                             className="schedule-event-dot"
@@ -116,7 +130,7 @@ export function ScheduleCalendar({
                                         <span className="schedule-event-name">{event.title}</span>
                                         {label !== "Scheduled" && (
                                             <span className="schedule-event-marker">
-                                                {label === "Start & due" ? "Due" : label}
+                                                {label === "Start & due" ? tr("Due") : tr(label)}
                                             </span>
                                         )}
                                     </Link>
@@ -126,13 +140,16 @@ export function ScheduleCalendar({
                                 <button
                                     type="button"
                                     className="schedule-more"
-                                    aria-label={`View all ${items.length} ${items.some((item) => item.event) ? "items" : "tickets"} for ${key}`}
+                                    aria-label={tr("View all {count} items for {date}", {
+                                        count: items.length,
+                                        date: key,
+                                    })}
                                     onClick={(event) => {
                                         event.stopPropagation();
                                         onDay(current);
                                     }}
                                 >
-                                    +{items.length - 2} more
+                                    +{items.length - 2} {tr("more")}
                                 </button>
                             )}
                         </div>
@@ -142,34 +159,34 @@ export function ScheduleCalendar({
             headerRender={() => (
                 <div className="schedule-toolbar">
                     <Button shape="round" onClick={() => onChange(dayjs())}>
-                        Today
+                        {tr("Today")}
                     </Button>
                     <div className="schedule-month-controls">
                         <Button
                             type="text"
                             icon={<LeftOutlined />}
-                            aria-label="Previous month"
+                            aria-label={tr("Previous month")}
                             onClick={() => onChange(date.subtract(1, "month"))}
                         />
                         <Button
                             type="text"
                             icon={<RightOutlined />}
-                            aria-label="Next month"
+                            aria-label={tr("Next month")}
                             onClick={() => onChange(date.add(1, "month"))}
                         />
                     </div>
                     <Typography.Title level={5} style={{ margin: 0 }} aria-live="polite">
                         {date.format("MMMM YYYY")}
                     </Typography.Title>
-                    {loading && <Badge status="processing" text="Loading..." />}
+                    {loading && <Badge status="processing" text={tr("Loading...")} />}
                     <Button
                         className="schedule-toolbar-add"
                         type="primary"
                         icon={<PlusOutlined />}
-                        aria-label="New ticket"
+                        aria-label={tr("New ticket")}
                         onClick={() => onAdd(date)}
                     >
-                        New ticket
+                        {tr("New ticket")}
                     </Button>
                 </div>
             )}

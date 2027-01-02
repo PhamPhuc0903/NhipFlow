@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { Alert, Button, Empty, Input, Rate, Select, Spin, Tag, message } from "antd";
 import { useEffect, useState } from "react";
 import type { PortalConversation as Conversation } from "@ticket/shared";
@@ -20,6 +21,7 @@ export function PortalConversation({
     agent?: boolean;
     reload: () => void;
 }) {
+    const { t: tr } = useLocale();
     const [body, setBody] = useState("");
     const [templates, setTemplates] = useState<PortalTemplate[]>([]);
     useEffect(() => {
@@ -67,7 +69,7 @@ export function PortalConversation({
     }
     return (
         <section className="portal-conversation">
-            <h3>{agent ? "Customer conversation" : "Conversation"}</h3>
+            <h3>{agent ? tr("Customer conversation") : tr("Conversation")}</h3>
             {agent && (
                 <Alert
                     type="info"
@@ -76,7 +78,7 @@ export function PortalConversation({
                 />
             )}
             {data.replies.length === 0 ? (
-                <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No replies yet" />
+                <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={tr("No replies yet")} />
             ) : (
                 <div className="portal-thread">
                     {data.replies.map((r) => (
@@ -88,7 +90,7 @@ export function PortalConversation({
                         >
                             <div>
                                 <Tag color={r.author === "agent" ? "blue" : "default"}>
-                                    {r.author === "agent" ? "Support team" : "Customer"}
+                                    {r.author === "agent" ? tr("Support team") : tr("Customer")}
                                 </Tag>
                                 <span>{portalDate(r.createdAt)}</span>
                             </div>
@@ -102,8 +104,8 @@ export function PortalConversation({
                 <div className="portal-reply-editor">
                     {agent && templates.length > 0 && (
                         <Select
-                            aria-label="Insert saved reply"
-                            placeholder="Insert saved reply"
+                            aria-label={tr("Insert saved reply")}
+                            placeholder={tr("Insert saved reply")}
                             value={null}
                             options={templates.map((t) => ({ label: t.title, value: t.id }))}
                             onChange={(value) => {
@@ -122,15 +124,15 @@ export function PortalConversation({
                         />
                     )}
                     <Input.TextArea
-                        aria-label={agent ? "Public reply" : "Your reply"}
+                        aria-label={agent ? tr("Public reply") : tr("Your reply")}
                         value={body}
                         onChange={(e) => setBody(e.target.value)}
                         maxLength={4000}
                         rows={3}
                         placeholder={
                             agent
-                                ? "Write a reply visible to the customer…"
-                                : "Add information or ask a question…"
+                                ? tr("Write a reply visible to the customer…")
+                                : tr("Add information or ask a question…")
                         }
                     />
                     <Button
@@ -139,27 +141,27 @@ export function PortalConversation({
                         disabled={!body.trim()}
                         onClick={() => void send()}
                     >
-                        {agent ? "Send public reply" : "Send reply"}
+                        {agent ? tr("Send public reply") : tr("Send reply")}
                     </Button>
                 </div>
             )}
             {data.rating !== null && (
                 <div className="portal-rating">
-                    <h3>Customer satisfaction</h3>
+                    <h3>{tr("Customer satisfaction")}</h3>
                     <Rate disabled value={data.rating} />
-                    <p>{data.feedback || "No written feedback"}</p>
+                    <p>{data.feedback || tr("No written feedback")}</p>
                 </div>
             )}
             {!agent && data.canRate && (
                 <div className="portal-rating">
-                    <h3>How was our support?</h3>
+                    <h3>{tr("How was our support?")}</h3>
                     <Rate value={rating} onChange={setRating} />
                     <Input.TextArea
-                        aria-label="Feedback"
+                        aria-label={tr("Feedback")}
                         value={feedback}
                         onChange={(e) => setFeedback(e.target.value)}
                         maxLength={1000}
-                        placeholder="Optional feedback"
+                        placeholder={tr("Optional feedback")}
                         rows={3}
                     />
                     <Button
@@ -168,7 +170,7 @@ export function PortalConversation({
                         disabled={!rating}
                         onClick={() => void rate()}
                     >
-                        Submit rating
+                        {tr("Submit rating")}
                     </Button>
                 </div>
             )}
@@ -183,6 +185,7 @@ export function PortalConversation({
     );
 }
 export function AgentConversation({ space, id }: { space: string; id: string }) {
+    const { t: tr } = useLocale();
     const [data, setData] = useState<Conversation | null>(null);
     const [error, setError] = useState("");
     const [tick, setTick] = useState(0);
@@ -213,7 +216,7 @@ export function AgentConversation({ space, id }: { space: string; id: string }) 
             <Alert
                 type="error"
                 message={error}
-                action={<Button onClick={() => setTick((n) => n + 1)}>Retry</Button>}
+                action={<Button onClick={() => setTick((n) => n + 1)}>{tr("Retry")}</Button>}
             />
         );
     if (!data) return <Spin />;

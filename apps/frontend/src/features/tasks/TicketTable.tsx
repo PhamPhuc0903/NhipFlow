@@ -1,3 +1,5 @@
+import { displayStage, displayPriority } from "../../i18n/Locale";
+import { useLocale } from "../../i18n/LocaleContext";
 import {
     CalendarOutlined,
     CheckSquareOutlined,
@@ -13,11 +15,7 @@ import dayjs from "dayjs";
 import { Link } from "react-router-dom";
 import { AssigneeSelect } from "../tickets/AssigneeSelect";
 import { WorkflowTicketStatus } from "../tickets/TicketStatus";
-import {
-    getPriorityAppearance,
-    getStatusAppearance,
-    boardStatuses,
-} from "../tickets/TicketStatuses";
+import { getPriorityAppearance, getStatusAppearance } from "../tickets/TicketStatuses";
 import { deadlineState } from "./WorkspaceView";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 
@@ -50,6 +48,7 @@ export function TicketTable({
     onSort: (value: string) => void;
     onUpdate: (ticket: Ticket, patch: UpdateTicketInput) => void;
 }) {
+    const { t: tr } = useLocale();
     const mobile = useMediaQuery("(max-width: 767px)");
     const selecting = tickets.some((t) => selectionFor(t));
     const today = dayjs().format("YYYY-MM-DD");
@@ -68,7 +67,9 @@ export function TicketTable({
                     className="ticket-table-sort"
                     aria-pressed={sort === key}
                     title={
-                        sort === key ? "Return to newest first" : "Sort by " + label.toLowerCase()
+                        sort === key
+                            ? tr("Return to newest first")
+                            : tr("Sort by {name}", { name: label.toLocaleLowerCase() })
                     }
                     onClick={() => onSort(sort === key ? "newest" : key)}
                 >
@@ -81,29 +82,29 @@ export function TicketTable({
         <div
             className={"ticket-table-container" + (mobile ? " ticket-table-mobile" : "")}
             role="region"
-            aria-label={mobile ? "Ticket list" : "Scrollable ticket list"}
+            aria-label={mobile ? tr("Ticket list") : tr("Scrollable ticket list")}
             tabIndex={mobile ? undefined : 0}
         >
             {mobile && (
                 <div className="ticket-mobile-sort">
-                    <label htmlFor="ticket-mobile-sort">Sort by</label>
+                    <label htmlFor="ticket-mobile-sort">{tr("Sort by")}</label>
                     <Select
                         id="ticket-mobile-sort"
-                        aria-label="Sort ticket cards"
+                        aria-label={tr("Sort ticket cards")}
                         virtual={false}
                         value={sort}
                         onChange={onSort}
                         options={[
-                            { value: "newest", label: "Newest first" },
-                            { value: "oldest", label: "Oldest first" },
-                            { value: "due", label: "Deadline first" },
-                            { value: "priority", label: "Priority first" },
-                            { value: "title", label: "Title A–Z" },
+                            { value: "newest", label: tr("Newest first") },
+                            { value: "oldest", label: tr("Oldest first") },
+                            { value: "due", label: tr("Deadline first") },
+                            { value: "priority", label: tr("Priority first") },
+                            { value: "title", label: tr("Title A–Z") },
                         ]}
                     />
                 </div>
             )}
-            <table className="ticket-table" role="table" aria-label="Tickets">
+            <table className="ticket-table" role="table" aria-label={tr("Tickets")}>
                 <colgroup>
                     {selecting && <col className="ticket-table-check-col" />}
                     <col className="ticket-table-title-col" />
@@ -121,20 +122,20 @@ export function TicketTable({
                                 scope="col"
                                 className="ticket-table-selection-heading"
                             >
-                                <span className="ticket-table-sr-only">Selection</span>
+                                <span className="ticket-table-sr-only">{tr("Selection")}</span>
                             </th>
                         )}
-                        {sortHeading("Ticket", "title")}
+                        {sortHeading(tr("Ticket"), "title")}
                         <th role="columnheader" scope="col">
-                            Status
+                            {tr("Status")}
                         </th>
                         <th role="columnheader" scope="col">
-                            Assignees
+                            {tr("Assignees")}
                         </th>
-                        {sortHeading("Priority", "priority")}
-                        {sortHeading("Due date", "due")}
+                        {sortHeading(tr("Priority"), "priority")}
+                        {sortHeading(tr("Due date"), "due")}
                         <th role="columnheader" scope="col">
-                            Work
+                            {tr("Work")}
                         </th>
                     </tr>
                 </thead>
@@ -143,10 +144,7 @@ export function TicketTable({
                         const selection = selectionFor(t);
                         const deadline = deadlineState(t, today);
                         const stage = t.workflowStage;
-                        const statusLabel =
-                            stage?.label ??
-                            boardStatuses.find((s) => s.value === t.status)?.label ??
-                            t.status;
+                        const statusLabel = displayStage(stage, tr, t.status);
                         return (
                             <tr
                                 key={t.id}
@@ -157,12 +155,12 @@ export function TicketTable({
                                     <td role="cell" className="ticket-table-selection">
                                         {selection && (
                                             <Checkbox
-                                                aria-label={"Select " + t.title}
+                                                aria-label={tr("Select {name}", { name: t.title })}
                                                 checked={selection.checked}
                                                 disabled={busy || selection.disabled}
                                                 onChange={(e) => selection.toggle(e.target.checked)}
                                             >
-                                                {mobile ? "Select ticket" : undefined}
+                                                {mobile ? tr("Select ticket") : undefined}
                                             </Checkbox>
                                         )}
                                     </td>
@@ -202,7 +200,7 @@ export function TicketTable({
                                 </th>
                                 <td role="cell" className="ticket-table-status-cell">
                                     <span className="ticket-mobile-label" aria-hidden="true">
-                                        Status
+                                        {tr("Status")}
                                     </span>
                                     {t.canMove && workflows[t.workspaceId] ? (
                                         <WorkflowTicketStatus
@@ -222,7 +220,7 @@ export function TicketTable({
                                 </td>
                                 <td role="cell" className="ticket-table-assignees-cell">
                                     <span className="ticket-mobile-label" aria-hidden="true">
-                                        Assignees
+                                        {tr("Assignees")}
                                     </span>
                                     <AssigneeSelect
                                         members={members[t.workspaceId] ?? t.assigneeMembers}
@@ -232,56 +230,65 @@ export function TicketTable({
                                         onChange={(assignees) => onUpdate(t, { assignees })}
                                     />
                                     {!t.assignees.length && (
-                                        <span className="ticket-table-muted">Unassigned</span>
+                                        <span className="ticket-table-muted">
+                                            {tr("Unassigned")}
+                                        </span>
                                     )}
                                 </td>
                                 <td role="cell" className="ticket-table-priority-cell">
                                     <span className="ticket-mobile-label" aria-hidden="true">
-                                        Priority
+                                        {tr("Priority")}
                                     </span>
                                     <span
                                         className="ticket-table-priority"
                                         style={getPriorityAppearance(t.priority)}
                                     >
-                                        <FlagFilled /> {t.priority}
+                                        <FlagFilled /> {displayPriority(t.priority, tr)}
                                     </span>
                                 </td>
                                 <td role="cell" className="ticket-table-due-cell">
                                     <span className="ticket-mobile-label" aria-hidden="true">
-                                        Due date
+                                        {tr("Due date")}
                                     </span>
                                     {t.endDate ? (
                                         <span className={"ticket-table-deadline " + deadline}>
                                             <CalendarOutlined />{" "}
                                             <time dateTime={t.endDate}>
-                                                {dayjs(t.endDate).format("MMM D, YYYY")}
+                                                {dayjs(t.endDate).format(
+                                                    dayjs.locale() === "vi"
+                                                        ? "DD/MM/YYYY"
+                                                        : "MMM D, YYYY",
+                                                )}
                                             </time>
-                                            {deadline === "overdue" && <small>Overdue</small>}
-                                            {deadline === "today" && <small>Today</small>}
+                                            {deadline === "overdue" && (
+                                                <small>{tr("Overdue")}</small>
+                                            )}
+                                            {deadline === "today" && <small>{tr("Today")}</small>}
                                         </span>
                                     ) : (
-                                        <span className="ticket-table-muted">No date</span>
+                                        <span className="ticket-table-muted">{tr("No date")}</span>
                                     )}
                                 </td>
                                 <td role="cell" className="ticket-table-work-cell">
                                     <span className="ticket-mobile-label" aria-hidden="true">
-                                        Work
+                                        {tr("Work")}
                                     </span>
                                     <div className="ticket-table-work">
                                         {t.estimate != null && (
-                                            <span title="Estimate">
-                                                <ClockCircleOutlined /> {t.estimate}h est.
+                                            <span title={tr("Estimate")}>
+                                                <ClockCircleOutlined /> {t.estimate}
+                                                {tr("h est.")}
                                             </span>
                                         )}
                                         {t.loggedMinutes > 0 && (
-                                            <span title="Time logged">
+                                            <span title={tr("Time logged")}>
                                                 <ClockCircleOutlined />{" "}
-                                                {Math.round((t.loggedMinutes / 60) * 100) / 100}h
-                                                logged
+                                                {Math.round((t.loggedMinutes / 60) * 100) / 100}
+                                                {tr("h logged")}
                                             </span>
                                         )}
                                         {t.checklistTotal > 0 && (
-                                            <span title="Checklist completed">
+                                            <span title={tr("Checklist completed")}>
                                                 <CheckSquareOutlined /> {t.checklistDone}/
                                                 {t.checklistTotal}
                                             </span>
@@ -293,7 +300,7 @@ export function TicketTable({
                                         )}
                                         {t.blocked && (
                                             <span className="ticket-table-blocked">
-                                                <LinkOutlined /> Blocked
+                                                <LinkOutlined /> {tr("Blocked")}
                                             </span>
                                         )}
                                         {!t.estimate &&

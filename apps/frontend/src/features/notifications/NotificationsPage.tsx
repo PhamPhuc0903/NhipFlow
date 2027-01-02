@@ -1,3 +1,5 @@
+import { type Translator, type Language } from "../../i18n/Locale";
+import { useLocale } from "../../i18n/LocaleContext";
 import { BellOutlined, CheckCircleOutlined } from "@ant-design/icons";
 import { EmptyState } from "../../components/EmptyState";
 import { Alert, Button, Modal, Spin } from "antd";
@@ -10,16 +12,16 @@ import { useNotificationFolder } from "./useNotificationFolder";
 import { useNotifications } from "./useNotifications";
 import "./NotificationsPage.css";
 
-function groupByDay(items: NotificationItem[]) {
+function groupByDay(items: NotificationItem[], tr: Translator, language: Language) {
     const now = dayjs();
     const groups = new Map<string, NotificationItem[]>();
     for (const item of items) {
         const date = dayjs(item.createdAt);
         const label = date.isSame(now, "day")
-            ? "Today"
+            ? tr("Today")
             : date.isSame(now.subtract(1, "day"), "day")
-              ? "Yesterday"
-              : date.format("MMMM D, YYYY");
+              ? tr("Yesterday")
+              : date.locale(language).format(language === "vi" ? "D MMMM, YYYY" : "MMMM D, YYYY");
         const group = groups.get(label);
         if (group) group.push(item);
         else groups.set(label, [item]);
@@ -28,6 +30,7 @@ function groupByDay(items: NotificationItem[]) {
 }
 
 export default function NotificationsPage() {
+    const { t: tr, language } = useLocale();
     const navigate = useNavigate();
     const { active, select } = useNotificationFolder();
     const { current, busy, feedback, failure, change, clearAll, undo, refresh, loadMore } =
@@ -35,7 +38,7 @@ export default function NotificationsPage() {
     const [openedId, setOpenedId] = useState<string>();
     const opened = current?.items.find((item) => item.id === openedId);
     const panel = useRef<HTMLElement>(null);
-    const groups = groupByDay(current?.items ?? []);
+    const groups = groupByDay(current?.items ?? [], tr, language);
     const error = current?.error || failure;
 
     useEffect(() => {
@@ -67,13 +70,13 @@ export default function NotificationsPage() {
         <div className="notifications-page">
             <div className="tm-page-heading">
                 <div>
-                    <h1>Notifications</h1>
+                    <h1>{tr("Notifications")}</h1>
                     <p className="tm-page-subtitle">
-                        Stay up to date with changes to your tickets and pages.
+                        {tr("Stay up to date with changes to your tickets and pages.")}
                     </p>
                 </div>
             </div>
-            <div role="tablist" aria-label="Notification status" className="notice-tabs">
+            <div role="tablist" aria-label={tr("Notification status")} className="notice-tabs">
                 {NOTIFICATION_FOLDERS.map((tab, i) => (
                     <button
                         key={tab}
@@ -86,7 +89,7 @@ export default function NotificationsPage() {
                         onClick={() => select(tab)}
                         onKeyDown={(event) => tabKeys(event, i)}
                     >
-                        {tab}
+                        {tr(tab)}
                     </button>
                 ))}
             </div>
@@ -106,7 +109,7 @@ export default function NotificationsPage() {
                         onClick={clearAll}
                         disabled={busy || !current?.items.length}
                     >
-                        <span>Clear All</span>
+                        <span>{tr("Clear All")}</span>
                     </button>
                 )}
                 {error && (
@@ -116,14 +119,14 @@ export default function NotificationsPage() {
                         title={error}
                         action={
                             <Button size="small" onClick={refresh} disabled={busy}>
-                                Retry
+                                {tr("Retry")}
                             </Button>
                         }
                     />
                 )}
                 {!current && (
                     <div className="notice-loading">
-                        <Spin aria-label="Loading notifications" />
+                        <Spin aria-label={tr("Loading notifications")} />
                     </div>
                 )}
                 {Array.from(groups, ([label, items]) => (
@@ -152,21 +155,27 @@ export default function NotificationsPage() {
                         icon={active === "News" ? <CheckCircleOutlined /> : <BellOutlined />}
                         title={
                             active === "News"
-                                ? "You’re all caught up"
-                                : "No " + active.toLowerCase() + " notifications"
+                                ? tr("You’re all caught up")
+                                : tr(
+                                      active === "Deleted"
+                                          ? "No deleted notifications"
+                                          : "No cleared notifications",
+                                  )
                         }
                         description={
                             active === "News"
-                                ? "New notifications about your tickets and workspace will appear here."
+                                ? tr(
+                                      "New notifications about your tickets and workspace will appear here.",
+                                  )
                                 : active === "Deleted"
-                                  ? "Notifications you delete will appear here."
-                                  : "Notifications you clear will appear here."
+                                  ? tr("Notifications you delete will appear here.")
+                                  : tr("Notifications you clear will appear here.")
                         }
                     />
                 )}
                 {current?.nextCursor && (
                     <Button disabled={busy} onClick={loadMore}>
-                        Load more
+                        {tr("Load more")}
                     </Button>
                 )}
             </section>
@@ -174,7 +183,7 @@ export default function NotificationsPage() {
                 {feedback?.message}
                 {feedback?.undo && (
                     <button type="button" onClick={undo} disabled={busy}>
-                        Undo
+                        {tr("Undo")}
                     </button>
                 )}
             </div>
@@ -193,7 +202,7 @@ export default function NotificationsPage() {
                                 setOpenedId(undefined);
                             }}
                         >
-                            Clear
+                            {tr("Clear")}
                         </Button>
                     ),
                     (opened?.ticketId || opened?.pageId) && (
@@ -208,11 +217,11 @@ export default function NotificationsPage() {
                                 )
                             }
                         >
-                            Open {opened.ticketId ? "ticket" : "page"}
+                            {tr("Open")} {opened.ticketId ? tr("ticket") : tr("page")}
                         </Button>
                     ),
                     <Button key="close" onClick={() => setOpenedId(undefined)}>
-                        Close
+                        {tr("Close")}
                     </Button>,
                 ]}
             >

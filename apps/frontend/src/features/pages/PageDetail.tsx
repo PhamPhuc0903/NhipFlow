@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import {
     BoldOutlined,
     DeleteOutlined,
@@ -38,6 +39,7 @@ const blockTypes = [
 type NoteSnapshot = { title: string; blocks: NoteBlock[]; active: number };
 
 function Editor({ initial, reload }: { initial: NoteDetail; reload: () => void }) {
+    const { t: tr } = useLocale();
     const [page, setPage] = useState(initial),
         [title, setTitle] = useState(initial.title),
         [blocks, setBlocks] = useState(initial.blocks.length ? initial.blocks : [newBlock()]),
@@ -127,7 +129,9 @@ function Editor({ initial, reload }: { initial: NoteDetail; reload: () => void }
         >
             {holder}
             <div className="tm-page-toolbar">
-                <Link to={"/spaces/" + page.spaceId + "/pages"}>{page.spaceName} / Pages</Link>
+                <Link to={"/spaces/" + page.spaceId + "/pages"}>
+                    {page.spaceName} {tr("/ Pages")}
+                </Link>
                 <Space wrap>
                     {page.canDelete && (
                         <ShareButton kind="pages" id={page.id} spaceId={page.spaceId} />
@@ -138,7 +142,7 @@ function Editor({ initial, reload }: { initial: NoteDetail; reload: () => void }
                             icon={<DeleteOutlined />}
                             onClick={() =>
                                 modal.confirm({
-                                    title: "Delete page?",
+                                    title: tr("Delete page?"),
                                     content: page.title,
                                     okButtonProps: { danger: true },
                                     onOk: async () => {
@@ -152,7 +156,7 @@ function Editor({ initial, reload }: { initial: NoteDetail; reload: () => void }
                                 })
                             }
                         >
-                            Delete
+                            {tr("Delete")}
                         </Button>
                     )}
                     <Button
@@ -162,7 +166,7 @@ function Editor({ initial, reload }: { initial: NoteDetail; reload: () => void }
                         disabled={disabled || !title.trim() || !dirty}
                         onClick={() => void save()}
                     >
-                        Save page
+                        {tr("Save page")}
                     </Button>
                 </Space>
             </div>
@@ -171,13 +175,13 @@ function Editor({ initial, reload }: { initial: NoteDetail; reload: () => void }
                     type="error"
                     showIcon
                     title={error}
-                    action={<Button onClick={reload}>Reload</Button>}
+                    action={<Button onClick={reload}>{tr("Reload")}</Button>}
                 />
             )}
             <div className="tm-note-document">
                 <Input
                     variant="borderless"
-                    aria-label="Note title"
+                    aria-label={tr("Note title")}
                     className="tm-note-title"
                     value={title}
                     readOnly={disabled}
@@ -187,25 +191,27 @@ function Editor({ initial, reload }: { initial: NoteDetail; reload: () => void }
                         setTitle(e.target.value);
                     }}
                 />
-                <Tag>{page.canEdit ? (dirty ? "Unsaved changes" : "Saved") : "Read only"}</Tag>
+                <Tag>
+                    {page.canEdit ? (dirty ? tr("Unsaved changes") : tr("Saved")) : tr("Read only")}
+                </Tag>
                 {!disabled && selected && (
                     <div className="tm-editor-tools">
                         <Button
                             icon={<UndoOutlined />}
-                            aria-label="Undo"
-                            title="Undo (Ctrl+Z)"
+                            aria-label={tr("Undo")}
+                            title={tr("Undo (Ctrl+Z)")}
                             disabled={!past.length}
                             onClick={undo}
                         />
                         <Button
                             icon={<RedoOutlined />}
-                            aria-label="Redo"
-                            title="Redo (Ctrl+Shift+Z)"
+                            aria-label={tr("Redo")}
+                            title={tr("Redo (Ctrl+Shift+Z)")}
                             disabled={!future.length}
                             onClick={redo}
                         />
                         <Select
-                            aria-label="Block type"
+                            aria-label={tr("Block type")}
                             value={selected.type}
                             options={blockTypes}
                             onChange={(type) =>
@@ -218,14 +224,14 @@ function Editor({ initial, reload }: { initial: NoteDetail; reload: () => void }
                             style={{ width: 128 }}
                         />
                         <Select
-                            aria-label="Font family"
+                            aria-label={tr("Font family")}
                             value={selected.font}
                             options={PAGE_FONTS.map((f) => ({ value: f, label: f }))}
                             onChange={(font) => patch(active, { font })}
                             style={{ width: 120 }}
                         />
                         <Select
-                            aria-label="Font size"
+                            aria-label={tr("Font size")}
                             value={selected.size}
                             options={[10, 12, 14, 16, 18, 20, 22, 24, 28, 32, 36, 48].map(
                                 (size) => ({ value: size, label: String(size) }),
@@ -233,22 +239,22 @@ function Editor({ initial, reload }: { initial: NoteDetail; reload: () => void }
                             onChange={(size) => patch(active, { size })}
                             style={{ width: 70 }}
                         />
-                        <Tooltip title="Text color">
+                        <Tooltip title={tr("Text color")}>
                             <label>
-                                Text{" "}
+                                {tr("Text")}{" "}
                                 <input
-                                    aria-label="Text color"
+                                    aria-label={tr("Text color")}
                                     type="color"
                                     value={selected.color}
                                     onChange={(e) => patch(active, { color: e.target.value })}
                                 />
                             </label>
                         </Tooltip>
-                        <Tooltip title="Highlight">
+                        <Tooltip title={tr("Highlight")}>
                             <label>
-                                Highlight{" "}
+                                {tr("Highlight")}{" "}
                                 <input
-                                    aria-label="Highlight color"
+                                    aria-label={tr("Highlight color")}
                                     type="color"
                                     value={selected.highlight ?? "#ffffff"}
                                     onChange={(e) => patch(active, { highlight: e.target.value })}
@@ -256,37 +262,37 @@ function Editor({ initial, reload }: { initial: NoteDetail; reload: () => void }
                             </label>
                         </Tooltip>
                         <Button
-                            aria-label="Clear highlight"
+                            aria-label={tr("Clear highlight")}
                             onClick={() => patch(active, { highlight: null })}
                         >
-                            Clear
+                            {tr("Clear")}
                         </Button>
                         <Button
-                            aria-label="Bold"
+                            aria-label={tr("Bold")}
                             type={selected.bold ? "primary" : "default"}
                             icon={<BoldOutlined />}
                             onClick={() => patch(active, { bold: !selected.bold })}
                         />
                         <Button
-                            aria-label="Italic"
+                            aria-label={tr("Italic")}
                             type={selected.italic ? "primary" : "default"}
                             icon={<ItalicOutlined />}
                             onClick={() => patch(active, { italic: !selected.italic })}
                         />
                         <Button
-                            aria-label="Underline"
+                            aria-label={tr("Underline")}
                             type={selected.underline ? "primary" : "default"}
                             icon={<UnderlineOutlined />}
                             onClick={() => patch(active, { underline: !selected.underline })}
                         />
                         <Button
-                            aria-label="Uppercase"
+                            aria-label={tr("Uppercase")}
                             onClick={() => patch(active, { text: selected.text.toUpperCase() })}
                         >
                             AA
                         </Button>
                         <Button
-                            aria-label="Lowercase"
+                            aria-label={tr("Lowercase")}
                             onClick={() => patch(active, { text: selected.text.toLowerCase() })}
                         >
                             aa
@@ -309,7 +315,7 @@ function Editor({ initial, reload }: { initial: NoteDetail; reload: () => void }
                             readOnly={disabled}
                             onFocus={() => setActive(i)}
                             onChange={(e) => patch(i, { text: e.target.value })}
-                            placeholder="Type your note..."
+                            placeholder={tr("Type your note...")}
                             style={{
                                 fontFamily: b.font,
                                 fontSize: b.size,
@@ -346,7 +352,7 @@ function Editor({ initial, reload }: { initial: NoteDetail; reload: () => void }
                             setBlocks((old) => [...old, newBlock()]);
                         }}
                     >
-                        Add block
+                        {tr("Add block")}
                     </Button>
                 )}
             </div>
@@ -354,6 +360,7 @@ function Editor({ initial, reload }: { initial: NoteDetail; reload: () => void }
     );
 }
 export default function PageDetail() {
+    const { t: tr } = useLocale();
     const { id } = useParams();
     const [page, setPage] = useState<NoteDetail | null>(null),
         [error, setError] = useState(""),
@@ -370,7 +377,7 @@ export default function PageDetail() {
         return () => c.abort();
     }, [id, rev]);
     return error ? (
-        <Alert type="error" title={error} action={<Link to="/pages">Back to pages</Link>} />
+        <Alert type="error" title={error} action={<Link to="/pages">{tr("Back to pages")}</Link>} />
     ) : page && page.id === id ? (
         <Editor key={id + "/" + rev} initial={page} reload={() => setRev((n) => n + 1)} />
     ) : (

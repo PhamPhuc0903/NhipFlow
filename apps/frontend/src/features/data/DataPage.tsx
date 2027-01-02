@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { useEffect, useState } from "react";
 import {
     Alert,
@@ -49,6 +50,7 @@ function download(name: string, csv: string) {
 }
 
 function Transfer({ space }: { space: TaskWorkspace }) {
+    const { t: tr } = useLocale();
     const base = "/data/" + space.id;
     const [file, setFile] = useState<{ name: string; csv: string; requestId: string }>();
     const [preview, setPreview] = useState<Preview>();
@@ -130,20 +132,20 @@ function Transfer({ space }: { space: TaskWorkspace }) {
                     type="success"
                     showIcon
                     title={notice}
-                    action={<Link to={"/spaces/" + space.id}>View board</Link>}
+                    action={<Link to={"/spaces/" + space.id}>{tr("View board")}</Link>}
                 />
             )}
             <div className="data-transfer-grid">
-                <Card title="Export tickets">
+                <Card title={tr("Export tickets")}>
                     <p>
                         Download the tickets you can view in this Space, including dates, status,
                         priority and tags.
                     </p>
                     <Button icon={<DownloadOutlined />} loading={busy} onClick={exportTickets}>
-                        Export CSV
+                        {tr("Export CSV")}
                     </Button>
                 </Card>
-                <Card title="Import tickets">
+                <Card title={tr("Import tickets")}>
                     <p>
                         Use the template to create up to 100 tickets in one batch (32 KiB). Existing
                         tickets are not overwritten.
@@ -153,14 +155,14 @@ function Transfer({ space }: { space: TaskWorkspace }) {
                             icon={<DownloadOutlined />}
                             onClick={() => download("ticket-import-template.csv", template)}
                         >
-                            Get template
+                            {tr("Get template")}
                         </Button>
                         {space.role !== "viewer" && (
                             <label className="data-file-label">
-                                <UploadOutlined /> Choose CSV
+                                <UploadOutlined /> {tr("Choose CSV")}
                                 <input
                                     type="file"
-                                    aria-label="Choose CSV file"
+                                    aria-label={tr("Choose CSV file")}
                                     accept=".csv,text/csv"
                                     disabled={busy}
                                     onChange={(e) => {
@@ -174,7 +176,7 @@ function Transfer({ space }: { space: TaskWorkspace }) {
                     {space.role === "viewer" && (
                         <Typography.Text type="secondary">
                             {" "}
-                            Viewers cannot import tickets.
+                            {tr("Viewers cannot import tickets.")}
                         </Typography.Text>
                     )}
                 </Card>
@@ -193,12 +195,12 @@ function Transfer({ space }: { space: TaskWorkspace }) {
                         <Alert
                             type="warning"
                             showIcon
-                            title="Fix these rows and upload again"
+                            title={tr("Fix these rows and upload again")}
                             description={
                                 <ul className="data-error-list">
                                     {preview.errors.map((e) => (
                                         <li key={e.row}>
-                                            Record {e.row}: {e.message}
+                                            {tr("Record")} {e.row}: {e.message}
                                         </li>
                                     ))}
                                 </ul>
@@ -212,10 +214,10 @@ function Transfer({ space }: { space: TaskWorkspace }) {
                         pagination={{ pageSize: 8 }}
                         scroll={{ x: 440 }}
                         columns={[
-                            { title: "Record", dataIndex: "row", width: 80 },
-                            { title: "Title", dataIndex: "title" },
-                            { title: "Status", dataIndex: "status" },
-                            { title: "Priority", dataIndex: "priority" },
+                            { title: tr("Record"), dataIndex: "row", width: 80 },
+                            { title: tr("Title"), dataIndex: "title" },
+                            { title: tr("Status"), dataIndex: "status" },
+                            { title: tr("Priority"), dataIndex: "priority" },
                         ]}
                     />
                     <Button
@@ -225,12 +227,12 @@ function Transfer({ space }: { space: TaskWorkspace }) {
                             modal.confirm({
                                 title: "Import " + preview.total + " tickets?",
                                 content: "New tickets will be created in " + space.name + ".",
-                                okText: "Import tickets",
+                                okText: tr("Import tickets"),
                                 onOk: commit,
                             })
                         }
                     >
-                        Import {preview.total} tickets
+                        {tr("Import")} {preview.total} {tr("tickets")}
                     </Button>
                 </Card>
             )}
@@ -264,6 +266,7 @@ const actionLabels: Record<string, string> = {
 };
 
 function Records({ space, kind }: { space: TaskWorkspace; kind: "trash" | "audit" }) {
+    const { t: tr } = useLocale();
     const base = "/data/" + space.id + "/" + kind;
     const isTrash = kind === "trash";
     const allowed = isTrash
@@ -325,10 +328,10 @@ function Records({ space, kind }: { space: TaskWorkspace; kind: "trash" | "audit
         );
     return (
         <Card
-            title={isTrash ? "Deleted by you" : "Workspace management history"}
+            title={isTrash ? tr("Deleted by you") : tr("Workspace management history")}
             extra={
                 <Button icon={<ReloadOutlined />} onClick={refresh}>
-                    Refresh
+                    {tr("Refresh")}
                 </Button>
             }
         >
@@ -352,16 +355,21 @@ function Records({ space, kind }: { space: TaskWorkspace; kind: "trash" | "audit
                         emptyText: (
                             <Empty
                                 image={Empty.PRESENTED_IMAGE_SIMPLE}
-                                description="No tickets in your Trash"
+                                description={tr("No tickets in your Trash")}
                             />
                         ),
                     }}
                     columns={[
-                        { title: "Ticket", dataIndex: "title" },
+                        { title: tr("Ticket"), dataIndex: "title" },
                         {
-                            title: "Deleted",
+                            title: tr("Deleted"),
                             dataIndex: "deletedAt",
-                            render: (v) => dayjs(v).format("MMM D, YYYY HH:mm"),
+                            render: (v) =>
+                                dayjs(v).format(
+                                    dayjs.locale() === "vi"
+                                        ? "DD/MM/YYYY HH:mm"
+                                        : "MMM D, YYYY HH:mm",
+                                ),
                         },
                         {
                             title: "",
@@ -373,14 +381,14 @@ function Records({ space, kind }: { space: TaskWorkspace; kind: "trash" | "audit
                                     disabled={busy}
                                     onClick={() =>
                                         modal.confirm({
-                                            title: "Restore this ticket?",
+                                            title: tr("Restore this ticket?"),
                                             content: row.title,
-                                            okText: "Restore",
+                                            okText: tr("Restore"),
                                             onOk: () => restore(row),
                                         })
                                     }
                                 >
-                                    Restore
+                                    {tr("Restore")}
                                 </Button>
                             ),
                         },
@@ -395,23 +403,28 @@ function Records({ space, kind }: { space: TaskWorkspace; kind: "trash" | "audit
                     size="middle"
                     columns={[
                         {
-                            title: "When",
+                            title: tr("When"),
                             dataIndex: "createdAt",
-                            render: (v) => dayjs(v).format("MMM D, YYYY HH:mm"),
+                            render: (v) =>
+                                dayjs(v).format(
+                                    dayjs.locale() === "vi"
+                                        ? "DD/MM/YYYY HH:mm"
+                                        : "MMM D, YYYY HH:mm",
+                                ),
                         },
                         {
-                            title: "Action",
+                            title: tr("Action"),
                             dataIndex: "action",
                             render: (v) => actionLabels[v] ?? v,
                         },
                         {
-                            title: "Actor",
+                            title: tr("Actor"),
                             dataIndex: "actor",
                             render: (v) => v ?? "Deleted account",
                         },
-                        { title: "Member", dataIndex: "target", render: (v) => v ?? "—" },
+                        { title: tr("Member"), dataIndex: "target", render: (v) => v ?? "—" },
                         {
-                            title: "Details",
+                            title: tr("Details"),
                             dataIndex: "details",
                             render: (v: AuditRow["details"]) =>
                                 Object.entries(v)
@@ -429,9 +442,11 @@ function Records({ space, kind }: { space: TaskWorkspace; kind: "trash" | "audit
                         setPage((n) => n - 1);
                     }}
                 >
-                    Previous
+                    {tr("Previous")}
                 </Button>
-                <Typography.Text>Page {page}</Typography.Text>
+                <Typography.Text>
+                    {tr("Page")} {page}
+                </Typography.Text>
                 <Button
                     disabled={!result?.hasMore}
                     onClick={() => {
@@ -439,7 +454,7 @@ function Records({ space, kind }: { space: TaskWorkspace; kind: "trash" | "audit
                         setPage((n) => n + 1);
                     }}
                 >
-                    Next
+                    {tr("Next")}
                 </Button>
             </div>
         </Card>
@@ -447,6 +462,7 @@ function Records({ space, kind }: { space: TaskWorkspace; kind: "trash" | "audit
 }
 
 export default function DataPage() {
+    const { t: tr } = useLocale();
     const { workspaces, error } = useWorkspaces();
     const [spaceId, setSpace] = useState("");
     const [tab, setTab] = useState("transfer");
@@ -455,16 +471,16 @@ export default function DataPage() {
         <section className="data-page">
             <div className="tm-page-heading">
                 <div>
-                    <h1>Data management</h1>
+                    <h1>{tr("Data management")}</h1>
                     <p className="tm-page-subtitle">
-                        Move ticket data, recover deleted work and review changes.
+                        {tr("Move ticket data, recover deleted work and review changes.")}
                     </p>
                 </div>
                 <Select
-                    aria-label="Select Space"
+                    aria-label={tr("Select Space")}
                     className="data-space-select"
                     value={space?.id}
-                    placeholder="Select Space"
+                    placeholder={tr("Select Space")}
                     options={workspaces?.map((w) => ({ value: w.id, label: w.name }))}
                     onChange={setSpace}
                 />
@@ -473,8 +489,8 @@ export default function DataPage() {
             {!workspaces && !error ? (
                 <Spin />
             ) : !space ? (
-                <Empty description="Create or join a Space first">
-                    <Link to="/spaces">Go to Spaces</Link>
+                <Empty description={tr("Create or join a Space first")}>
+                    <Link to="/spaces">{tr("Go to Spaces")}</Link>
                 </Empty>
             ) : (
                 <>
@@ -482,9 +498,9 @@ export default function DataPage() {
                         activeKey={tab}
                         onChange={setTab}
                         items={[
-                            { key: "transfer", label: "Import & export" },
-                            { key: "trash", label: "Trash" },
-                            { key: "audit", label: "Audit log" },
+                            { key: "transfer", label: tr("Import & export") },
+                            { key: "trash", label: tr("Trash") },
+                            { key: "audit", label: tr("Audit log") },
                         ]}
                     />
                     {tab === "transfer" ? (

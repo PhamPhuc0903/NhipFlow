@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import {
     Alert,
     Button,
@@ -55,6 +56,7 @@ function SlaCard({
     data: ServiceSlaMetrics;
     elapsed: number | null;
 }) {
+    const { t: tr } = useLocale();
     const closed = data.met + data.missed;
     const rate = closed ? Math.round((data.met / closed) * 100) : null;
     return (
@@ -62,12 +64,12 @@ function SlaCard({
             <div className="ops-sla-head">
                 <div>
                     <Typography.Text type="secondary">
-                        SLA attainment · finished clocks
+                        {tr("SLA attainment · finished clocks")}
                     </Typography.Text>
                     <strong>{rate === null ? "—" : rate + "%"}</strong>
                 </div>
                 <div>
-                    <Typography.Text type="secondary">Avg. elapsed time</Typography.Text>
+                    <Typography.Text type="secondary">{tr("Avg. elapsed time")}</Typography.Text>
                     <strong>{duration(elapsed)}</strong>
                 </div>
             </div>
@@ -98,15 +100,16 @@ function SlaCard({
     );
 }
 function Trend({ data }: { data: ServiceOperationsReport["daily"] }) {
+    const { t: tr } = useLocale();
     const max = Math.max(1, ...data.map((d) => d.intake));
     const [showTable, setShowTable] = useState(false);
     return (
         <Card
             size="small"
-            title="Daily intake"
+            title={tr("Daily intake")}
             extra={
                 <Button size="small" type="text" onClick={() => setShowTable((v) => !v)}>
-                    {showTable ? "Chart" : "Data table"}
+                    {showTable ? tr("Chart") : tr("Data table")}
                 </Button>
             }
         >
@@ -117,9 +120,9 @@ function Trend({ data }: { data: ServiceOperationsReport["daily"] }) {
                     dataSource={data}
                     pagination={{ pageSize: 7, hideOnSinglePage: true }}
                     columns={[
-                        { title: "Date", dataIndex: "date" },
-                        { title: "Received", dataIndex: "intake" },
-                        { title: "Ratings", dataIndex: "ratings" },
+                        { title: tr("Date"), dataIndex: "date" },
+                        { title: tr("Received"), dataIndex: "intake" },
+                        { title: tr("Ratings"), dataIndex: "ratings" },
                         {
                             title: "CSAT",
                             dataIndex: "csat",
@@ -133,7 +136,7 @@ function Trend({ data }: { data: ServiceOperationsReport["daily"] }) {
                         <div
                             className="ops-trend"
                             style={{ minWidth: Math.max(260, data.length * 18) }}
-                            aria-label="Daily received requests"
+                            aria-label={tr("Daily received requests")}
                         >
                             {data.map((d, i) => (
                                 <div
@@ -161,8 +164,9 @@ function Trend({ data }: { data: ServiceOperationsReport["daily"] }) {
                         </div>
                     </div>
                     <Typography.Text type="secondary">
-                        Peak daily intake: {max === 1 && !data.some((d) => d.intake) ? 0 : max}.
-                        Rating-date satisfaction is available in the data table.
+                        {tr("Peak daily intake:")}{" "}
+                        {max === 1 && !data.some((d) => d.intake) ? 0 : max}. Rating-date
+                        satisfaction is available in the data table.
                     </Typography.Text>
                 </>
             )}
@@ -176,6 +180,7 @@ export function ServiceOperationsPanel({
     space: string;
     forms: PortalAdmin["forms"];
 }) {
+    const { t: tr, locale } = useLocale();
     const [days, setDays] = useState(30),
         [form, setForm] = useState<string>(),
         [refresh, setRefresh] = useState(0);
@@ -208,16 +213,16 @@ export function ServiceOperationsPanel({
         <section className="ops-panel">
             <div className="ops-toolbar">
                 <div>
-                    <h2>Service operations</h2>
+                    <h2>{tr("Service operations")}</h2>
                     <Typography.Text type="secondary">
-                        Portal request volume, service quality and active workload.
+                        {tr("Portal request volume, service quality and active workload.")}
                     </Typography.Text>
                 </div>
                 <Space wrap>
                     <Select
-                        aria-label="Filter service"
+                        aria-label={tr("Filter service")}
                         value={form}
-                        placeholder="All services"
+                        placeholder={tr("All services")}
                         allowClear
                         style={{ minWidth: 170 }}
                         options={forms.map((f) => ({ value: f.id, label: f.name }))}
@@ -241,7 +246,7 @@ export function ServiceOperationsPanel({
                         }}
                     />
                     <Button
-                        aria-label="Refresh operations"
+                        aria-label={tr("Refresh operations")}
                         icon={<ReloadOutlined />}
                         onClick={reload}
                     />
@@ -257,58 +262,58 @@ export function ServiceOperationsPanel({
                     type="error"
                     showIcon
                     message={error}
-                    action={<Button onClick={reload}>Retry</Button>}
+                    action={<Button onClick={reload}>{tr("Retry")}</Button>}
                 />
             ) : !data ? (
                 <Skeleton active />
             ) : (
                 <>
                     <div className="ops-section-label">
-                        <h3>Intake cohort</h3>
+                        <h3>{tr("Intake cohort")}</h3>
                         <Typography.Text type="secondary">
                             {data.from} – {data.through}
                         </Typography.Text>
                     </div>
                     <div className="ops-metrics">
-                        <Metric label="Received" value={data.intake} />
-                        <Metric label="Resolved" value={data.cohortResolved} />
-                        <Metric label="Rejected" value={data.cohortRejected} />
+                        <Metric label={tr("Received")} value={data.intake} />
+                        <Metric label={tr("Resolved")} value={data.cohortResolved} />
+                        <Metric label={tr("Rejected")} value={data.cohortRejected} />
                         <Metric
-                            label="Customer satisfaction"
+                            label={tr("Customer satisfaction")}
                             value={score(data.cohortCsat)}
                             detail={data.cohortRatings + " ratings"}
                         />
                     </div>
                     <div className="ops-section-label">
-                        <h3>Current workload</h3>
-                        <Typography.Text type="secondary">All dates</Typography.Text>
+                        <h3>{tr("Current workload")}</h3>
+                        <Typography.Text type="secondary">{tr("All dates")}</Typography.Text>
                     </div>
                     <div className="ops-metrics">
-                        <Metric label="Active backlog" value={data.backlog} />
-                        <Metric label="Unreviewed" value={data.unreviewed} />
-                        <Metric label="Awaiting approval" value={data.awaitingApproval} />
-                        <Metric label="At risk" value={data.atRisk} tone="ops-risk" />
-                        <Metric label="Overdue" value={data.overdue} tone="ops-overdue" />
+                        <Metric label={tr("Active backlog")} value={data.backlog} />
+                        <Metric label={tr("Unreviewed")} value={data.unreviewed} />
+                        <Metric label={tr("Awaiting approval")} value={data.awaitingApproval} />
+                        <Metric label={tr("At risk")} value={data.atRisk} tone="ops-risk" />
+                        <Metric label={tr("Overdue")} value={data.overdue} tone="ops-overdue" />
                     </div>
                     <Trend data={data.daily} />
                     <div className="ops-two">
                         <SlaCard
-                            title="First response SLA"
+                            title={tr("First response SLA")}
                             data={data.response}
                             elapsed={data.avgResponseMinutes}
                         />
                         <SlaCard
-                            title="Resolution SLA"
+                            title={tr("Resolution SLA")}
                             data={data.resolution}
                             elapsed={data.avgResolutionMinutes}
                         />
                     </div>
                     <Card
                         size="small"
-                        title="Needs attention"
+                        title={tr("Needs attention")}
                         extra={
                             <Link to={"/requests?space=" + space + "&tab=queue"}>
-                                Request queue <ArrowRightOutlined />
+                                {tr("Request queue")} <ArrowRightOutlined />
                             </Link>
                         }
                     >
@@ -322,13 +327,13 @@ export function ServiceOperationsPanel({
                                 emptyText: (
                                     <Empty
                                         image={Empty.PRESENTED_IMAGE_SIMPLE}
-                                        description="No visible requests at risk or overdue"
+                                        description={tr("No visible requests at risk or overdue")}
                                     />
                                 ),
                             }}
                             columns={[
                                 {
-                                    title: "Request",
+                                    title: tr("Request"),
                                     dataIndex: "title",
                                     render: (
                                         title: string,
@@ -346,8 +351,8 @@ export function ServiceOperationsPanel({
                                         </Link>
                                     ),
                                 },
-                                { title: "Service", dataIndex: "service" },
-                                { title: "Reviewer", dataIndex: "reviewer" },
+                                { title: tr("Service"), dataIndex: "service" },
+                                { title: tr("Reviewer"), dataIndex: "reviewer" },
                                 {
                                     title: "SLA",
                                     render: (_, r) => (
@@ -360,7 +365,7 @@ export function ServiceOperationsPanel({
                                                             : "orange"
                                                     }
                                                 >
-                                                    Response · {r.responseState}
+                                                    {tr("Response ·")} {r.responseState}
                                                 </Tag>
                                             )}
                                             {r.resolutionState && (
@@ -371,25 +376,27 @@ export function ServiceOperationsPanel({
                                                             : "orange"
                                                     }
                                                 >
-                                                    Resolution · {r.resolutionState}
+                                                    {tr("Resolution ·")} {r.resolutionState}
                                                 </Tag>
                                             )}
                                         </Space>
                                     ),
                                 },
                                 {
-                                    title: "Next deadline",
+                                    title: tr("Next deadline"),
                                     dataIndex: "dueAt",
-                                    render: (s: string) => new Date(s).toLocaleString(),
+                                    render: (s: string) => new Date(s).toLocaleString(locale),
                                 },
                             ]}
                         />
                     </Card>
                     <Card
                         size="small"
-                        title="Reviewer performance"
+                        title={tr("Reviewer performance")}
                         extra={
-                            <Typography.Text type="secondary">Top 50 by backlog</Typography.Text>
+                            <Typography.Text type="secondary">
+                                {tr("Top 50 by backlog")}
+                            </Typography.Text>
                         }
                     >
                         <Table
@@ -399,12 +406,12 @@ export function ServiceOperationsPanel({
                             scroll={{ x: 670 }}
                             pagination={{ pageSize: 8, hideOnSinglePage: true }}
                             columns={[
-                                { title: "Intake reviewer", dataIndex: "name" },
-                                { title: "Received", dataIndex: "intake" },
-                                { title: "Resolved", dataIndex: "resolved" },
-                                { title: "Backlog", dataIndex: "backlog" },
+                                { title: tr("Intake reviewer"), dataIndex: "name" },
+                                { title: tr("Received"), dataIndex: "intake" },
+                                { title: tr("Resolved"), dataIndex: "resolved" },
+                                { title: tr("Backlog"), dataIndex: "backlog" },
                                 {
-                                    title: "Resolution SLA",
+                                    title: tr("Resolution SLA"),
                                     render: (_, r) =>
                                         r.resolutionMet + r.resolutionMissed
                                             ? r.resolutionMet +
@@ -422,9 +429,11 @@ export function ServiceOperationsPanel({
                     </Card>
                     <Card
                         size="small"
-                        title="Service performance"
+                        title={tr("Service performance")}
                         extra={
-                            <Typography.Text type="secondary">Top 50 by backlog</Typography.Text>
+                            <Typography.Text type="secondary">
+                                {tr("Top 50 by backlog")}
+                            </Typography.Text>
                         }
                     >
                         <Table
@@ -433,15 +442,15 @@ export function ServiceOperationsPanel({
                             dataSource={data.services}
                             pagination={{ pageSize: 8, hideOnSinglePage: true }}
                             columns={[
-                                { title: "Service", dataIndex: "name" },
-                                { title: "Received", dataIndex: "intake" },
-                                { title: "Resolved", dataIndex: "resolved" },
-                                { title: "Backlog", dataIndex: "backlog" },
+                                { title: tr("Service"), dataIndex: "name" },
+                                { title: tr("Received"), dataIndex: "intake" },
+                                { title: tr("Resolved"), dataIndex: "resolved" },
+                                { title: tr("Backlog"), dataIndex: "backlog" },
                             ]}
                         />
                     </Card>
                     <div className="ops-two">
-                        <Card title="Routing outcomes" size="small">
+                        <Card title={tr("Routing outcomes")} size="small">
                             <div className="ops-sla-states">
                                 {Object.entries(data.routing).map(([label, value]) => (
                                     <div key={label}>
@@ -453,7 +462,7 @@ export function ServiceOperationsPanel({
                                 ))}
                             </div>
                         </Card>
-                        <Card title="Second-level escalation" size="small">
+                        <Card title={tr("Second-level escalation")} size="small">
                             <div className="ops-sla-states">
                                 {Object.entries(data.followups).map(([label, value]) => (
                                     <div key={label}>

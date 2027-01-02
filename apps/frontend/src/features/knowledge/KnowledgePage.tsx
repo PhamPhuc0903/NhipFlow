@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { useEffect, useState } from "react";
 import {
     Alert,
@@ -28,17 +29,20 @@ import "../inventory/Inventory.css";
 import "./Knowledge.css";
 
 function ArticleCard({ article: a, open }: { article: KnowledgeSummary; open: () => void }) {
+    const { t: tr } = useLocale();
     return (
         <Card size="small" className="kb-card" hoverable>
             <div className="kb-card-top">
                 <Tag>{label(a.kind)}</Tag>
                 <Typography.Text type="secondary">{a.category}</Typography.Text>
-                {a.bookmarked && <StarFilled className="kb-saved" aria-label="Saved article" />}
+                {a.bookmarked && (
+                    <StarFilled className="kb-saved" aria-label={tr("Saved article")} />
+                )}
             </div>
             <button className="kb-title" onClick={open}>
                 {a.title}
             </button>
-            <p className="kb-excerpt">{a.summary || "No summary yet."}</p>
+            <p className="kb-excerpt">{a.summary || tr("No summary yet.")}</p>
             <div className="kb-card-tags">
                 {a.tags.slice(0, 5).map((t) => (
                     <Tag key={t}>{t}</Tag>
@@ -48,7 +52,7 @@ function ArticleCard({ article: a, open }: { article: KnowledgeSummary; open: ()
             <div className="kb-card-bottom">
                 <Space size={4} wrap>
                     <Tag color={stateColor[a.state]}>{label(a.state)}</Tag>
-                    {a.reviewDue && <Tag color="warning">Review due</Tag>}
+                    {a.reviewDue && <Tag color="warning">{tr("Review due")}</Tag>}
                 </Space>
                 <Typography.Text type="secondary">{dateLabel(a.updatedAt)}</Typography.Text>
             </div>
@@ -66,6 +70,7 @@ function ArticleList({
     open: (id: string, mode: "published" | "editorial") => void;
     create: (id: string) => void;
 }) {
+    const { t: tr } = useLocale();
     const [q, setQ] = useState(""),
         [kind, setKind] = useState("all"),
         [page, setPage] = useState(1),
@@ -99,8 +104,8 @@ function ArticleList({
             <Card size="small">
                 <div className="inv-toolbar inv-list-toolbar kb-toolbar">
                     <Input.Search
-                        aria-label="Search articles"
-                        placeholder="Search title, content, categories or tags"
+                        aria-label={tr("Search articles")}
+                        placeholder={tr("Search title, content, categories or tags")}
                         allowClear
                         maxLength={150}
                         onSearch={(v) => {
@@ -109,9 +114,9 @@ function ArticleList({
                         }}
                     />
                     <Select
-                        aria-label="Filter article type"
+                        aria-label={tr("Filter article type")}
                         value={kind}
-                        options={[{ value: "all", label: "All article types" }, ...kindChoices]}
+                        options={[{ value: "all", label: tr("All article types") }, ...kindChoices]}
                         onChange={(v) => {
                             setPage(1);
                             setKind(v);
@@ -124,12 +129,12 @@ function ArticleList({
                             setReviewDue(e.target.checked);
                         }}
                     >
-                        Review due only
+                        {tr("Review due only")}
                     </Checkbox>
                     <Button
                         icon={<ReloadOutlined />}
                         onClick={reload}
-                        aria-label="Refresh articles"
+                        aria-label={tr("Refresh articles")}
                     />
                     {data?.canCreate && (
                         <Button
@@ -137,7 +142,7 @@ function ArticleList({
                             icon={<PlusOutlined />}
                             onClick={() => setCreating(true)}
                         >
-                            New article
+                            {tr("New article")}
                         </Button>
                     )}
                 </div>
@@ -147,7 +152,7 @@ function ArticleList({
                     showIcon
                     type="error"
                     message={error}
-                    action={<Button onClick={reload}>Retry</Button>}
+                    action={<Button onClick={reload}>{tr("Retry")}</Button>}
                 />
             ) : !data ? (
                 <Skeleton active />
@@ -155,11 +160,11 @@ function ArticleList({
                 <>
                     <div className="inv-toolbar">
                         <Typography.Text type="secondary">
-                            {data.total} {data.total === 1 ? "article" : "articles"}
+                            {data.total} {data.total === 1 ? tr("article") : tr("articles")}
                         </Typography.Text>
                         {editorial && (
                             <Typography.Text type="secondary">
-                                Author and Space admin access
+                                {tr("Author and Space admin access")}
                             </Typography.Text>
                         )}
                     </div>
@@ -179,14 +184,14 @@ function ArticleList({
                                 image={Empty.PRESENTED_IMAGE_SIMPLE}
                                 description={
                                     q
-                                        ? "No articles match your search"
+                                        ? tr("No articles match your search")
                                         : view === "saved"
-                                          ? "No saved articles"
+                                          ? tr("No saved articles")
                                           : view === "archived"
-                                            ? "No archived articles"
+                                            ? tr("No archived articles")
                                             : view === "editorial"
-                                              ? "No articles you can edit"
-                                              : "No published articles"
+                                              ? tr("No articles you can edit")
+                                              : tr("No published articles")
                                 }
                             />
                         </Card>
@@ -215,6 +220,7 @@ function ArticleList({
     );
 }
 export default function KnowledgePage() {
+    const { t: tr } = useLocale();
     const { workspaces, error, reload } = useWorkspaces();
     const [params, setParams] = useSearchParams();
     const requested = params.get("space"),
@@ -239,8 +245,8 @@ export default function KnowledgePage() {
         setParams(next);
     }
     const options: { label: string; value: KnowledgeView }[] = [
-        { label: "Published", value: "published" },
-        { label: "Saved", value: "saved" },
+        { label: tr("Published"), value: "published" },
+        { label: tr("Saved"), value: "saved" },
     ];
     if (space && space.role !== "viewer") {
         options.push(
@@ -253,19 +259,19 @@ export default function KnowledgePage() {
             <header className="tm-page-heading">
                 <div>
                     <h1>
-                        <BookOutlined /> Knowledge base
+                        <BookOutlined /> {tr("Knowledge base")}
                     </h1>
                     <p className="tm-page-subtitle">
-                        Find trusted guides, runbooks and answers for your Space.
+                        {tr("Find trusted guides, runbooks and answers for your Space.")}
                     </p>
                 </div>
                 <Select
-                    aria-label="Select Space"
+                    aria-label={tr("Select Space")}
                     className="inv-space"
                     value={space?.id}
                     showSearch
                     optionFilterProp="label"
-                    placeholder="Select Space"
+                    placeholder={tr("Select Space")}
                     options={workspaces?.map((w) => ({ value: w.id, label: w.name }))}
                     loading={!workspaces}
                     onChange={(s) => navigate(s, "published")}
@@ -276,7 +282,7 @@ export default function KnowledgePage() {
                     type="error"
                     showIcon
                     message={error}
-                    action={<Button onClick={reload}>Retry</Button>}
+                    action={<Button onClick={reload}>{tr("Retry")}</Button>}
                 />
             )}
             {!workspaces && !error ? (
@@ -296,7 +302,7 @@ export default function KnowledgePage() {
                                     new URLSearchParams({ space: space.id, tab: "knowledge" })
                                 }
                             >
-                                Customer articles
+                                {tr("Customer articles")}
                             </Link>
                         )}
                     </div>
@@ -325,12 +331,12 @@ export default function KnowledgePage() {
                         <Empty
                             description={
                                 requested
-                                    ? "This Space is unavailable"
-                                    : "Create or join a Space to open its knowledge base"
+                                    ? tr("This Space is unavailable")
+                                    : tr("Create or join a Space to open its knowledge base")
                             }
                         >
                             <Link to="/spaces">
-                                <Button>Open Spaces</Button>
+                                <Button>{tr("Open Spaces")}</Button>
                             </Link>
                         </Empty>
                     </Card>

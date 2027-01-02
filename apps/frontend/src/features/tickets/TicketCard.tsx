@@ -1,3 +1,5 @@
+import { displayStage, displayPriority } from "../../i18n/Locale";
+import { useLocale } from "../../i18n/LocaleContext";
 import {
     ExpandAltOutlined,
     FlagFilled,
@@ -38,6 +40,7 @@ export function TicketCard({
     onUpdate: (ticket: Ticket, patch: UpdateTicketInput) => void;
     onDrag: (id: string | null) => void;
 }) {
+    const { t: tr } = useLocale();
     const deadline = deadlineState(ticket, dayjs().format("YYYY-MM-DD"));
     const overdue = deadline === "overdue";
     return (
@@ -83,7 +86,11 @@ export function TicketCard({
                         </span>
                     )}
                 </div>
-                <Link to={detailPath} aria-label={`Expand ${ticket.title}`} title="Ticket detail">
+                <Link
+                    to={detailPath}
+                    aria-label={`Expand ${ticket.title}`}
+                    title={tr("Ticket detail")}
+                >
                     <ExpandAltOutlined />
                 </Link>
             </div>
@@ -115,21 +122,22 @@ export function TicketCard({
                         </span>
                     )}
                     {ticket.checklistTotal > 0 && (
-                        <span title="Checklist completion">
+                        <span title={tr("Checklist completion")}>
                             <CheckSquareOutlined />
                             {ticket.checklistDone}/{ticket.checklistTotal}
                         </span>
                     )}
                     {ticket.loggedMinutes > 0 && (
-                        <span title="Logged minutes">
+                        <span title={tr("Logged minutes")}>
                             <ClockCircleOutlined />
-                            {Math.round((ticket.loggedMinutes / 60) * 100) / 100}h logged
+                            {Math.round((ticket.loggedMinutes / 60) * 100) / 100}
+                            {tr("h logged")}
                         </span>
                     )}
                     {ticket.blocked && (
                         <span className="ticket-blocked">
                             <LinkOutlined />
-                            Blocked
+                            {tr("Blocked")}
                         </span>
                     )}
                 </div>
@@ -142,18 +150,25 @@ export function TicketCard({
                     onChange={(assignees) => onUpdate(ticket, { assignees })}
                 />
                 <div className="ticket-metadata">
-                    <Tooltip title={`Priority: ${ticket.priority}`}>
+                    <Tooltip
+                        title={tr("Priority: {name}", {
+                            name: displayPriority(ticket.priority, tr),
+                        })}
+                    >
                         <span
                             className="ticket-priority"
                             data-priority={ticket.priority}
-                            aria-label={`Priority: ${ticket.priority}`}
+                            aria-label={tr("Priority: {name}", {
+                                name: displayPriority(ticket.priority, tr),
+                            })}
                         >
-                            <FlagFilled /> <span>{ticket.priority}</span>
+                            <FlagFilled /> <span>{displayPriority(ticket.priority, tr)}</span>
                         </span>
                     </Tooltip>
                     {ticket.estimate != null && (
                         <span className="ticket-muted">
-                            <ClockCircleOutlined /> {ticket.estimate}h
+                            <ClockCircleOutlined /> {ticket.estimate}
+                            {tr("h")}
                         </span>
                     )}
                     {ticket.endDate && (
@@ -163,8 +178,14 @@ export function TicketCard({
                                 aria-label={`Due ${ticket.endDate}${overdue ? " · Overdue" : ""}`}
                             >
                                 <CalendarOutlined />{" "}
-                                {overdue ? "Overdue · " : deadline === "today" ? "Today · " : ""}
-                                {dayjs(ticket.endDate).format("MMM D")}
+                                {overdue
+                                    ? tr("Overdue ·")
+                                    : deadline === "today"
+                                      ? tr("Today ·")
+                                      : ""}
+                                {dayjs(ticket.endDate).format(
+                                    dayjs.locale() === "vi" ? "D MMM" : "MMM D",
+                                )}
                             </span>
                         </Tooltip>
                     )}
@@ -180,7 +201,9 @@ export function TicketCard({
                     />
                 ) : (
                     <Button type="text" size="small" disabled>
-                        {ticket.workflowStage?.label ?? "Read only"}
+                        {ticket.workflowStage
+                            ? displayStage(ticket.workflowStage, tr)
+                            : tr("Read only")}
                     </Button>
                 )}
             </div>

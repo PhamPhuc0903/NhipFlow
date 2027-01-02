@@ -1,3 +1,5 @@
+import { LanguagePicker } from "../../i18n/LanguagePicker";
+import { useLocale } from "../../i18n/LocaleContext";
 import { useState } from "react";
 import {
     Alert,
@@ -28,6 +30,7 @@ import "./Auth.css";
 type ProfileForm = Omit<ProfileUpdate, "dob"> & { dob: Dayjs | null };
 
 export default function ProfilePage() {
+    const { t: tr } = useLocale();
     const { account, updateProfile, forgetSession } = useAuth();
     const {
         appearance,
@@ -52,8 +55,8 @@ export default function ProfilePage() {
     if (!account) return null;
     return (
         <div className="profile-page">
-            <Typography.Title level={2}>Account settings</Typography.Title>
-            <Card title="Profile">
+            <Typography.Title level={2}>{tr("Account settings")}</Typography.Title>
+            <Card title={tr("Profile")}>
                 <Space className="profile-identity" size="middle">
                     <Avatar
                         size={64}
@@ -98,21 +101,22 @@ export default function ProfilePage() {
                 >
                     <div className="profile-grid">
                         <Form.Item
-                            label="Full name"
+                            label={tr("Full name")}
                             name="fullName"
                             rules={[{ required: true, whitespace: true }, { max: 255 }]}
                         >
                             <Input maxLength={255} />
                         </Form.Item>
                         <Form.Item
-                            label="Username"
+                            label={tr("Username")}
                             name="username"
                             rules={[
                                 { required: true },
                                 {
                                     pattern: /^[A-Za-z0-9_.-]{3,32}$/,
-                                    message:
+                                    message: tr(
                                         "Use 3–32 letters, numbers, dots, hyphens or underscores",
+                                    ),
                                 },
                             ]}
                         >
@@ -121,68 +125,78 @@ export default function ProfilePage() {
                         <Form.Item label="Email" extra="Email changes are not available yet.">
                             <Input value={account.email} readOnly />
                         </Form.Item>
-                        <Form.Item label="Date of birth" name="dob">
+                        <Form.Item label={tr("Date of birth")} name="dob">
                             <DatePicker
                                 className="profile-date"
                                 format="YYYY-MM-DD"
                                 disabledDate={(date) => !date.isBefore(dayjs(), "day")}
                             />
                         </Form.Item>
-                        <Form.Item label="Nation" name="nation">
-                            <Input maxLength={100} placeholder="Country or region" />
+                        <Form.Item label={tr("Nation")} name="nation">
+                            <Input maxLength={100} placeholder={tr("Country or region")} />
                         </Form.Item>
                     </div>
                     <Button type="primary" htmlType="submit" loading={profileBusy}>
-                        Save changes
+                        {tr("Save changes")}
                     </Button>
                 </Form>
             </Card>
             <ProfileStats />
-            <Card title="Appearance">
+            <Card title={tr("Language")}>
                 <Typography.Paragraph type="secondary">
-                    Choose the theme on this browser.
+                    {tr("Choose the language on this browser.")}
+                </Typography.Paragraph>
+                <LanguagePicker />
+            </Card>
+            <Card title={tr("Appearance")}>
+                <Typography.Paragraph type="secondary">
+                    {tr("Choose the theme on this browser.")}
                 </Typography.Paragraph>
                 <Radio.Group
                     optionType="button"
                     value={appearance}
                     options={[
-                        { label: "Light", value: "light" },
-                        { label: "Dark", value: "dark" },
-                        { label: "System", value: "system" },
+                        { label: tr("Light"), value: "light" },
+                        { label: tr("Dark"), value: "dark" },
+                        { label: tr("System"), value: "system" },
                     ]}
                     onChange={(e) => setAppearance(e.target.value as Appearance)}
                 />
             </Card>
-            <Card title="Display and accessibility">
+            <Card title={tr("Display and accessibility")}>
                 <div className="profile-display-settings">
                     <div>
-                        <Typography.Title level={5}>Display density</Typography.Title>
+                        <Typography.Title level={5}>{tr("Display density")}</Typography.Title>
                         <Typography.Paragraph type="secondary" id="profile-density-help">
-                            Compact fits more rows on desktop. Touch devices keep comfortable
-                            controls.
+                            {tr(
+                                "Compact fits more rows on desktop. Touch devices keep comfortable controls.",
+                            )}
                         </Typography.Paragraph>
                         <Radio.Group
-                            aria-label="Display density"
+                            aria-label={tr("Display density")}
                             aria-describedby="profile-density-help"
                             optionType="button"
                             value={density}
                             options={[
-                                { label: "Comfortable", value: "comfortable" },
-                                { label: "Compact", value: "compact" },
+                                { label: tr("Comfortable"), value: "comfortable" },
+                                { label: tr("Compact"), value: "compact" },
                             ]}
                             onChange={(e) => setDensity(e.target.value as Density)}
                         />
                     </div>
                     <div className="profile-shortcut-setting">
                         <div>
-                            <Typography.Title level={5}>Single-key shortcuts</Typography.Title>
+                            <Typography.Title level={5}>
+                                {tr("Single-key shortcuts")}
+                            </Typography.Title>
                             <Typography.Text type="secondary" id="profile-shortcut-help">
-                                Turn off letter shortcuts. Ctrl / Command + K always remains
-                                available.
+                                {tr(
+                                    "Turn off letter shortcuts. Ctrl / Command + K always remains available.",
+                                )}
                             </Typography.Text>
                         </div>
                         <Switch
-                            aria-label="Single-key shortcuts"
+                            aria-label={tr("Single-key shortcuts")}
                             aria-describedby="profile-shortcut-help"
                             checked={singleKeyShortcuts}
                             onChange={setSingleKeyShortcuts}
@@ -197,7 +211,7 @@ export default function ProfilePage() {
                 onChanged={() => setSessionRevision((n) => n + 1)}
             />
             <SessionPanel revision={sessionRevision} />
-            <Card title="Change password">
+            <Card title={tr("Change password")}>
                 {passwordNotice && (
                     <Alert
                         className="auth-alert"
@@ -209,7 +223,7 @@ export default function ProfilePage() {
                 {!account.hasPassword ? (
                     <Alert
                         type="info"
-                        title="This account does not have a local password."
+                        title={tr("This account does not have a local password.")}
                         showIcon
                     />
                 ) : (
@@ -242,24 +256,24 @@ export default function ProfilePage() {
                         }}
                     >
                         <Form.Item
-                            label="Current password"
+                            label={tr("Current password")}
                             name="currentPassword"
                             rules={[{ required: true }]}
                         >
                             <Input.Password autoComplete="current-password" maxLength={128} />
                         </Form.Item>
                         <Form.Item
-                            label="New password"
+                            label={tr("New password")}
                             name="password"
                             rules={[
                                 { required: true },
-                                { min: 12, max: 128, message: "Use 12–128 characters" },
+                                { min: 12, max: 128, message: tr("Use 12–128 characters") },
                             ]}
                         >
                             <Input.Password autoComplete="new-password" maxLength={128} />
                         </Form.Item>
                         <Form.Item
-                            label="Confirm password"
+                            label={tr("Confirm password")}
                             name="confirmPassword"
                             dependencies={["password"]}
                             rules={[
@@ -276,7 +290,7 @@ export default function ProfilePage() {
                             <Input.Password autoComplete="new-password" maxLength={128} />
                         </Form.Item>
                         <Button type="primary" htmlType="submit" loading={passwordBusy}>
-                            Change password
+                            {tr("Change password")}
                         </Button>
                     </Form>
                 )}

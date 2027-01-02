@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { useLiveRevision } from "../realtime/LiveStore";
 import {
     BarChartOutlined,
@@ -25,11 +26,14 @@ import { boardStatuses, priorityColors } from "../tickets/TicketStatuses";
 import "./Reports.css";
 
 const time = (minutes: number) =>
-    (Math.round((minutes / 60) * 10) / 10).toLocaleString("en-US", { maximumFractionDigits: 1 }) +
-    "h";
+    (Math.round((minutes / 60) * 10) / 10).toLocaleString(
+        dayjs.locale() === "vi" ? "vi-VN" : "en-US",
+        { maximumFractionDigits: 1 },
+    ) + "h";
 const percent = (n: number, total: number) => (total ? Math.round((n / total) * 100) : 0);
 
 export default function ReportsPage() {
+    const { t: tr } = useLocale();
     const { account } = useAuth();
     const { workspaces } = useWorkspaces();
     const [params, setParams] = useSearchParams();
@@ -94,42 +98,42 @@ export default function ReportsPage() {
     }
     const metrics = [
         {
-            label: "Total tickets",
+            label: tr("Total tickets"),
             value: summary.total,
             icon: <BarChartOutlined />,
             to: target({}),
             className: "",
         },
         {
-            label: "Not completed",
+            label: tr("Not completed"),
             value: summary.active,
             icon: <ClockCircleOutlined />,
             to: target({ status: "active" }),
             className: "",
         },
         {
-            label: "Overdue",
+            label: tr("Overdue"),
             value: summary.overdue,
             icon: <WarningOutlined />,
             to: target({ due: "overdue" }),
             className: "report-danger",
         },
         {
-            label: "Due in 7 days",
+            label: tr("Due in 7 days"),
             value: summary.soon,
             icon: <CalendarOutlined />,
             to: target({ due: "next7" }),
             className: "",
         },
         {
-            label: "Blocked",
+            label: tr("Blocked"),
             value: summary.blocked,
             icon: <WarningOutlined />,
             to: target({ blocked: "yes" }),
             className: "report-warning",
         },
         {
-            label: "Unassigned",
+            label: tr("Unassigned"),
             value: summary.unassigned,
             icon: <TeamOutlined />,
             to: target({ status: "active", assignee: "unassigned" }),
@@ -137,7 +141,7 @@ export default function ReportsPage() {
         },
     ];
     const spaceOptions = [
-        { value: "all", label: "All spaces" },
+        { value: "all", label: tr("All spaces") },
         ...(workspaces ?? []).map((w) => ({ value: w.id, label: w.name })),
     ];
     if (!spaceOptions.some((o) => o.value === space))
@@ -146,9 +150,9 @@ export default function ReportsPage() {
         <section className="tm-feature-page reports-page">
             <div className="tm-page-heading">
                 <div>
-                    <h1>Reports</h1>
+                    <h1>{tr("Reports")}</h1>
                     <p className="tm-page-subtitle">
-                        Current delivery, deadlines and team workload
+                        {tr("Current delivery, deadlines and team workload")}
                     </p>
                 </div>
                 <Button
@@ -157,28 +161,28 @@ export default function ReportsPage() {
                     onClick={exportCsv}
                     disabled={!tickets || !!error}
                 >
-                    Export CSV
+                    {tr("Export CSV")}
                 </Button>
             </div>
             <div className="reports-filters">
                 <Select
-                    aria-label="Report space"
+                    aria-label={tr("Report space")}
                     value={space}
                     onChange={(v) => updateParam("space", v)}
                     options={spaceOptions}
                 />
                 <Select
-                    aria-label="Report scope"
+                    aria-label={tr("Report scope")}
                     value={scope}
                     onChange={(v) => updateParam("scope", v)}
                     options={[
-                        { value: "all", label: "All visible tickets" },
-                        { value: "assigned", label: "Assigned to me" },
+                        { value: "all", label: tr("All visible tickets") },
+                        { value: "assigned", label: tr("Assigned to me") },
                     ]}
                 />
                 <Button
                     icon={<ReloadOutlined />}
-                    aria-label="Refresh report"
+                    aria-label={tr("Refresh report")}
                     onClick={() => {
                         setError("");
                         setTickets(null);
@@ -187,8 +191,9 @@ export default function ReportsPage() {
                 />
             </div>
             <p className="reports-note">
-                Snapshot as of {dayjs(today).format("MMM D, YYYY")} · Only tickets you can access
-                are included.
+                {tr("Snapshot as of")}{" "}
+                {dayjs(today).format(dayjs.locale() === "vi" ? "DD/MM/YYYY" : "MMM D, YYYY")} · Only
+                tickets you can access are included.
             </p>
             {error && (
                 <Alert
@@ -204,7 +209,7 @@ export default function ReportsPage() {
                                 setAttempt((n) => n + 1);
                             }}
                         >
-                            Retry
+                            {tr("Retry")}
                         </Button>
                     }
                 />
@@ -230,14 +235,18 @@ export default function ReportsPage() {
                         </div>
                         <div className="report-panels">
                             <Card
-                                title="Delivery status"
+                                title={tr("Delivery status")}
                                 extra={
                                     <Tag color="blue">
-                                        {percent(summary.completed, summary.total)}% complete
+                                        {percent(summary.completed, summary.total)}
+                                        {tr("% complete")}
                                     </Tag>
                                 }
                             >
-                                <div className="report-stacked" aria-label="Status distribution">
+                                <div
+                                    className="report-stacked"
+                                    aria-label={tr("Status distribution")}
+                                >
                                     {boardStatuses.map((s) => {
                                         const n =
                                             summary.statuses.find((x) => x.status === s.value)
@@ -268,7 +277,7 @@ export default function ReportsPage() {
                                                     className="report-dot"
                                                     style={{ background: s.color }}
                                                 />
-                                                <span>{s.label}</span>
+                                                <span>{tr(s.label)}</span>
                                                 <strong>{n}</strong>
                                                 <small>{percent(n, summary.total)}%</small>
                                             </Link>
@@ -276,7 +285,7 @@ export default function ReportsPage() {
                                     })}
                                 </div>
                             </Card>
-                            <Card title="Active work by priority">
+                            <Card title={tr("Active work by priority")}>
                                 <div className="report-distribution">
                                     {(["urgent", "high", "normal", "low"] as const).map((p) => {
                                         const n =
@@ -300,24 +309,24 @@ export default function ReportsPage() {
                                     })}
                                 </div>
                             </Card>
-                            <Card title="Effort overview">
+                            <Card title={tr("Effort overview")}>
                                 <div className="report-effort">
                                     <div>
-                                        <span>Estimated</span>
+                                        <span>{tr("Estimated")}</span>
                                         <strong>{time(summary.estimateMinutes)}</strong>
                                         <small>
-                                            {summary.estimatedCount} of {summary.total} tickets
-                                            estimated
+                                            {summary.estimatedCount} {tr("of")} {summary.total}{" "}
+                                            tickets estimated
                                         </small>
                                     </div>
                                     <div>
-                                        <span>Total logged</span>
+                                        <span>{tr("Total logged")}</span>
                                         <strong>{time(summary.actualMinutes)}</strong>
-                                        <small>All visible worklogs</small>
+                                        <small>{tr("All visible worklogs")}</small>
                                     </div>
                                 </div>
                                 <div className="report-effort-compare">
-                                    <span>Logged on estimated tickets</span>
+                                    <span>{tr("Logged on estimated tickets")}</span>
                                     <strong>{time(summary.actualOnEstimated)}</strong>
                                 </div>
                                 {summary.estimateMinutes > 0 ? (
@@ -343,14 +352,20 @@ export default function ReportsPage() {
                                     />
                                 ) : (
                                     <p className="reports-note">
-                                        Set ticket estimates to compare planned and actual effort.
+                                        {tr(
+                                            "Set ticket estimates to compare planned and actual effort.",
+                                        )}
                                     </p>
                                 )}
                             </Card>
                         </div>
                         <Card
-                            title="Team workload"
-                            extra={<Tag>{summary.workload.length} assigned members</Tag>}
+                            title={tr("Team workload")}
+                            extra={
+                                <Tag>
+                                    {summary.workload.length} {tr("assigned members")}
+                                </Tag>
+                            }
                         >
                             <p className="reports-note">
                                 Active ticket counts and assigned estimates. A ticket with multiple
@@ -362,11 +377,11 @@ export default function ReportsPage() {
                                     <table className="reports-table">
                                         <thead>
                                             <tr>
-                                                <th>Assignee</th>
-                                                <th>Active tickets</th>
-                                                <th>Overdue</th>
-                                                <th>Blocked</th>
-                                                <th>Assigned estimate</th>
+                                                <th>{tr("Assignee")}</th>
+                                                <th>{tr("Active tickets")}</th>
+                                                <th>{tr("Overdue")}</th>
+                                                <th>{tr("Blocked")}</th>
+                                                <th>{tr("Assigned estimate")}</th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -408,7 +423,7 @@ export default function ReportsPage() {
                                                                 status: "active",
                                                             })}
                                                         >
-                                                            Unassigned
+                                                            {tr("Unassigned")}
                                                         </Link>
                                                     </td>
                                                     <td>{summary.unassigned}</td>
@@ -442,22 +457,22 @@ export default function ReportsPage() {
                             ) : (
                                 <Empty
                                     image={Empty.PRESENTED_IMAGE_SIMPLE}
-                                    description="No active tickets in this view"
+                                    description={tr("No active tickets in this view")}
                                 />
                             )}
                         </Card>
-                        <Card title="Delivery by space">
+                        <Card title={tr("Delivery by space")}>
                             {summary.spaces.length ? (
                                 <div className="reports-table-wrap">
                                     <table className="reports-table">
                                         <thead>
                                             <tr>
-                                                <th>Space</th>
-                                                <th>Completed / total</th>
-                                                <th>Progress</th>
-                                                <th>Overdue</th>
-                                                <th>Blocked</th>
-                                                <th>Logged</th>
+                                                <th>{tr("Space")}</th>
+                                                <th>{tr("Completed / total")}</th>
+                                                <th>{tr("Progress")}</th>
+                                                <th>{tr("Overdue")}</th>
+                                                <th>{tr("Blocked")}</th>
+                                                <th>{tr("Logged")}</th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -492,7 +507,7 @@ export default function ReportsPage() {
                             ) : (
                                 <Empty
                                     image={Empty.PRESENTED_IMAGE_SIMPLE}
-                                    description="No tickets to report"
+                                    description={tr("No tickets to report")}
                                 />
                             )}
                         </Card>

@@ -1,3 +1,5 @@
+import { displayStage } from "../../i18n/Locale";
+import { useLocale } from "../../i18n/LocaleContext";
 import { useLiveRevision } from "../realtime/LiveStore";
 import {
     CalendarOutlined,
@@ -29,7 +31,6 @@ import type { AgilePlan, Sprint, SprintInput, SprintTicket, Ticket } from "@tick
 import { useWorkspaces } from "../spaces/WorkspaceContext";
 import { SpaceNavigation } from "../spaces/SpaceNavigation";
 import { ticketError } from "../tickets/TicketApi";
-import { boardStatuses } from "../tickets/TicketStatuses";
 import { agileApi } from "./AgileApi";
 import "./Agile.css";
 
@@ -97,6 +98,7 @@ function downloadCsv(
 }
 
 function Plan({ spaceId }: { spaceId: string }) {
+    const { t: tr } = useLocale();
     const { workspaces } = useWorkspaces();
     const space = workspaces?.find((w) => w.id === spaceId);
     const [data, setData] = useState<AgilePlan | null>(null);
@@ -164,7 +166,7 @@ function Plan({ spaceId }: { spaceId: string }) {
                     a.title.localeCompare(b.title),
             );
     const options = [
-        { value: "backlog", label: "Backlog" },
+        { value: "backlog", label: tr("Backlog") },
         ...openSprints.map((s) => ({ value: s.id, label: s.name })),
     ];
     function ticketTable(rows: Ticket[], closed = false, frozen?: Map<string, SprintTicket>) {
@@ -174,12 +176,12 @@ function Plan({ spaceId }: { spaceId: string }) {
                 <table className="agile-table">
                     <thead>
                         <tr>
-                            <th>Ticket</th>
-                            <th>Status</th>
-                            <th>Priority</th>
-                            <th>Assignee</th>
-                            <th>Estimate</th>
-                            {!closed && <th>Move to</th>}
+                            <th>{tr("Ticket")}</th>
+                            <th>{tr("Status")}</th>
+                            <th>{tr("Priority")}</th>
+                            <th>{tr("Assignee")}</th>
+                            <th>{tr("Estimate")}</th>
+                            {!closed && <th>{tr("Move to")}</th>}
                         </tr>
                     </thead>
                     <tbody>
@@ -189,7 +191,7 @@ function Plan({ spaceId }: { spaceId: string }) {
                                     <Link to={"/spaces/" + spaceId + "/tickets/" + t.id}>
                                         {t.title}
                                     </Link>
-                                    {t.blocked && <Tag color="orange">Blocked</Tag>}
+                                    {t.blocked && <Tag color="orange">{tr("Blocked")}</Tag>}
                                 </td>
                                 <td>
                                     <Tag
@@ -203,11 +205,9 @@ function Plan({ spaceId }: { spaceId: string }) {
                                     >
                                         {closed
                                             ? frozen?.get(t.id)?.finalCompleted
-                                                ? "Completed"
-                                                : "Returned"
-                                            : (t.workflowStage?.label ??
-                                              boardStatuses.find((s) => s.value === t.status)
-                                                  ?.label)}
+                                                ? tr("Completed")
+                                                : tr("Returned")
+                                            : displayStage(t.workflowStage, tr, t.status)}
                                     </Tag>
                                 </td>
                                 <td className="agile-priority" data-priority={t.priority}>
@@ -216,7 +216,7 @@ function Plan({ spaceId }: { spaceId: string }) {
                                 <td>
                                     {t.assigneeMembers.length
                                         ? t.assigneeMembers.map((m) => m.fullName).join(", ")
-                                        : "Unassigned"}
+                                        : tr("Unassigned")}
                                 </td>
                                 <td>
                                     {closed
@@ -255,7 +255,7 @@ function Plan({ spaceId }: { spaceId: string }) {
         ) : (
             <Empty
                 image={Empty.PRESENTED_IMAGE_SIMPLE}
-                description={searchText ? "No matching tickets" : "No tickets yet"}
+                description={searchText ? tr("No matching tickets") : tr("No tickets yet")}
             />
         );
     }
@@ -294,10 +294,10 @@ function Plan({ spaceId }: { spaceId: string }) {
                     <Space wrap>
                         {!closed && (
                             <Link to={"/spaces/" + spaceId + "?sprint=" + s.id}>
-                                <Button size="small">Board</Button>
+                                <Button size="small">{tr("Board")}</Button>
                             </Link>
                         )}
-                        <Tooltip title="Export visible tickets">
+                        <Tooltip title={tr("Export visible tickets")}>
                             <Button
                                 aria-label={"Export " + s.name}
                                 size="small"
@@ -329,7 +329,7 @@ function Plan({ spaceId }: { spaceId: string }) {
                                         })
                                     }
                                 >
-                                    Edit
+                                    {tr("Edit")}
                                 </Button>
                                 {s.status === "planned" ? (
                                     <>
@@ -339,8 +339,10 @@ function Plan({ spaceId }: { spaceId: string }) {
                                             disabled={busy}
                                             onClick={() =>
                                                 modal.confirm({
-                                                    title: "Delete planned sprint?",
-                                                    content: "Tickets will return to the backlog.",
+                                                    title: tr("Delete planned sprint?"),
+                                                    content: tr(
+                                                        "Tickets will return to the backlog.",
+                                                    ),
                                                     okButtonProps: { danger: true },
                                                     onOk: async () => {
                                                         if (
@@ -358,7 +360,7 @@ function Plan({ spaceId }: { spaceId: string }) {
                                                 })
                                             }
                                         >
-                                            Delete
+                                            {tr("Delete")}
                                         </Button>
                                         <Button
                                             size="small"
@@ -373,7 +375,7 @@ function Plan({ spaceId }: { spaceId: string }) {
                                                 )
                                             }
                                         >
-                                            Start sprint
+                                            {tr("Start sprint")}
                                         </Button>
                                     </>
                                 ) : (
@@ -383,10 +385,11 @@ function Plan({ spaceId }: { spaceId: string }) {
                                         disabled={busy}
                                         onClick={() =>
                                             modal.confirm({
-                                                title: "Complete this sprint?",
-                                                content:
+                                                title: tr("Complete this sprint?"),
+                                                content: tr(
                                                     "Unfinished tickets return to backlog. Completion results are saved for the sprint history.",
-                                                okText: "Complete sprint",
+                                                ),
+                                                okText: tr("Complete sprint"),
                                                 onOk: async () => {
                                                     if (
                                                         !(await run(() =>
@@ -404,7 +407,7 @@ function Plan({ spaceId }: { spaceId: string }) {
                                             })
                                         }
                                     >
-                                        Complete sprint
+                                        {tr("Complete sprint")}
                                     </Button>
                                 )}
                             </>
@@ -413,8 +416,14 @@ function Plan({ spaceId }: { spaceId: string }) {
                 }
             >
                 <div className="agile-sprint-meta">
-                    <CalendarOutlined /> {dayjs(s.startDate).format("MMM D, YYYY")} –{" "}
-                    {dayjs(s.endDate).format("MMM D, YYYY")}
+                    <CalendarOutlined />{" "}
+                    {dayjs(s.startDate).format(
+                        dayjs.locale() === "vi" ? "DD/MM/YYYY" : "MMM D, YYYY",
+                    )}{" "}
+                    –{" "}
+                    {dayjs(s.endDate).format(
+                        dayjs.locale() === "vi" ? "DD/MM/YYYY" : "MMM D, YYYY",
+                    )}
                 </div>
                 {s.goal && <p className="agile-goal">{s.goal}</p>}
                 <div className="agile-sprint-summary">
@@ -422,13 +431,14 @@ function Plan({ spaceId }: { spaceId: string }) {
                         <strong>
                             {complete}/{total}
                         </strong>{" "}
-                        completed
+                        {tr("completed")}
                     </div>
                     <div>
-                        <strong>{hours(estimated)}</strong> estimated
+                        <strong>{hours(estimated)}</strong> {tr("estimated")}
                     </div>
                     <div>
-                        <strong>{total - complete}</strong> {closed ? "returned" : "remaining"}
+                        <strong>{total - complete}</strong>{" "}
+                        {closed ? tr("returned") : tr("remaining")}
                     </div>
                     <Progress percent={percent} size="small" />
                 </div>
@@ -447,9 +457,11 @@ function Plan({ spaceId }: { spaceId: string }) {
             {holder}
             <div className="tm-page-heading">
                 <div>
-                    <h1>{space?.name ?? "Space"} · Planning</h1>
+                    <h1>
+                        {space?.name ?? tr("Space")} {tr("· Planning")}
+                    </h1>
                     <p className="tm-page-subtitle">
-                        Organize your backlog and deliver work in focused iterations.
+                        {tr("Organize your backlog and deliver work in focused iterations.")}
                     </p>
                 </div>
                 {data?.canManage && (
@@ -458,7 +470,7 @@ function Plan({ spaceId }: { spaceId: string }) {
                         icon={<PlusOutlined />}
                         onClick={() => setEditing({ input: freshSprint() })}
                     >
-                        New sprint
+                        {tr("New sprint")}
                     </Button>
                 )}
             </div>
@@ -470,7 +482,7 @@ function Plan({ spaceId }: { spaceId: string }) {
                     title={error}
                     action={
                         <Button size="small" onClick={() => setReload((n) => n + 1)}>
-                            Retry
+                            {tr("Retry")}
                         </Button>
                     }
                 />
@@ -482,23 +494,24 @@ function Plan({ spaceId }: { spaceId: string }) {
                     <>
                         <div className="agile-plan-metrics">
                             <Card size="small">
-                                <small>Backlog</small>
+                                <small>{tr("Backlog")}</small>
                                 <strong>{backlog.length}</strong>
                             </Card>
                             <Card size="small">
-                                <small>Active sprint</small>
+                                <small>{tr("Active sprint")}</small>
                                 <strong>
-                                    {openSprints.find((s) => s.status === "active")?.name ?? "None"}
+                                    {openSprints.find((s) => s.status === "active")?.name ??
+                                        tr("None")}
                                 </strong>
                             </Card>
                             <Card size="small">
-                                <small>Planned sprints</small>
+                                <small>{tr("Planned sprints")}</small>
                                 <strong>
                                     {openSprints.filter((s) => s.status === "planned").length}
                                 </strong>
                             </Card>
                             <Card size="small">
-                                <small>Completed sprints</small>
+                                <small>{tr("Completed sprints")}</small>
                                 <strong>
                                     {sprints.filter((s) => s.status === "closed").length}
                                 </strong>
@@ -507,31 +520,33 @@ function Plan({ spaceId }: { spaceId: string }) {
                         <div className="tm-page-toolbar">
                             <Segmented<"planning" | "history">
                                 options={[
-                                    { label: "Planning", value: "planning" },
-                                    { label: "Sprint history", value: "history" },
+                                    { label: tr("Planning"), value: "planning" },
+                                    { label: tr("Sprint history"), value: "history" },
                                 ]}
                                 value={mode}
                                 onChange={setMode}
                             />
                             <Space wrap>
                                 <Input.Search
-                                    aria-label="Search sprint tickets"
-                                    placeholder="Search tickets"
+                                    aria-label={tr("Search sprint tickets")}
+                                    placeholder={tr("Search tickets")}
                                     value={search}
                                     onChange={(e) => setSearch(e.target.value)}
                                     allowClear
                                 />
                                 <Button
                                     icon={<ReloadOutlined />}
-                                    aria-label="Refresh planning"
+                                    aria-label={tr("Refresh planning")}
                                     onClick={() => setReload((n) => n + 1)}
                                     disabled={busy}
                                 />
                             </Space>
                         </div>
                         <p className="agile-help">
-                            Progress and exports include only tickets you have permission to view.{" "}
-                            <Link to={"/spaces/" + spaceId}>Create tickets in Tasks.</Link>
+                            {tr(
+                                "Progress and exports include only tickets you have permission to view.",
+                            )}{" "}
+                            <Link to={"/spaces/" + spaceId}>{tr("Create tickets in Tasks.")}</Link>
                         </p>
                         {mode === "planning" ? (
                             <>
@@ -540,7 +555,9 @@ function Plan({ spaceId }: { spaceId: string }) {
                                     <Card>
                                         <Empty
                                             image={Empty.PRESENTED_IMAGE_SIMPLE}
-                                            description="Plan your first sprint from the backlog."
+                                            description={tr(
+                                                "Plan your first sprint from the backlog.",
+                                            )}
                                         >
                                             {data.canManage && (
                                                 <Button
@@ -550,7 +567,7 @@ function Plan({ spaceId }: { spaceId: string }) {
                                                         setEditing({ input: freshSprint() })
                                                     }
                                                 >
-                                                    Create sprint
+                                                    {tr("Create sprint")}
                                                 </Button>
                                             )}
                                         </Empty>
@@ -566,7 +583,7 @@ function Plan({ spaceId }: { spaceId: string }) {
                                                 downloadCsv(backlog, "Backlog", "backlog.csv")
                                             }
                                         >
-                                            Export CSV
+                                            {tr("Export CSV")}
                                         </Button>
                                     }
                                 >
@@ -579,7 +596,7 @@ function Plan({ spaceId }: { spaceId: string }) {
                             <Card>
                                 <Empty
                                     image={Empty.PRESENTED_IMAGE_SIMPLE}
-                                    description="Completed sprints will appear here."
+                                    description={tr("Completed sprints will appear here.")}
                                 />
                             </Card>
                         )}
@@ -587,12 +604,12 @@ function Plan({ spaceId }: { spaceId: string }) {
                 )
             )}
             <Modal
-                title={editing?.id ? "Edit sprint" : "New sprint"}
+                title={editing?.id ? tr("Edit sprint") : tr("New sprint")}
                 open={Boolean(editing)}
                 onCancel={() => setEditing(null)}
                 confirmLoading={busy}
                 okButtonProps={{ disabled: Boolean(invalid) }}
-                okText={editing?.id ? "Save" : "Create"}
+                okText={editing?.id ? tr("Save") : tr("Create")}
                 onOk={async () => {
                     if (!editing || invalid) return;
                     const success = await run(() =>
@@ -609,9 +626,9 @@ function Plan({ spaceId }: { spaceId: string }) {
                 {editing && (
                     <div className="agile-form">
                         <label>
-                            Sprint name
+                            {tr("Sprint name")}
                             <Input
-                                aria-label="Sprint name"
+                                aria-label={tr("Sprint name")}
                                 value={editing.input.name}
                                 maxLength={150}
                                 onChange={(e) =>
@@ -623,9 +640,9 @@ function Plan({ spaceId }: { spaceId: string }) {
                             />
                         </label>
                         <label>
-                            Sprint goal
+                            {tr("Sprint goal")}
                             <Input.TextArea
-                                aria-label="Sprint goal"
+                                aria-label={tr("Sprint goal")}
                                 value={editing.input.goal}
                                 rows={3}
                                 maxLength={2000}
@@ -639,10 +656,10 @@ function Plan({ spaceId }: { spaceId: string }) {
                         </label>
                         <div className="agile-form-row">
                             <label>
-                                Start
+                                {tr("Start")}
                                 <Input
                                     type="date"
-                                    aria-label="Sprint start date"
+                                    aria-label={tr("Sprint start date")}
                                     value={editing.input.startDate}
                                     onChange={(e) =>
                                         setEditing({
@@ -653,10 +670,10 @@ function Plan({ spaceId }: { spaceId: string }) {
                                 />
                             </label>
                             <label>
-                                End
+                                {tr("End")}
                                 <Input
                                     type="date"
-                                    aria-label="Sprint end date"
+                                    aria-label={tr("Sprint end date")}
                                     value={editing.input.endDate}
                                     onChange={(e) =>
                                         setEditing({

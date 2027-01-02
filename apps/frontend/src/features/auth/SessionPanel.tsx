@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { useEffect, useState } from "react";
 import { Alert, Button, Card, Empty, List, Modal, Space, Tag, Typography } from "antd";
 import { LaptopOutlined, ReloadOutlined } from "@ant-design/icons";
@@ -30,6 +31,7 @@ function browserLabel(ua: string | null) {
 }
 
 export function SessionPanel({ revision }: { revision: number }) {
+    const { t: tr } = useLocale();
     const [sessions, setSessions] = useState<ActiveSession[]>();
     const [refresh, setRefresh] = useState(0);
     const [busy, setBusy] = useState(false);
@@ -66,17 +68,18 @@ export function SessionPanel({ revision }: { revision: number }) {
     }
     return (
         <Card
-            title="Active sessions"
+            title={tr("Active sessions")}
             extra={
                 <Button icon={<ReloadOutlined />} onClick={() => setRefresh((n) => n + 1)}>
-                    Refresh
+                    {tr("Refresh")}
                 </Button>
             }
         >
             {holder}
             <Typography.Paragraph type="secondary">
-                Review active sessions and sign out devices you no longer use. Browser and OS names
-                are approximate.
+                {tr(
+                    "Review active sessions and sign out devices you no longer use. Browser and OS names are approximate.",
+                )}
             </Typography.Paragraph>
             {error && <Alert showIcon type="error" title={error} />}
             <List
@@ -85,7 +88,7 @@ export function SessionPanel({ revision }: { revision: number }) {
                 locale={{
                     emptyText: (
                         <Empty
-                            description="No active sessions found"
+                            description={tr("No active sessions found")}
                             image={Empty.PRESENTED_IMAGE_SIMPLE}
                         />
                     ),
@@ -103,13 +106,13 @@ export function SessionPanel({ revision }: { revision: number }) {
                                           disabled={busy}
                                           onClick={() =>
                                               modal.confirm({
-                                                  title: "Sign out this session?",
-                                                  okText: "Sign out",
+                                                  title: tr("Sign out this session?"),
+                                                  okText: tr("Sign out"),
                                                   onOk: () => revoke(session.id),
                                               })
                                           }
                                       >
-                                          Sign out
+                                          {tr("Sign out")}
                                       </Button>,
                                   ]
                         }
@@ -123,12 +126,18 @@ export function SessionPanel({ revision }: { revision: number }) {
                             title={
                                 <Space wrap>
                                     {browserLabel(session.userAgent)}{" "}
-                                    {session.isCurrent && <Tag color="green">Current device</Tag>}
+                                    {session.isCurrent && (
+                                        <Tag color="green">{tr("Current device")}</Tag>
+                                    )}
                                 </Space>
                             }
                             description={
                                 "Signed in " +
-                                dayjs(session.createdAt).format("MMM D, YYYY HH:mm") +
+                                dayjs(session.createdAt).format(
+                                    dayjs.locale() === "vi"
+                                        ? "DD/MM/YYYY HH:mm"
+                                        : "MMM D, YYYY HH:mm",
+                                ) +
                                 " · expires " +
                                 dayjs(session.expiresAt).format("MMM D, HH:mm") +
                                 " · last API activity " +
@@ -144,14 +153,14 @@ export function SessionPanel({ revision }: { revision: number }) {
                 disabled={busy || !sessions?.some((s) => !s.isCurrent)}
                 onClick={() =>
                     modal.confirm({
-                        title: "Sign out all other sessions?",
-                        content: "This device will remain signed in.",
-                        okText: "Sign out others",
+                        title: tr("Sign out all other sessions?"),
+                        content: tr("This device will remain signed in."),
+                        okText: tr("Sign out others"),
                         onOk: () => revoke(),
                     })
                 }
             >
-                Sign out other sessions
+                {tr("Sign out other sessions")}
             </Button>
         </Card>
     );

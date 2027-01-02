@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { useEffect, useState } from "react";
 import {
     Alert,
@@ -121,6 +122,7 @@ function InventoryListView({
     relatedId: string | null;
     open: (r: InventorySummary) => void;
 }) {
+    const { t: tr } = useLocale();
     const [q, setQ] = useState(""),
         [status, setStatus] = useState("all"),
         [criticality, setCriticality] = useState("all"),
@@ -195,9 +197,9 @@ function InventoryListView({
             <Card size="small">
                 <div className="inv-toolbar inv-list-toolbar">
                     <Input
-                        aria-label="Search inventory"
+                        aria-label={tr("Search inventory")}
                         prefix={<SearchOutlined />}
-                        placeholder="Search by name or code…"
+                        placeholder={tr("Search by name or code…")}
                         value={q}
                         onChange={(e) => {
                             setQ(e.target.value);
@@ -207,46 +209,46 @@ function InventoryListView({
                         maxLength={120}
                     />
                     <Select
-                        aria-label="Filter status"
+                        aria-label={tr("Filter status")}
                         value={status}
                         onChange={(v) => {
                             setStatus(v);
                             setPage(1);
                         }}
                         options={[
-                            { value: "all", label: "All statuses" },
+                            { value: "all", label: tr("All statuses") },
                             ...INVENTORY_STATES.map((v) => ({ value: v, label: label(v) })),
                         ]}
                     />
                     <Select
-                        aria-label="Filter criticality"
+                        aria-label={tr("Filter criticality")}
                         value={criticality}
                         onChange={(v) => {
                             setCriticality(v);
                             setPage(1);
                         }}
                         options={[
-                            { value: "all", label: "All criticalities" },
+                            { value: "all", label: tr("All criticalities") },
                             ...INVENTORY_CRITICALITIES.map((v) => ({ value: v, label: label(v) })),
                         ]}
                     />
                     <Select
-                        aria-label="Filter attention"
+                        aria-label={tr("Filter attention")}
                         value={attention}
                         onChange={(v) => {
                             setAttention(v);
                             setPage(1);
                         }}
                         options={[
-                            { value: "all", label: "All dates" },
-                            { value: "maintenance", label: "Maintenance due" },
+                            { value: "all", label: tr("All dates") },
+                            { value: "maintenance", label: tr("Maintenance due") },
                             ...(kind === "asset"
-                                ? [{ value: "warranty", label: "Warranty due / expired" }]
+                                ? [{ value: "warranty", label: tr("Warranty due / expired") }]
                                 : []),
                         ]}
                     />
                     <Button icon={<ReloadOutlined />} onClick={() => setTick((n) => n + 1)}>
-                        Refresh
+                        {tr("Refresh")}
                     </Button>
                     {data?.canCreate && !relatedType && (
                         <Button
@@ -254,7 +256,7 @@ function InventoryListView({
                             icon={<PlusOutlined />}
                             onClick={() => setCreate(true)}
                         >
-                            New {kind}
+                            {tr("New")} {kind}
                         </Button>
                     )}
                 </div>
@@ -263,7 +265,9 @@ function InventoryListView({
                         type="error"
                         showIcon
                         message={error}
-                        action={<Button onClick={() => setTick((n) => n + 1)}>Retry</Button>}
+                        action={
+                            <Button onClick={() => setTick((n) => n + 1)}>{tr("Retry")}</Button>
+                        }
                     />
                 ) : (
                     <Table<InventorySummary>
@@ -281,7 +285,7 @@ function InventoryListView({
                         }}
                         columns={[
                             {
-                                title: kind === "asset" ? "Asset" : "Service",
+                                title: kind === "asset" ? tr("Asset") : tr("Service"),
                                 width: 255,
                                 render: (_, r) => (
                                     <button className="inv-record" onClick={() => open(r)}>
@@ -293,29 +297,29 @@ function InventoryListView({
                                 ),
                             },
                             {
-                                title: "Status",
+                                title: tr("Status"),
                                 dataIndex: "status",
                                 render: (v) => <InventoryStatus value={v} />,
                             },
                             {
-                                title: "Criticality",
+                                title: tr("Criticality"),
                                 dataIndex: "criticality",
                                 render: (v) => <Criticality value={v} />,
                             },
                             {
-                                title: "Owner",
+                                title: tr("Owner"),
                                 dataIndex: "ownerName",
                                 render: (v) => v ?? "Unassigned",
                             },
                             {
-                                title: "Maintenance",
+                                title: tr("Maintenance"),
                                 dataIndex: "maintenanceDue",
                                 render: (v) => v ?? "—",
                             },
                             ...(kind === "asset"
                                 ? [
                                       {
-                                          title: "Warranty",
+                                          title: tr("Warranty"),
                                           dataIndex: "warrantyUntil",
                                           render: (v: string | null) => v ?? "—",
                                       },
@@ -355,6 +359,7 @@ function InventoryListView({
     );
 }
 export default function InventoryPage() {
+    const { t: tr } = useLocale();
     const { workspaces, error, reload } = useWorkspaces(),
         { account } = useAuth();
     const [params, setParams] = useSearchParams();
@@ -384,16 +389,16 @@ export default function InventoryPage() {
         <main className="tm-feature-page inventory-page">
             <header className="tm-page-heading">
                 <div>
-                    <h1>Asset & service inventory</h1>
+                    <h1>{tr("Asset & service inventory")}</h1>
                     <p className="tm-page-subtitle">
-                        Manage resources, ownership, maintenance and service dependencies.
+                        {tr("Manage resources, ownership, maintenance and service dependencies.")}
                     </p>
                 </div>
                 <Select
-                    aria-label="Select Space"
+                    aria-label={tr("Select Space")}
                     className="inv-space"
                     value={space?.id}
-                    placeholder="Select Space"
+                    placeholder={tr("Select Space")}
                     options={workspaces?.map((w) => ({ value: w.id, label: w.name }))}
                     loading={!workspaces}
                     onChange={(v) => navigate(kind, null, v, false)}
@@ -404,7 +409,7 @@ export default function InventoryPage() {
                     type="error"
                     showIcon
                     message={error}
-                    action={<Button onClick={reload}>Retry</Button>}
+                    action={<Button onClick={reload}>{tr("Retry")}</Button>}
                 />
             )}
             {!workspaces && !error ? (
@@ -415,21 +420,21 @@ export default function InventoryPage() {
                         <Segmented<InventoryKind>
                             value={kind}
                             options={[
-                                { value: "asset", label: "Assets" },
-                                { value: "service", label: "Services" },
+                                { value: "asset", label: tr("Assets") },
+                                { value: "service", label: tr("Services") },
                             ]}
                             onChange={(v) => navigate(v, null)}
                         />
-                        <Link to={"/incidents?space=" + space.id}>Incidents</Link>
+                        <Link to={"/incidents?space=" + space.id}>{tr("Incidents")}</Link>
                     </Space>
                     {relatedType && relatedId && (
                         <Alert
                             className="inv-notice"
                             type="info"
-                            message="Showing inventory linked to the selected work record."
+                            message={tr("Showing inventory linked to the selected work record.")}
                             action={
                                 <Button onClick={() => navigate(kind, null, space.id, false)}>
-                                    Show all
+                                    {tr("Show all")}
                                 </Button>
                             }
                         />
@@ -449,9 +454,9 @@ export default function InventoryPage() {
                 </>
             ) : (
                 <Card>
-                    <Empty description="Join or select a Space to manage inventory">
+                    <Empty description={tr("Join or select a Space to manage inventory")}>
                         <Link to="/spaces">
-                            <Button>Manage Spaces</Button>
+                            <Button>{tr("Manage Spaces")}</Button>
                         </Link>
                     </Empty>
                 </Card>

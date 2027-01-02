@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { Alert, Button, Card, Empty, Select, Spin, Table, Tag, Tooltip } from "antd";
 import { ReloadOutlined, LineChartOutlined } from "@ant-design/icons";
 import {
@@ -18,7 +19,7 @@ import { request, ticketError } from "../tickets/TicketApi";
 import { boardStatuses } from "../tickets/TicketStatuses";
 import "./Analytics.css";
 
-const date = (value: string) => dayjs(value).format("MMM D");
+const date = (value: string) => dayjs(value).format(dayjs.locale() === "vi" ? "D MMM" : "MMM D");
 const hours = (minutes: number) => Math.round(minutes / 6) / 10;
 function Burndown({ days, plannedEnd }: { days: SprintDay[]; plannedEnd: string }) {
     const w = 760,
@@ -114,13 +115,14 @@ function Burndown({ days, plannedEnd }: { days: SprintDay[]; plannedEnd: string 
     );
 }
 function Flow({ days }: { days: SprintDay[] }) {
+    const { t: tr } = useLocale();
     const max = Math.max(1, ...days.map((d) => d.total));
     return (
         <>
             <div
                 className="analytics-flow-scroll"
                 role="group"
-                aria-label="Daily cumulative flow by status"
+                aria-label={tr("Daily cumulative flow by status")}
             >
                 {days.map((d) => (
                     <Tooltip
@@ -157,7 +159,7 @@ function Flow({ days }: { days: SprintDay[] }) {
                 {boardStatuses.map((s) => (
                     <span key={s.value}>
                         <i style={{ background: s.color }} />
-                        {s.label}
+                        {tr(s.label)}
                     </span>
                 ))}
             </div>
@@ -165,6 +167,7 @@ function Flow({ days }: { days: SprintDay[] }) {
     );
 }
 function AnalyticsView({ spaceId }: { spaceId: string }) {
+    const { t: tr } = useLocale();
     const [plan, setPlan] = useState<AgilePlan | null>(null),
         [data, setData] = useState<SprintAnalytics | null>(null),
         [error, setError] = useState(""),
@@ -227,8 +230,8 @@ function AnalyticsView({ spaceId }: { spaceId: string }) {
         <>
             <div className="analytics-toolbar">
                 <Select
-                    aria-label="Analytics sprint"
-                    placeholder="Select a sprint"
+                    aria-label={tr("Analytics sprint")}
+                    placeholder={tr("Select a sprint")}
                     value={id}
                     options={(plan?.sprints ?? []).map((s) => ({
                         value: s.id,
@@ -237,7 +240,7 @@ function AnalyticsView({ spaceId }: { spaceId: string }) {
                     onChange={(s) => setParams({ sprint: s }, { replace: true })}
                 />
                 <Button icon={<ReloadOutlined />} onClick={() => setRevision((n) => n + 1)}>
-                    Refresh
+                    {tr("Refresh")}
                 </Button>
                 {selected && <Tag>{selected.status}</Tag>}
             </div>
@@ -246,8 +249,8 @@ function AnalyticsView({ spaceId }: { spaceId: string }) {
                 <Spin />
             ) : !selected ? (
                 <Card>
-                    <Empty description="Create a sprint to start measuring progress">
-                        <Link to={"/spaces/" + spaceId + "/plan"}>Open Planning</Link>
+                    <Empty description={tr("Create a sprint to start measuring progress")}>
+                        <Link to={"/spaces/" + spaceId + "/plan"}>{tr("Open Planning")}</Link>
                     </Empty>
                 </Card>
             ) : !current && !error ? (
@@ -257,49 +260,49 @@ function AnalyticsView({ spaceId }: { spaceId: string }) {
                     <>
                         <div className="analytics-metrics">
                             <Card>
-                                <span>Tracked scope</span>
+                                <span>{tr("Tracked scope")}</span>
                                 <strong>{last?.total ?? "—"}</strong>
-                                <small>Visible tickets in sprint</small>
+                                <small>{tr("Visible tickets in sprint")}</small>
                             </Card>
                             <Card>
-                                <span>Remaining work</span>
+                                <span>{tr("Remaining work")}</span>
                                 <strong>{last?.remaining ?? "—"}</strong>
                                 <small>
                                     {last
                                         ? hours(last.remainingMinutes) + "h estimated"
-                                        : "No recorded daily history"}
+                                        : tr("No recorded daily history")}
                                 </small>
                             </Card>
                             <Card>
-                                <span>Completed</span>
+                                <span>{tr("Completed")}</span>
                                 <strong>{last?.statuses.completed ?? "—"}</strong>
-                                <small>Completed status only</small>
+                                <small>{tr("Completed status only")}</small>
                             </Card>
                             <Card>
-                                <span>Average velocity</span>
+                                <span>{tr("Average velocity")}</span>
                                 <strong>{avg}</strong>
                                 <small>Tickets / closed sprint · last {velocity.length}</small>
                             </Card>
                         </div>
-                        <Card title="Sprint burndown" extra={<LineChartOutlined />}>
+                        <Card title={tr("Sprint burndown")} extra={<LineChartOutlined />}>
                             {current.trackedFrom && current.days.length ? (
                                 <>
                                     <p className="analytics-muted">
-                                        Tracking since {date(current.trackedFrom)}. Actual
+                                        {tr("Tracking since")} {date(current.trackedFrom)}. Actual
                                         end-of-day scope; today updates as work changes.{" "}
                                         {current.truncated ? "Showing the latest 120 days." : ""}
                                     </p>
                                     <Burndown days={current.days} plannedEnd={selected.endDate} />
                                     <div className="analytics-legend">
                                         <span>
-                                            <i style={{ background: "#375cce" }} /> Remaining
-                                            tickets
+                                            <i style={{ background: "#375cce" }} />{" "}
+                                            {tr("Remaining tickets")}
                                         </span>
                                         <span>
-                                            <i style={{ background: "#95a3b8" }} /> Scope
+                                            <i style={{ background: "#95a3b8" }} /> {tr("Scope")}
                                         </span>
                                         <span>
-                                            <i className="analytics-dashed" /> Ideal target
+                                            <i className="analytics-dashed" /> {tr("Ideal target")}
                                         </span>
                                     </div>
                                 </>
@@ -308,13 +311,13 @@ function AnalyticsView({ spaceId }: { spaceId: string }) {
                                     image={Empty.PRESENTED_IMAGE_SIMPLE}
                                     description={
                                         selected.status === "planned"
-                                            ? "Tracking starts when the sprint begins."
+                                            ? tr("Tracking starts when the sprint begins.")
                                             : "This sprint closed before tracking was installed. Historical burndown is unavailable."
                                     }
                                 />
                             )}
                         </Card>
-                        <Card title="Cumulative flow">
+                        <Card title={tr("Cumulative flow")}>
                             {current.days.length ? (
                                 <>
                                     <p className="analytics-muted">
@@ -326,15 +329,15 @@ function AnalyticsView({ spaceId }: { spaceId: string }) {
                             ) : (
                                 <Empty
                                     image={Empty.PRESENTED_IMAGE_SIMPLE}
-                                    description="No recorded daily flow yet"
+                                    description={tr("No recorded daily flow yet")}
                                 />
                             )}
                         </Card>
                         <Card
-                            title="Sprint velocity"
+                            title={tr("Sprint velocity")}
                             extra={
                                 <span className="analytics-muted">
-                                    Last {velocity.length} closed sprints
+                                    {tr("Last")} {velocity.length} {tr("closed sprints")}
                                 </span>
                             }
                         >
@@ -376,11 +379,12 @@ function AnalyticsView({ spaceId }: { spaceId: string }) {
                                     </div>
                                     <div className="analytics-legend">
                                         <span>
-                                            <i style={{ background: "#dbe3f6" }} /> Scope at close
+                                            <i style={{ background: "#dbe3f6" }} />{" "}
+                                            {tr("Scope at close")}
                                         </span>
                                         <span>
-                                            <i style={{ background: "#375cce" }} /> Completed at
-                                            close
+                                            <i style={{ background: "#375cce" }} />{" "}
+                                            {tr("Completed at close")}
                                         </span>
                                     </div>
                                     <Table
@@ -392,15 +396,15 @@ function AnalyticsView({ spaceId }: { spaceId: string }) {
                                         columns={[
                                             { title: "Sprint", dataIndex: "name" },
                                             {
-                                                title: "Completed / scope",
+                                                title: tr("Completed / scope"),
                                                 render: (_, v) => v.completed + " / " + v.committed,
                                             },
                                             {
-                                                title: "Completed estimate",
+                                                title: tr("Completed estimate"),
                                                 render: (_, v) => hours(v.completedMinutes) + "h",
                                             },
                                             {
-                                                title: "Scope estimate",
+                                                title: tr("Scope estimate"),
                                                 render: (_, v) => hours(v.committedMinutes) + "h",
                                             },
                                         ]}
@@ -409,7 +413,7 @@ function AnalyticsView({ spaceId }: { spaceId: string }) {
                             ) : (
                                 <Empty
                                     image={Empty.PRESENTED_IMAGE_SIMPLE}
-                                    description="Close a sprint to see velocity"
+                                    description={tr("Close a sprint to see velocity")}
                                 />
                             )}
                         </Card>
@@ -425,6 +429,7 @@ function AnalyticsView({ spaceId }: { spaceId: string }) {
     );
 }
 export default function AnalyticsPage() {
+    const { t: tr } = useLocale();
     const { spaceId } = useParams(),
         { workspaces } = useWorkspaces();
     const space = workspaces?.find((w) => w.id === spaceId);
@@ -432,9 +437,9 @@ export default function AnalyticsPage() {
         <div className="tm-feature-page analytics-page">
             <div className="tm-page-heading">
                 <div>
-                    <h1>Sprint Analytics</h1>
+                    <h1>{tr("Sprint Analytics")}</h1>
                     <p className="tm-page-subtitle">
-                        {space?.name ?? "Space"} · Delivery and sprint progress
+                        {space?.name ?? tr("Space")} · Delivery and sprint progress
                     </p>
                 </div>
             </div>
@@ -444,7 +449,7 @@ export default function AnalyticsPage() {
                     <AnalyticsView key={space.id} spaceId={space.id} />
                 </>
             ) : workspaces ? (
-                <Empty description="Space unavailable" />
+                <Empty description={tr("Space unavailable")} />
             ) : (
                 <Spin />
             )}

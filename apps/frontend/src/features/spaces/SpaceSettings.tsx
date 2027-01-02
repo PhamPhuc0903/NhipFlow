@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { DeleteOutlined, SettingOutlined, TeamOutlined } from "@ant-design/icons";
 import {
     Alert,
@@ -54,6 +55,7 @@ export function SpaceSettings({
     );
 }
 function SettingsModal({ space, onClose }: { space: TaskWorkspace; onClose: () => void }) {
+    const { t: tr } = useLocale();
     const { account } = useAuth(),
         { reload } = useWorkspaces(),
         navigate = useNavigate();
@@ -87,26 +89,28 @@ function SettingsModal({ space, onClose }: { space: TaskWorkspace; onClose: () =
             setBusy(false);
         }
     }
-    const roles = options.filter((o) => space.role === "owner" || o.value !== "admin");
+    const roles = options
+        .filter((o) => space.role === "owner" || o.value !== "admin")
+        .map((o) => ({ ...o, label: tr(o.label) }));
     return (
         <Modal
             open
             title={
                 <Space>
-                    <SettingOutlined /> {space.name} members
+                    <SettingOutlined /> {space.name} {tr("members")}
                 </Space>
             }
             onCancel={onClose}
-            footer={<Button onClick={onClose}>Close</Button>}
+            footer={<Button onClick={onClose}>{tr("Close")}</Button>}
             width={650}
         >
             {holder}
             {error && <Alert type="error" showIcon title={error} />}
             {manage && (
-                <Card size="small" style={{ marginBottom: 16 }} title="Space settings">
+                <Card size="small" style={{ marginBottom: 16 }} title={tr("Space settings")}>
                     <Space.Compact style={{ width: "100%" }}>
                         <Input
-                            aria-label="Space name"
+                            aria-label={tr("Space name")}
                             value={name}
                             maxLength={255}
                             onChange={(e) => setName(e.target.value)}
@@ -115,7 +119,7 @@ function SettingsModal({ space, onClose }: { space: TaskWorkspace; onClose: () =
                             disabled={busy || !name.trim() || name === space.name}
                             onClick={() => void run(() => spaceApi.rename(space.id, name))}
                         >
-                            Rename
+                            {tr("Rename")}
                         </Button>
                     </Space.Compact>
                     {space.role === "owner" && (
@@ -125,10 +129,11 @@ function SettingsModal({ space, onClose }: { space: TaskWorkspace; onClose: () =
                             style={{ marginTop: 8 }}
                             onClick={() =>
                                 modal.confirm({
-                                    title: "Delete this Space?",
-                                    content:
+                                    title: tr("Delete this Space?"),
+                                    content: tr(
                                         "Its tickets, notes and memberships will be soft deleted.",
-                                    okText: "Delete Space",
+                                    ),
+                                    okText: tr("Delete Space"),
                                     okButtonProps: { danger: true },
                                     onOk: () =>
                                         run(async () => {
@@ -139,7 +144,7 @@ function SettingsModal({ space, onClose }: { space: TaskWorkspace; onClose: () =
                                 })
                             }
                         >
-                            Delete Space
+                            {tr("Delete Space")}
                         </Button>
                     )}
                 </Card>
@@ -154,27 +159,27 @@ function SettingsModal({ space, onClose }: { space: TaskWorkspace; onClose: () =
                         });
                     }}
                 >
-                    <Typography.Text strong>Add registered member</Typography.Text>
+                    <Typography.Text strong>{tr("Add registered member")}</Typography.Text>
                     <Space.Compact
                         style={{ display: "flex", margin: "8px 0 16px", flexWrap: "wrap" }}
                     >
                         <Input
-                            aria-label="Member username or email"
-                            placeholder="Username or email"
+                            aria-label={tr("Member username or email")}
+                            placeholder={tr("Username or email")}
                             value={handle}
                             onChange={(e) => setHandle(e.target.value)}
                             maxLength={255}
                             style={{ flex: 1, minWidth: 130 }}
                         />
                         <Select<Role>
-                            aria-label="Member role"
+                            aria-label={tr("Member role")}
                             value={role}
                             options={roles}
                             onChange={setRole}
                             style={{ width: 110 }}
                         />
                         <Button type="primary" htmlType="submit" disabled={busy || !handle.trim()}>
-                            Add member
+                            {tr("Add member")}
                         </Button>
                     </Space.Compact>
                 </form>
@@ -214,8 +219,9 @@ function SettingsModal({ space, onClose }: { space: TaskWorkspace; onClose: () =
                                     onClick={() =>
                                         modal.confirm({
                                             title: "Remove " + m.fullName + "?",
-                                            content:
+                                            content: tr(
                                                 "Their assignments and shares in this Space will be revoked.",
+                                            ),
                                             okButtonProps: { danger: true },
                                             onOk: () =>
                                                 run(async () =>

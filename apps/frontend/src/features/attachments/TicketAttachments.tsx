@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { useLiveRevision } from "../realtime/LiveStore";
 import {
     DeleteOutlined,
@@ -27,6 +28,7 @@ function size(bytes: number) {
           : (bytes / (1024 * 1024)).toFixed(2) + " MB";
 }
 export function TicketAttachments({ ticketId, canEdit }: { ticketId: string; canEdit: boolean }) {
+    const { t: tr } = useLocale();
     const [rows, setRows] = useState<TicketAttachment[] | null>(null);
     const [busy, setBusy] = useState(false),
         [error, setError] = useState(""),
@@ -76,11 +78,11 @@ export function TicketAttachments({ ticketId, canEdit }: { ticketId: string; can
         await run(async () => setRows(await attachmentApi.upload(ticketId, file)));
     }
     return (
-        <section className="ticket-extra-panel attachment-panel" aria-label="Attachments">
+        <section className="ticket-extra-panel attachment-panel" aria-label={tr("Attachments")}>
             <div className="extra-panel-heading">
                 <div>
                     <h2>
-                        <PaperClipOutlined /> Attachments {rows && <small>({count})</small>}
+                        <PaperClipOutlined /> {tr("Attachments")} {rows && <small>({count})</small>}
                     </h2>
                     <p>
                         {rows ? size(total) + " used · " : ""}5 MB per file · 10 files / 25 MB per
@@ -93,7 +95,7 @@ export function TicketAttachments({ ticketId, canEdit }: { ticketId: string; can
                             type="file"
                             ref={fileInput}
                             className="attachment-file-input"
-                            aria-label="Choose attachment file"
+                            aria-label={tr("Choose attachment file")}
                             accept={ATTACHMENT_EXTENSIONS.map((e) => "." + e).join(",")}
                             onChange={(e) => {
                                 const file = e.target.files?.[0];
@@ -112,7 +114,7 @@ export function TicketAttachments({ ticketId, canEdit }: { ticketId: string; can
                             }
                             onClick={() => fileInput.current?.click()}
                         >
-                            Add file
+                            {tr("Add file")}
                         </Button>
                     </>
                 )}
@@ -124,7 +126,7 @@ export function TicketAttachments({ ticketId, canEdit }: { ticketId: string; can
                     title={error}
                     action={
                         <Button size="small" onClick={() => setRevision((n) => n + 1)}>
-                            Refresh
+                            {tr("Refresh")}
                         </Button>
                     }
                 />
@@ -132,7 +134,10 @@ export function TicketAttachments({ ticketId, canEdit }: { ticketId: string; can
             {!rows && !error && <Spin />}
             {rows &&
                 (!rows.length ? (
-                    <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No attachments yet" />
+                    <Empty
+                        image={Empty.PRESENTED_IMAGE_SIMPLE}
+                        description={tr("No attachments yet")}
+                    />
                 ) : (
                     <div className="attachment-list">
                         {rows.map((a) => (
@@ -148,7 +153,7 @@ export function TicketAttachments({ ticketId, canEdit }: { ticketId: string; can
                                     </span>
                                 </div>
                                 <Space size={2}>
-                                    <Tooltip title="Download">
+                                    <Tooltip title={tr("Download")}>
                                         <Button
                                             type="text"
                                             icon={<DownloadOutlined />}
@@ -161,8 +166,8 @@ export function TicketAttachments({ ticketId, canEdit }: { ticketId: string; can
                                     </Tooltip>
                                     {canEdit && (
                                         <Popconfirm
-                                            title="Remove this attachment permanently?"
-                                            okText="Remove"
+                                            title={tr("Remove this attachment permanently?")}
+                                            okText={tr("Remove")}
                                             okButtonProps={{ danger: true }}
                                             onConfirm={() =>
                                                 run(async () =>

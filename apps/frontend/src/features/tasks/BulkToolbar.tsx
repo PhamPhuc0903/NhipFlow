@@ -1,3 +1,5 @@
+import { displayStage } from "../../i18n/Locale";
+import { useLocale } from "../../i18n/LocaleContext";
 import { Alert, Button, Checkbox, Modal, Select, Space } from "antd";
 import { useState } from "react";
 import type {
@@ -42,6 +44,7 @@ export function BulkToolbar({
     result: BulkTicketResult | null;
     onClose: () => void;
 }) {
+    const { t: tr } = useLocale();
     const [action, setAction] = useState<string>();
     const [open, setOpen] = useState(false);
     const editable = tickets.filter((t) => t.canMove || t.canEdit);
@@ -62,27 +65,40 @@ export function BulkToolbar({
                         setSelected(e.target.checked ? editable.slice(0, 100).map((t) => t.id) : [])
                     }
                 >
-                    Select {editable.length > 100 ? "first 100" : "all matching"}
+                    {tr("Select")} {editable.length > 100 ? tr("first 100") : tr("all matching")}
                 </Checkbox>
-                <strong>{current.length} selected</strong>
+                <strong>
+                    {current.length} {tr("selected")}
+                </strong>
                 <Select
-                    aria-label="Bulk action"
-                    placeholder="Change status or priority"
+                    aria-label={tr("Bulk action")}
+                    placeholder={tr("Change status or priority")}
                     value={action}
                     onChange={setAction}
                     options={
                         stages
                             ? [
                                   {
-                                      label: "Move to stage",
+                                      label: tr("Move to stage"),
                                       options: stages.map((s) => ({
-                                          label: s.label,
+                                          label: displayStage(s, tr),
                                           value: "stage:" + s.id,
                                       })),
                                   },
-                                  options[1],
+                                  {
+                                      ...options[1],
+                                      label: tr(options[1].label),
+                                      options: options[1].options.map((o) => ({
+                                          ...o,
+                                          label: tr(o.label),
+                                      })),
+                                  },
                               ]
-                            : options
+                            : options.map((group) => ({
+                                  ...group,
+                                  label: tr(group.label),
+                                  options: group.options.map((o) => ({ ...o, label: tr(o.label) })),
+                              }))
                     }
                     disabled={busy}
                 />
@@ -91,28 +107,31 @@ export function BulkToolbar({
                     disabled={busy || !eligible.length}
                     onClick={() => setOpen(true)}
                 >
-                    Apply to {eligible.length}
+                    {tr("Apply to")} {eligible.length}
                 </Button>
                 <Button disabled={busy} onClick={() => setSelected([])}>
-                    Clear
+                    {tr("Clear")}
                 </Button>
                 <Button type="text" disabled={busy} onClick={onClose}>
-                    Done
+                    {tr("Done")}
                 </Button>
             </div>
             {current.length > eligible.length && action && (
                 <p className="saved-view-help">
-                    {current.length - eligible.length} selected ticket(s) will be skipped because
-                    you do not have permission for this action.
+                    {current.length - eligible.length}{" "}
+                    {tr(
+                        "selected ticket(s) will be skipped because you do not have permission for this action.",
+                    )}
                 </p>
             )}
             {result && (
                 <Alert
                     type={result.failed.length ? "warning" : "success"}
                     showIcon
-                    title={
-                        result.succeeded.length + " updated · " + result.failed.length + " failed"
-                    }
+                    title={tr("{updated} updated · {failed} failed", {
+                        updated: result.succeeded.length,
+                        failed: result.failed.length,
+                    })}
                     description={
                         result.failed.length ? (
                             <ul>
@@ -123,7 +142,9 @@ export function BulkToolbar({
                                     </li>
                                 ))}
                                 {result.failed.length > 10 && (
-                                    <li>And {result.failed.length - 10} more.</li>
+                                    <li>
+                                        {tr("And")} {result.failed.length - 10} {tr("more.")}
+                                    </li>
                                 )}
                             </ul>
                         ) : undefined
@@ -132,12 +153,12 @@ export function BulkToolbar({
             )}
             <Modal
                 open={open}
-                title={"Update " + eligible.length + " ticket(s)?"}
+                title={tr("Update {count} ticket(s)?", { count: eligible.length })}
                 onCancel={() => {
                     if (!busy) setOpen(false);
                 }}
                 confirmLoading={busy}
-                okText="Apply changes"
+                okText={tr("Apply changes")}
                 okButtonProps={{ disabled: !eligible.length }}
                 onOk={async () => {
                     if (!kind || !value || !eligible.length) return;
@@ -156,15 +177,16 @@ export function BulkToolbar({
             >
                 <Space direction="vertical">
                     <span>
-                        Set {kind} to{" "}
+                        {tr("Set")} {kind} {tr("to")}{" "}
                         <strong>
                             {kind === "stage" ? stages?.find((s) => s.id === value)?.label : value}
                         </strong>{" "}
-                        for the selected tickets.
+                        {tr("for the selected tickets.")}
                     </span>
                     <span className="saved-view-help">
-                        Each ticket is updated independently. Individual failures do not roll back
-                        successful updates.
+                        {tr(
+                            "Each ticket is updated independently. Individual failures do not roll back successful updates.",
+                        )}
                     </span>
                 </Space>
             </Modal>

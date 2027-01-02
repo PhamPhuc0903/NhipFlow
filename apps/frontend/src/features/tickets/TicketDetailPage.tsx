@@ -1,3 +1,5 @@
+import { displayStage } from "../../i18n/Locale";
+import { useLocale } from "../../i18n/LocaleContext";
 import { GithubTicketPanel } from "../integrations/GithubTicketPanel";
 import { TicketTimerPanel } from "../personal/TimerControls";
 import { FollowButton } from "../personal/FollowButton";
@@ -80,19 +82,22 @@ function DateEditor({
     disabled: boolean;
     onSave: (patch: UpdateTicketInput) => Promise<boolean>;
 }) {
+    const { t: tr } = useLocale();
     const [open, setOpen] = useState(false);
     const [start, setStart] = useState(ticket.startDate ?? "");
     const [due, setDue] = useState(ticket.endDate ?? "");
     const [saving, setSaving] = useState(false);
     const invalid = Boolean(start && due && start > due);
     const display = (date: string | null | undefined, fallback: string) =>
-        date ? dayjs(date).format("MMM D, YYYY") : fallback;
+        date
+            ? dayjs(date).format(dayjs.locale() === "vi" ? "DD/MM/YYYY" : "MMM D, YYYY")
+            : fallback;
     const content = (
         <div className="detail-date-editor">
             <label>
-                Start date
+                {tr("Start date")}
                 <Input
-                    aria-label="Start date"
+                    aria-label={tr("Start date")}
                     type="date"
                     value={start}
                     onChange={(e) => setStart(e.target.value)}
@@ -100,16 +105,16 @@ function DateEditor({
                 />
             </label>
             <label>
-                Due date
+                {tr("Due date")}
                 <Input
-                    aria-label="Due date"
+                    aria-label={tr("Due date")}
                     type="date"
                     value={due}
                     onChange={(e) => setDue(e.target.value)}
                     disabled={saving}
                 />
             </label>
-            {invalid && <Alert type="error" title="Start date cannot be after due date." />}
+            {invalid && <Alert type="error" title={tr("Start date cannot be after due date.")} />}
             <Button
                 type="primary"
                 size="small"
@@ -125,7 +130,7 @@ function DateEditor({
                     }
                 }}
             >
-                Apply
+                {tr("Apply")}
             </Button>
         </div>
     );
@@ -148,7 +153,7 @@ function DateEditor({
                 type="text"
                 className="detail-dates-button"
                 disabled={disabled}
-                aria-label="Edit dates"
+                aria-label={tr("Edit dates")}
             >
                 <span className="detail-date-part">
                     <CalendarOutlined />
@@ -165,6 +170,7 @@ function DateEditor({
 }
 
 function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceMember[] }) {
+    const { t: tr } = useLocale();
     const [current, setCurrent] = useState(ticket);
     const [source, setSource] = useState(ticket);
     const [commentsOpen, setCommentsOpen] = useState(
@@ -270,20 +276,20 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
                 <div className="detail-location">
                     <Link to={backPath || "/tasks"}>
                         {path.startsWith("/schedule/")
-                            ? "Schedule"
+                            ? tr("Schedule")
                             : path.startsWith("/spaces/")
                               ? current.workspaceName
-                              : "Tasks"}
+                              : tr("Tasks")}
                     </Link>
                     <span aria-hidden="true">/</span>
                     <span>
-                        {path.startsWith("/spaces/") ? "Ticket details" : current.workspaceName}
+                        {path.startsWith("/spaces/") ? tr("Ticket details") : current.workspaceName}
                     </span>
                 </div>
                 <div className="detail-title-row">
                     <InlineTicketField
                         value={current.title}
-                        label="Ticket title"
+                        label={tr("Ticket title")}
                         className="detail-title-input"
                         maxLength={450}
                         disabled={!current.canEdit}
@@ -300,13 +306,13 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
                     />
                     <Button
                         icon={<MessageOutlined />}
-                        aria-label={commentsOpen ? "Go to comments" : "Open comments"}
+                        aria-label={commentsOpen ? tr("Go to comments") : tr("Open comments")}
                         aria-expanded={commentsOpen}
                         aria-controls="ticket-comments"
                         id="ticket-comments-trigger"
                         onClick={openComments}
                     >
-                        Comments
+                        {tr("Comments")}
                     </Button>
                 </div>
                 {current.requestId && (
@@ -315,10 +321,10 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
                         showIcon
                         title={
                             current.requestApprovalState === "pending"
-                                ? "Awaiting request approval"
+                                ? tr("Awaiting request approval")
                                 : current.requestApprovalState === "rejected"
-                                  ? "Request rejected — work cannot proceed"
-                                  : "Submitted through a request form"
+                                  ? tr("Request rejected — work cannot proceed")
+                                  : tr("Submitted through a request form")
                         }
                         action={
                             <Button
@@ -334,7 +340,7 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
                                     )
                                 }
                             >
-                                Request details
+                                {tr("Request details")}
                             </Button>
                         }
                     />
@@ -356,12 +362,12 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
                                 disabled={pending > 0}
                                 onClick={() =>
                                     modal.confirm({
-                                        title: "Move ticket to Trash?",
+                                        title: tr("Move ticket to Trash?"),
                                         content:
                                             current.title +
                                             " — You can restore this ticket from Data management.",
                                         okButtonProps: { danger: true },
-                                        okText: "Move to Trash",
+                                        okText: tr("Move to Trash"),
                                         onOk: async () => {
                                             try {
                                                 await ticketApi.remove(current.id);
@@ -379,20 +385,20 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
                                     })
                                 }
                             >
-                                Delete ticket
+                                {tr("Delete ticket")}
                             </Button>
                         )}
                     </Space>
                     <div className="detail-save-state" role="status">
                         {pending > 0 ? (
                             <>
-                                <Spin size="small" /> Saving…
+                                <Spin size="small" /> {tr("Saving…")}
                             </>
                         ) : !current.canEdit && !current.canMove ? (
-                            <Tag>Read only</Tag>
+                            <Tag>{tr("Read only")}</Tag>
                         ) : saved && !error ? (
                             <span className="detail-saved">
-                                <CheckOutlined /> Saved
+                                <CheckOutlined /> {tr("Saved")}
                             </span>
                         ) : null}
                     </div>
@@ -406,10 +412,10 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
                         onClose={() => setError("")}
                     />
                 )}
-                <section className="detail-properties" aria-label="Ticket properties">
-                    <h2>Properties</h2>
+                <section className="detail-properties" aria-label={tr("Ticket properties")}>
+                    <h2>{tr("Properties")}</h2>
                     <div className="detail-fields">
-                        <Field label="Status" icon={<ClockCircleOutlined />}>
+                        <Field label={tr("Status")} icon={<ClockCircleOutlined />}>
                             <div className="detail-status-controls">
                                 <div
                                     className="detail-stage"
@@ -421,7 +427,7 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
                                         menu={{
                                             items: stages.map((s) => ({
                                                 key: s.id,
-                                                label: s.label,
+                                                label: displayStage(s, tr),
                                                 disabled:
                                                     !allowed(s.id) ||
                                                     !!stageRequirement(current, s),
@@ -435,10 +441,10 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
                                             className="detail-stage-label"
                                             type="button"
                                             disabled={statusDisabled}
-                                            aria-label="Change status"
-                                            title={stage.label}
+                                            aria-label={tr("Change status")}
+                                            title={displayStage(stage, tr)}
                                         >
-                                            {stage.label.toUpperCase()}
+                                            {displayStage(stage, tr).toLocaleUpperCase()}
                                         </button>
                                     </Dropdown>
                                     <Tooltip
@@ -446,25 +452,25 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
                                             nextRequirement ??
                                             (next
                                                 ? `Move to next stage: ${next.label}`
-                                                : "Final stage")
+                                                : tr("Final stage"))
                                         }
                                     >
                                         <button
                                             className="detail-next"
                                             type="button"
                                             disabled={statusDisabled || !next || !!nextRequirement}
-                                            aria-label="Move to next stage"
+                                            aria-label={tr("Move to next stage")}
                                             onClick={() => next && void save({ stageId: next.id })}
                                         >
                                             <RightOutlined />
                                         </button>
                                     </Tooltip>
                                 </div>
-                                <Tooltip title={completeRequirement ?? "Mark completed"}>
+                                <Tooltip title={completeRequirement ?? tr("Mark completed")}>
                                     <Button
                                         icon={<CheckOutlined />}
                                         size="small"
-                                        aria-label="Mark completed"
+                                        aria-label={tr("Mark completed")}
                                         type={
                                             current.status === "completed" ? "primary" : "default"
                                         }
@@ -481,7 +487,7 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
                                 </Tooltip>
                             </div>
                         </Field>
-                        <Field label="Assignees" icon={<UserOutlined />}>
+                        <Field label={tr("Assignees")} icon={<UserOutlined />}>
                             <AssigneeSelect
                                 members={selectedMembers}
                                 value={current.assignees}
@@ -490,12 +496,12 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
                                 onChange={(assignees) => void save({ assignees })}
                             />
                         </Field>
-                        <Field label="Estimate" icon={<HourglassOutlined />}>
+                        <Field label={tr("Estimate")} icon={<HourglassOutlined />}>
                             <InlineTicketField
                                 key={estimateText(current.estimate)}
-                                label="Estimate"
+                                label={tr("Estimate")}
                                 value={estimateText(current.estimate)}
-                                placeholder="Set estimate"
+                                placeholder={tr("Set estimate")}
                                 disabled={!current.canEdit}
                                 maxLength={18}
                                 onCommit={(value) => {
@@ -508,7 +514,7 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
                                 }}
                             />
                         </Field>
-                        <Field label="Priority" icon={<FlagOutlined />}>
+                        <Field label={tr("Priority")} icon={<FlagOutlined />}>
                             <Dropdown
                                 trigger={["click"]}
                                 disabled={!current.canEdit || pending > 0}
@@ -518,7 +524,7 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
                                         label: (
                                             <span className="detail-priority-item">
                                                 <FlagFilled style={{ color: p.color }} />
-                                                {p.label}
+                                                {tr(p.label)}
                                             </span>
                                         ),
                                     })),
@@ -529,31 +535,31 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
                             >
                                 <Button
                                     type="text"
-                                    aria-label="Priority"
+                                    aria-label={tr("Priority")}
                                     disabled={!current.canEdit || pending > 0}
                                 >
                                     <FlagFilled style={{ color: priority.color }} />
-                                    {priority.label}
+                                    {tr(priority.label)}
                                 </Button>
                             </Dropdown>
                         </Field>
-                        <Field label="Dates" icon={<CalendarOutlined />}>
+                        <Field label={tr("Dates")} icon={<CalendarOutlined />}>
                             <DateEditor
                                 ticket={current}
                                 disabled={!current.canEdit || pending > 0}
                                 onSave={save}
                             />
                         </Field>
-                        <Field label="Space" icon={<FolderOutlined />}>
+                        <Field label={tr("Space")} icon={<FolderOutlined />}>
                             <span className="detail-space-name">{current.workspaceName}</span>
                         </Field>
                     </div>
-                    <Field label="Tags" icon={<TagsOutlined />}>
+                    <Field label={tr("Tags")} icon={<TagsOutlined />}>
                         {current.canEdit ? (
                             <Select
                                 mode="tags"
-                                aria-label="Ticket tags"
-                                placeholder="Add tags"
+                                aria-label={tr("Ticket tags")}
+                                placeholder={tr("Add tags")}
                                 value={current.tags}
                                 tokenSeparators={[","]}
                                 maxCount={12}
@@ -571,11 +577,11 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
                     </Field>
                 </section>
                 <div className="detail-description">
-                    <h2>Description</h2>
+                    <h2>{tr("Description")}</h2>
                     <InlineTicketField
                         value={current.description ?? ""}
-                        label="Description"
-                        placeholder="Add context, requirements or acceptance criteria…"
+                        label={tr("Description")}
+                        placeholder={tr("Add context, requirements or acceptance criteria…")}
                         multiline
                         maxLength={12000}
                         disabled={!current.canEdit}
@@ -589,7 +595,7 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
                     items={[
                         {
                             key: "work",
-                            label: "Work",
+                            label: tr("Work"),
                             children: (
                                 <div className="detail-tab-content">
                                     <TicketTimerPanel
@@ -602,14 +608,14 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
                         },
                         {
                             key: "fields",
-                            label: "Custom fields",
+                            label: tr("Custom fields"),
                             children: (
                                 <TicketCustomFields key={"fields-" + current.id} ticket={current} />
                             ),
                         },
                         {
                             key: "files",
-                            label: "Attachments",
+                            label: tr("Attachments"),
                             children: (
                                 <TicketAttachments
                                     key={"attachments-" + current.id}
@@ -620,7 +626,7 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
                         },
                         {
                             key: "development",
-                            label: "Development & links",
+                            label: tr("Development & links"),
                             children: (
                                 <div className="detail-tab-content">
                                     <GithubTicketPanel
@@ -638,7 +644,7 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
                                                 })
                                             }
                                         >
-                                            Related assets & services
+                                            {tr("Related assets & services")}
                                         </Link>
                                         <Link
                                             to={
@@ -650,10 +656,10 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
                                                 })
                                             }
                                         >
-                                            Related changes
+                                            {tr("Related changes")}
                                         </Link>
                                         <Link to={"/knowledge?space=" + current.workspaceId}>
-                                            Find knowledge
+                                            {tr("Find knowledge")}
                                         </Link>
                                     </div>
                                 </div>
@@ -661,7 +667,7 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
                         },
                         {
                             key: "history",
-                            label: "History",
+                            label: tr("History"),
                             children: (
                                 <TicketHistoryPanel
                                     key={"history-" + current.id}
@@ -690,6 +696,7 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
 }
 
 export default function TicketDetailPage() {
+    const { t: tr } = useLocale();
     const { id, spaceId } = useParams();
     const [data, setData] = useState<{ ticket: Ticket; members: WorkspaceMember[] } | null>(null);
     const [error, setError] = useState("");
@@ -723,7 +730,7 @@ export default function TicketDetailPage() {
                 type="error"
                 showIcon
                 title={error}
-                action={<Button onClick={() => setRetry((n) => n + 1)}>Retry</Button>}
+                action={<Button onClick={() => setRetry((n) => n + 1)}>{tr("Retry")}</Button>}
             />
         </div>
     ) : data && data.ticket.id === id && (!spaceId || data.ticket.workspaceId === spaceId) ? (

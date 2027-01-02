@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import {
     CheckCircleFilled,
     CloseOutlined,
@@ -33,6 +34,7 @@ function Step({
     action?: ReactNode;
     optional?: boolean;
 }) {
+    const { t: tr } = useLocale();
     return (
         <li className="setup-step">
             <span className={"setup-step-icon" + (done ? " is-done" : "")} aria-hidden="true">
@@ -41,7 +43,7 @@ function Step({
             <div className="setup-step-copy">
                 <h3>{title}</h3>
                 <p>{description}</p>
-                <small>{done ? "Complete" : optional ? "Optional" : "To do"}</small>
+                <small>{done ? tr("Complete") : optional ? tr("Optional") : tr("To do")}</small>
             </div>
             {action && <div className="setup-step-action">{action}</div>}
         </li>
@@ -63,6 +65,7 @@ export function GettingStarted({
     onDismiss: () => void;
     onTicketCreated: () => void;
 }) {
+    const { t: tr } = useLocale();
     const progress = setupProgress(spaces, ticketCount);
     const managedSpace = spaces.find((s) => s.id === progress.manageableSpaceId);
     const managedId = managedSpace?.id;
@@ -95,40 +98,46 @@ export function GettingStarted({
                 <div>
                     <h2 id="setup-title">
                         {progress.completed === 2
-                            ? "You’re ready to work"
-                            : "Get started with NhipFlow"}
+                            ? tr("You’re ready to work")
+                            : tr("Get started with NhipFlow")}
                     </h2>
-                    <p>Set up a Space and your first ticket. Working with a team is optional.</p>
+                    <p>
+                        {tr(
+                            "Set up a Space and your first ticket. Working with a team is optional.",
+                        )}
+                    </p>
                 </div>
                 <Button
                     type="text"
                     icon={<CloseOutlined />}
                     onClick={onDismiss}
-                    aria-label="Dismiss setup guide"
+                    aria-label={tr("Dismiss setup guide")}
                 />
             </div>
             <div className="setup-progress">
                 <Progress
                     percent={progress.completed * 50}
                     showInfo={false}
-                    aria-label="Workspace setup progress"
+                    aria-label={tr("Workspace setup progress")}
                     strokeColor="var(--tm-brand)"
                 />
-                <span role="status">{progress.completed} of 2 steps complete</span>
+                <span role="status">
+                    {progress.completed} {tr("of 2 steps complete")}
+                </span>
             </div>
             <ul className="setup-steps">
                 <Step
                     done={progress.hasSpace}
                     icon={<FolderOutlined />}
-                    title="Set up a Space"
-                    description="Keep related tickets, notes and teammates together."
+                    title={tr("Set up a Space")}
+                    description={tr("Keep related tickets, notes and teammates together.")}
                     action={
                         progress.hasSpace ? (
-                            <Link to="/spaces">View spaces</Link>
+                            <Link to="/spaces">{tr("View spaces")}</Link>
                         ) : (
                             <NewSpaceButton
                                 type="primary"
-                                label="Create a space"
+                                label={tr("Create a space")}
                                 onCreated={onKeepOpen}
                             />
                         )
@@ -137,17 +146,19 @@ export function GettingStarted({
                 <Step
                     done={progress.hasTicket}
                     icon={<UnorderedListOutlined />}
-                    title="Start tracking work"
+                    title={tr("Start tracking work")}
                     description={
                         progress.hasTicket
-                            ? "You have access to work tracked in your workspace."
+                            ? tr("You have access to work tracked in your workspace.")
                             : progress.writableSpaceId
-                              ? "Create a ticket with a clear title and optional assignee or due date."
-                              : "A Space with write access is needed to create a ticket."
+                              ? tr(
+                                    "Create a ticket with a clear title and optional assignee or due date.",
+                                )
+                              : tr("A Space with write access is needed to create a ticket.")
                     }
                     action={
                         progress.hasTicket ? (
-                            <Link to="/tasks">View tasks</Link>
+                            <Link to="/tasks">{tr("View tasks")}</Link>
                         ) : progress.writableSpaceId ? (
                             <Button
                                 type="primary"
@@ -157,10 +168,10 @@ export function GettingStarted({
                                     setCreating(true);
                                 }}
                             >
-                                Create a ticket
+                                {tr("Create a ticket")}
                             </Button>
                         ) : progress.hasSpace ? (
-                            <Link to="/spaces">Browse spaces</Link>
+                            <Link to="/spaces">{tr("Browse spaces")}</Link>
                         ) : undefined
                     }
                 />
@@ -168,21 +179,21 @@ export function GettingStarted({
                     done={hasTeammate}
                     optional
                     icon={<TeamOutlined />}
-                    title="Work with a teammate"
+                    title={tr("Work with a teammate")}
                     description={
                         managedSpace
                             ? members === null
-                                ? "Could not check members. Open member settings to retry."
+                                ? tr("Could not check members. Open member settings to retry.")
                                 : hasTeammate
                                   ? "A teammate has access to " + managedSpace.name + "."
                                   : "Add a registered NhipFlow user to " + managedSpace.name + "."
-                            : "Space owners and admins can manage members."
+                            : tr("Space owners and admins can manage members.")
                     }
                     action={
                         managedSpace ? (
                             <SpaceSettings
                                 space={managedSpace}
-                                label={hasTeammate ? "View members" : "Add teammate"}
+                                label={hasTeammate ? tr("View members") : tr("Add teammate")}
                                 onClose={() => setRevision((n) => n + 1)}
                             />
                         ) : undefined

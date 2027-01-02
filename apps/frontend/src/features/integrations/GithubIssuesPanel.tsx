@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { useEffect, useState } from "react";
 import { Alert, Button, Card, Input, Modal, Select, Space, Tag, Typography } from "antd";
 import {
@@ -29,6 +30,7 @@ type TicketIssue = Settings & { canManage: boolean; link: IssueLink | null };
 const issueNumber = (number: string) => /^[1-9][0-9]{0,14}$/.test(number.trim());
 
 export function GithubIssueImport({ space, revision }: { space: string; revision: number }) {
+    const { t: tr } = useLocale();
     const [data, setData] = useState<Settings>();
     const [repo, setRepo] = useState<string>();
     const [number, setNumber] = useState("");
@@ -72,7 +74,7 @@ export function GithubIssueImport({ space, revision }: { space: string; revision
             }
             extra={
                 <Button icon={<ReloadOutlined />} onClick={() => setRev((n) => n + 1)}>
-                    Refresh
+                    {tr("Refresh")}
                 </Button>
             }
         >
@@ -87,26 +89,26 @@ export function GithubIssueImport({ space, revision }: { space: string; revision
                 <Alert
                     type="info"
                     showIcon
-                    message="Issue sync is not configured"
+                    message={tr("Issue sync is not configured")}
                     description="Ask your administrator to configure the GitHub App private key and Issues permission."
                 />
             ) : (
                 <div className="integration-issue-form">
                     <label>
-                        Repository
+                        {tr("Repository")}
                         <Select
-                            aria-label="Issue repository"
+                            aria-label={tr("Issue repository")}
                             value={repo}
                             onChange={setRepo}
-                            placeholder="Select an App repository"
+                            placeholder={tr("Select an App repository")}
                             disabled={!data?.repos.length || busy}
                             options={data?.repos.map((r) => ({ value: r.id, label: r.repo }))}
                         />
                     </label>
                     <label>
-                        Issue number
+                        {tr("Issue number")}
                         <Input
-                            aria-label="Issue number"
+                            aria-label={tr("Issue number")}
                             placeholder="e.g. 42"
                             value={number}
                             onChange={(e) => setNumber(e.target.value)}
@@ -126,13 +128,13 @@ export function GithubIssueImport({ space, revision }: { space: string; revision
                         }
                         loading={busy}
                     >
-                        Import issue
+                        {tr("Import issue")}
                     </Button>
                 </div>
             )}
             {data?.configured && !data.repos.length && (
                 <Typography.Text type="secondary">
-                    Connect a GitHub App repository to this Space first.
+                    {tr("Connect a GitHub App repository to this Space first.")}
                 </Typography.Text>
             )}
             {created && (
@@ -140,9 +142,11 @@ export function GithubIssueImport({ space, revision }: { space: string; revision
                     className="integration-issue-result"
                     type="success"
                     showIcon
-                    message="Issue imported"
+                    message={tr("Issue imported")}
                     action={
-                        <Link to={"/spaces/" + space + "/tickets/" + created}>Open ticket</Link>
+                        <Link to={"/spaces/" + space + "/tickets/" + created}>
+                            {tr("Open ticket")}
+                        </Link>
                     }
                 />
             )}
@@ -151,6 +155,7 @@ export function GithubIssueImport({ space, revision }: { space: string; revision
 }
 
 export function GithubIssueTicketPanel({ ticket }: { ticket: Ticket }) {
+    const { t: tr } = useLocale();
     const [data, setData] = useState<TicketIssue>();
     const [repo, setRepo] = useState<string>();
     const [number, setNumber] = useState("");
@@ -219,7 +224,10 @@ export function GithubIssueTicketPanel({ ticket }: { ticket: Ticket }) {
               : "The title and description will be sent to GitHub and may become public. Review them for sensitive information." +
                 (confirm === "forcePush" ? " This also overwrites remote changes." : "");
     return (
-        <section className="integration-issue-ticket" aria-label="GitHub issue synchronization">
+        <section
+            className="integration-issue-ticket"
+            aria-label={tr("GitHub issue synchronization")}
+        >
             <div className="integration-issue-heading">
                 <Typography.Text strong>
                     <GithubOutlined /> GitHub Issue
@@ -227,7 +235,7 @@ export function GithubIssueTicketPanel({ ticket }: { ticket: Ticket }) {
                 <Button
                     size="small"
                     icon={<ReloadOutlined />}
-                    aria-label="Refresh issue status"
+                    aria-label={tr("Refresh issue status")}
                     onClick={() => setRev((n) => n + 1)}
                 />
             </div>
@@ -259,28 +267,28 @@ export function GithubIssueTicketPanel({ ticket }: { ticket: Ticket }) {
                             }
                         >
                             {!link.enabled
-                                ? "Disconnected"
+                                ? tr("Disconnected")
                                 : link.state === "pending"
-                                  ? "Creation pending"
+                                  ? tr("Creation pending")
                                   : conflict
-                                    ? "Conflict"
+                                    ? tr("Conflict")
                                     : link.state === "blocked"
-                                      ? "Workflow blocked"
+                                      ? tr("Workflow blocked")
                                       : link.localChanged
-                                        ? "Local changes"
-                                        : "Synced"}
+                                        ? tr("Local changes")
+                                        : tr("Synced")}
                         </Tag>
                     </Space>
                     {link.syncedAt && (
                         <Typography.Text type="secondary">
-                            Last synchronized: {dayjs(link.syncedAt).format("MMM D, HH:mm")}
+                            {tr("Last synchronized:")} {dayjs(link.syncedAt).format("MMM D, HH:mm")}
                         </Typography.Text>
                     )}
                     {link.state === "pending" && (
                         <Alert
                             type="warning"
                             showIcon
-                            message="Check GitHub before retrying"
+                            message={tr("Check GitHub before retrying")}
                             description="If an issue was created, enter its number to reconnect without duplicating it."
                         />
                     )}
@@ -288,7 +296,7 @@ export function GithubIssueTicketPanel({ ticket }: { ticket: Ticket }) {
                         <Alert
                             type="warning"
                             showIcon
-                            message="Both versions need review"
+                            message={tr("Both versions need review")}
                             description="Open the issue on GitHub, compare it with this ticket, then explicitly choose which version to keep."
                         />
                     )}
@@ -296,7 +304,7 @@ export function GithubIssueTicketPanel({ ticket }: { ticket: Ticket }) {
                         <Alert
                             type="warning"
                             showIcon
-                            message="Workflow blocked the incoming change"
+                            message={tr("Workflow blocked the incoming change")}
                             description="Meet the stage requirements, then pull again."
                         />
                     )}
@@ -308,21 +316,21 @@ export function GithubIssueTicketPanel({ ticket }: { ticket: Ticket }) {
                                     disabled={!enabled || busy}
                                     onClick={() => change("/sync", "POST", { direction: "pull" })}
                                 >
-                                    Pull from GitHub
+                                    {tr("Pull from GitHub")}
                                 </Button>
                                 <Button
                                     icon={<CloudUploadOutlined />}
                                     disabled={!enabled || busy}
                                     onClick={() => setConfirm("push")}
                                 >
-                                    Push to GitHub
+                                    {tr("Push to GitHub")}
                                 </Button>
                             </Space>
                         ) : (
                             <Space.Compact block>
                                 <Input
-                                    aria-label="Existing issue number"
-                                    placeholder="Issue number"
+                                    aria-label={tr("Existing issue number")}
+                                    placeholder={tr("Issue number")}
                                     value={number}
                                     onChange={(e) => setNumber(e.target.value)}
                                     inputMode="numeric"
@@ -336,7 +344,7 @@ export function GithubIssueTicketPanel({ ticket }: { ticket: Ticket }) {
                                         change("/recover", "POST", { number: number.trim() })
                                     }
                                 >
-                                    Reconnect
+                                    {tr("Reconnect")}
                                 </Button>
                             </Space.Compact>
                         ))}
@@ -349,14 +357,14 @@ export function GithubIssueTicketPanel({ ticket }: { ticket: Ticket }) {
                                         disabled={!enabled || busy}
                                         onClick={() => setConfirm("forcePull")}
                                     >
-                                        Keep GitHub version
+                                        {tr("Keep GitHub version")}
                                     </Button>
                                     <Button
                                         size="small"
                                         disabled={!enabled || busy}
                                         onClick={() => setConfirm("forcePush")}
                                     >
-                                        Keep ticket version
+                                        {tr("Keep ticket version")}
                                     </Button>
                                 </>
                             )}
@@ -367,7 +375,7 @@ export function GithubIssueTicketPanel({ ticket }: { ticket: Ticket }) {
                                 disabled={busy}
                                 onClick={() => setConfirm("unlink")}
                             >
-                                Disconnect issue
+                                {tr("Disconnect issue")}
                             </Button>
                         </Space>
                     )}
@@ -375,14 +383,14 @@ export function GithubIssueTicketPanel({ ticket }: { ticket: Ticket }) {
             ) : data?.configured ? (
                 <>
                     <Typography.Text type="secondary">
-                        Create an issue or link an existing one.
+                        {tr("Create an issue or link an existing one.")}
                     </Typography.Text>
                     <Select
-                        aria-label="Publish issue repository"
+                        aria-label={tr("Publish issue repository")}
                         value={repo}
                         onChange={setRepo}
                         options={data.repos.map((r) => ({ value: r.id, label: r.repo }))}
-                        placeholder="Select repository"
+                        placeholder={tr("Select repository")}
                         disabled={busy || !data.repos.length}
                     />
                     <Button
@@ -394,7 +402,7 @@ export function GithubIssueTicketPanel({ ticket }: { ticket: Ticket }) {
                         }
                         onClick={() => setConfirm("create")}
                     >
-                        Create issue
+                        {tr("Create issue")}
                     </Button>
                     {ticket.status === "completed" && (
                         <Typography.Text type="secondary">
@@ -403,8 +411,8 @@ export function GithubIssueTicketPanel({ ticket }: { ticket: Ticket }) {
                     )}
                     <Space.Compact block>
                         <Input
-                            aria-label="Existing issue number"
-                            placeholder="Existing issue number"
+                            aria-label={tr("Existing issue number")}
+                            placeholder={tr("Existing issue number")}
                             value={number}
                             onChange={(e) => setNumber(e.target.value)}
                             inputMode="numeric"
@@ -425,12 +433,12 @@ export function GithubIssueTicketPanel({ ticket }: { ticket: Ticket }) {
                                 })
                             }
                         >
-                            Link issue
+                            {tr("Link issue")}
                         </Button>
                     </Space.Compact>
                     {!data.repos.length && (
                         <Link to={"/integrations?space=" + ticket.workspaceId}>
-                            Connect a GitHub App repository
+                            {tr("Connect a GitHub App repository")}
                         </Link>
                     )}
                 </>
@@ -450,7 +458,7 @@ export function GithubIssueTicketPanel({ ticket }: { ticket: Ticket }) {
                     cancelButtonProps={{ disabled: busy }}
                     closable={!busy}
                     maskClosable={!busy}
-                    okText={confirm === "unlink" ? "Disconnect" : "Confirm"}
+                    okText={confirm === "unlink" ? tr("Disconnect") : tr("Confirm")}
                     okButtonProps={{ danger: confirm === "unlink" || confirm.startsWith("force") }}
                 >
                     <p>{description}</p>

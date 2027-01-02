@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { useEffect, useState } from "react";
 import {
     Alert,
@@ -55,6 +56,7 @@ function PortfolioList({
     refresh: () => void;
     open: (id: string) => void;
 }) {
+    const { t: tr } = useLocale();
     const [search, setSearch] = useState(""),
         [state, setState] = useState("current"),
         [creating, setCreating] = useState(false);
@@ -101,24 +103,24 @@ function PortfolioList({
                         prefix={<SearchOutlined />}
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
-                        placeholder="Search portfolios"
+                        placeholder={tr("Search portfolios")}
                         allowClear
-                        aria-label="Search portfolios"
+                        aria-label={tr("Search portfolios")}
                     />
                     <Select
                         value={state}
                         onChange={setState}
-                        aria-label="Portfolio status"
+                        aria-label={tr("Portfolio status")}
                         options={[
-                            { value: "current", label: "Current portfolios" },
-                            { value: "all", label: "All statuses" },
+                            { value: "current", label: tr("Current portfolios") },
+                            { value: "all", label: tr("All statuses") },
                             ...choices(PORTFOLIO_STATES),
                         ]}
                     />
                     <Button
                         icon={<ReloadOutlined />}
                         onClick={refresh}
-                        aria-label="Refresh portfolios"
+                        aria-label={tr("Refresh portfolios")}
                     />
                     {index.canManage && (
                         <Button
@@ -126,7 +128,7 @@ function PortfolioList({
                             icon={<PlusOutlined />}
                             onClick={() => setCreating(true)}
                         >
-                            New portfolio
+                            {tr("New portfolio")}
                         </Button>
                     )}
                 </div>
@@ -138,41 +140,41 @@ function PortfolioList({
                     pagination={{ pageSize: 12, showSizeChanger: false }}
                     columns={[
                         {
-                            title: "Portfolio",
+                            title: tr("Portfolio"),
                             key: "name",
                             width: 230,
                             render: (_, p) => (
                                 <button className="inv-record" onClick={() => open(p.id)}>
                                     <strong>{p.name}</strong>
-                                    <small>{p.leadName ?? "No lead"}</small>
+                                    <small>{p.leadName ?? tr("No lead")}</small>
                                 </button>
                             ),
                         },
                         {
-                            title: "Status",
+                            title: tr("Status"),
                             key: "status",
                             render: (_, p) => <StateTag value={p.status} />,
                         },
                         {
-                            title: "Health",
+                            title: tr("Health"),
                             key: "health",
                             render: (_, p) => <StateTag value={p.health} />,
                         },
-                        { title: "Projects", dataIndex: "projects" },
+                        { title: tr("Projects"), dataIndex: "projects" },
                         {
-                            title: "Progress",
+                            title: tr("Progress"),
                             key: "progress",
                             width: 230,
                             render: (_, p) => <ProjectProgressCell record={p} />,
                         },
                         {
-                            title: "Overdue",
+                            title: tr("Overdue"),
                             key: "overdue",
                             render: (_, p) =>
                                 p.overdue ? <Tag color="error">{p.overdue}</Tag> : "0",
                         },
                         {
-                            title: "Target date",
+                            title: tr("Target date"),
                             key: "date",
                             render: (_, p) => dateLabel(p.targetDate),
                         },
@@ -182,7 +184,7 @@ function PortfolioList({
                             <Empty
                                 image={Empty.PRESENTED_IMAGE_SIMPLE}
                                 description={
-                                    search ? "No matching portfolios" : "No portfolios yet"
+                                    search ? tr("No matching portfolios") : tr("No portfolios yet")
                                 }
                             />
                         ),
@@ -217,6 +219,7 @@ function DetailView({
     back: () => void;
     refresh: () => void;
 }) {
+    const { t: tr, locale } = useLocale();
     const [detail, setDetail] = useState<PortfolioDetail | null>(null),
         [error, setError] = useState(""),
         [busy, setBusy] = useState(false),
@@ -281,14 +284,14 @@ function DetailView({
         return (
             <section>
                 <Button type="text" icon={<ArrowLeftOutlined />} onClick={back}>
-                    Back to portfolios
+                    {tr("Back to portfolios")}
                 </Button>
                 {error ? (
                     <Alert
                         type="error"
                         showIcon
                         message={error}
-                        action={<Button onClick={() => setTick(tick + 1)}>Retry</Button>}
+                        action={<Button onClick={() => setTick(tick + 1)}>{tr("Retry")}</Button>}
                     />
                 ) : (
                     <Skeleton active />
@@ -304,10 +307,10 @@ function DetailView({
         <section className="inv-detail">
             <div className="inv-toolbar">
                 <Button type="text" icon={<ArrowLeftOutlined />} onClick={back}>
-                    Back to portfolios
+                    {tr("Back to portfolios")}
                 </Button>
                 <Button icon={<ReloadOutlined />} onClick={() => setTick(tick + 1)}>
-                    Refresh
+                    {tr("Refresh")}
                 </Button>
             </div>
             {error && (
@@ -315,7 +318,7 @@ function DetailView({
                     showIcon
                     type="error"
                     message={error}
-                    action={<Button onClick={() => setTick(tick + 1)}>Reload</Button>}
+                    action={<Button onClick={() => setTick(tick + 1)}>{tr("Reload")}</Button>}
                 />
             )}
             <Card className="inv-hero">
@@ -326,27 +329,29 @@ function DetailView({
                     </Space>
                     {index.canManage && (
                         <Button onClick={() => setEdit(true)}>
-                            {p.status === "archived" ? "Restore portfolio" : "Edit portfolio"}
+                            {p.status === "archived"
+                                ? tr("Restore portfolio")
+                                : tr("Edit portfolio")}
                         </Button>
                     )}
                 </div>
                 <h2>{p.name}</h2>
-                <div className="inv-prose">{p.description || "No description"}</div>
+                <div className="inv-prose">{p.description || tr("No description")}</div>
                 <div className="inv-meta pf-meta">
                     <div>
-                        <span>Portfolio lead</span>
-                        <b>{p.leadName ?? "Not set"}</b>
+                        <span>{tr("Portfolio lead")}</span>
+                        <b>{p.leadName ?? tr("Not set")}</b>
                     </div>
                     <div>
-                        <span>Target date</span>
+                        <span>{tr("Target date")}</span>
                         <b>{dateLabel(p.targetDate)}</b>
                     </div>
                     <div>
-                        <span>Visible projects</span>
+                        <span>{tr("Visible projects")}</span>
                         <b>{p.projects.length}</b>
                     </div>
                     <div>
-                        <span>Visible overdue tickets</span>
+                        <span>{tr("Visible overdue tickets")}</span>
                         <b>{p.overdue}</b>
                     </div>
                 </div>
@@ -356,7 +361,7 @@ function DetailView({
             </Card>
             <Card
                 size="small"
-                title="Projects"
+                title={tr("Projects")}
                 extra={
                     <Typography.Text type="secondary">{p.projects.length} visible</Typography.Text>
                 }
@@ -364,8 +369,8 @@ function DetailView({
                 {editable && (
                     <div className="inv-picker">
                         <Select
-                            aria-label="Project to link"
-                            placeholder="Select a Space you manage"
+                            aria-label={tr("Project to link")}
+                            placeholder={tr("Select a Space you manage")}
                             showSearch
                             optionFilterProp="label"
                             value={project}
@@ -391,7 +396,7 @@ function DetailView({
                                     });
                             }}
                         >
-                            Link project
+                            {tr("Link project")}
                         </Button>
                     </div>
                 )}
@@ -403,24 +408,24 @@ function DetailView({
                     pagination={false}
                     columns={[
                         {
-                            title: "Project",
+                            title: tr("Project"),
                             key: "name",
                             render: (_, s) => <Link to={"/spaces/" + s.id}>{s.name}</Link>,
                         },
                         {
-                            title: "Visible ticket progress",
+                            title: tr("Visible ticket progress"),
                             key: "progress",
                             width: 230,
                             render: (_, s) => <ProjectProgressCell record={s} />,
                         },
-                        { title: "Overdue", dataIndex: "overdue" },
+                        { title: tr("Overdue"), dataIndex: "overdue" },
                         {
                             title: "",
                             key: "actions",
                             render: (_, s) =>
                                 editable && s.canManage ? (
                                     <Popconfirm
-                                        title="Unlink this project?"
+                                        title={tr("Unlink this project?")}
                                         description="Tickets and Space data will not be deleted."
                                         onConfirm={() =>
                                             update(() =>
@@ -435,7 +440,7 @@ function DetailView({
                                         }
                                     >
                                         <Button type="text" danger disabled={busy}>
-                                            Unlink
+                                            {tr("Unlink")}
                                         </Button>
                                     </Popconfirm>
                                 ) : null,
@@ -447,7 +452,7 @@ function DetailView({
             <div className="pf-detail-grid">
                 <Card
                     size="small"
-                    title="Goals"
+                    title={tr("Goals")}
                     extra={
                         editable && (
                             <Button
@@ -455,22 +460,27 @@ function DetailView({
                                 icon={<PlusOutlined />}
                                 onClick={() => setChild({ kind: "goal" })}
                             >
-                                New goal
+                                {tr("New goal")}
                             </Button>
                         )
                     }
                 >
                     <Typography.Text type="secondary">
-                        {p.achievedGoals} of {p.goals.length} achieved · Manual progress
+                        {p.achievedGoals} {tr("of")} {p.goals.length} achieved · Manual progress
                     </Typography.Text>
                     {!p.goals.length && (
-                        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No goals yet" />
+                        <Empty
+                            image={Empty.PRESENTED_IMAGE_SIMPLE}
+                            description={tr("No goals yet")}
+                        />
                     )}
                     {p.goals.map((g) => (
                         <article className="pf-child-row" key={g.id}>
                             <div className="inv-toolbar">
                                 <strong>{g.title}</strong>
-                                {g.current >= g.target && <Tag color="success">Achieved</Tag>}
+                                {g.current >= g.target && (
+                                    <Tag color="success">{tr("Achieved")}</Tag>
+                                )}
                             </div>
                             <Progress
                                 percent={pct(g.current, g.target)}
@@ -479,8 +489,8 @@ function DetailView({
                             />
                             <div className="inv-toolbar">
                                 <Typography.Text>
-                                    {g.current.toLocaleString()} / {g.target.toLocaleString()}{" "}
-                                    {g.unit}
+                                    {g.current.toLocaleString(locale)} /{" "}
+                                    {g.target.toLocaleString(locale)} {g.unit}
                                 </Typography.Text>
                                 <Typography.Text type="secondary">
                                     {dateLabel(g.targetDate)}
@@ -493,10 +503,10 @@ function DetailView({
                                         size="small"
                                         onClick={() => setChild({ kind: "goal", record: g })}
                                     >
-                                        Edit goal
+                                        {tr("Edit goal")}
                                     </Button>
                                     <Popconfirm
-                                        title="Remove this goal?"
+                                        title={tr("Remove this goal?")}
                                         onConfirm={() =>
                                             update(() =>
                                                 portfolioApi.remove(
@@ -510,7 +520,7 @@ function DetailView({
                                         }
                                     >
                                         <Button size="small" type="text" danger disabled={busy}>
-                                            Remove
+                                            {tr("Remove")}
                                         </Button>
                                     </Popconfirm>
                                 </Space>
@@ -520,7 +530,7 @@ function DetailView({
                 </Card>
                 <Card
                     size="small"
-                    title="Milestones"
+                    title={tr("Milestones")}
                     extra={
                         editable && (
                             <Button
@@ -528,18 +538,18 @@ function DetailView({
                                 icon={<PlusOutlined />}
                                 onClick={() => setChild({ kind: "milestone" })}
                             >
-                                New milestone
+                                {tr("New milestone")}
                             </Button>
                         )
                     }
                 >
                     <Typography.Text type="secondary">
-                        {p.completedMilestones} of {p.milestones.length} complete
+                        {p.completedMilestones} {tr("of")} {p.milestones.length} {tr("complete")}
                     </Typography.Text>
                     {!p.milestones.length && (
                         <Empty
                             image={Empty.PRESENTED_IMAGE_SIMPLE}
-                            description="No milestones yet"
+                            description={tr("No milestones yet")}
                         />
                     )}
                     {p.milestones.map((m) => (
@@ -549,7 +559,7 @@ function DetailView({
                                 <StateTag value={m.status} />
                             </div>
                             <Typography.Text type="secondary">
-                                Due {dateLabel(m.dueDate)}
+                                {tr("Due")} {dateLabel(m.dueDate)}
                             </Typography.Text>
                             {editable && (
                                 <Space wrap>
@@ -558,10 +568,10 @@ function DetailView({
                                         size="small"
                                         onClick={() => setChild({ kind: "milestone", record: m })}
                                     >
-                                        Edit milestone
+                                        {tr("Edit milestone")}
                                     </Button>
                                     <Popconfirm
-                                        title="Remove this milestone?"
+                                        title={tr("Remove this milestone?")}
                                         onConfirm={() =>
                                             update(() =>
                                                 portfolioApi.remove(
@@ -575,7 +585,7 @@ function DetailView({
                                         }
                                     >
                                         <Button size="small" type="text" danger disabled={busy}>
-                                            Remove
+                                            {tr("Remove")}
                                         </Button>
                                     </Popconfirm>
                                 </Space>
@@ -584,15 +594,15 @@ function DetailView({
                     ))}
                 </Card>
             </div>
-            <Card size="small" title="Activity">
+            <Card size="small" title={tr("Activity")}>
                 <div className="inv-events">
                     {events.map((e) => (
                         <article key={e.id}>
                             <div>
                                 <strong>{e.event}</strong>
                                 <Typography.Text type="secondary">
-                                    {e.actorName ?? "Former member"} ·{" "}
-                                    {new Date(e.createdAt).toLocaleString()}
+                                    {e.actorName ?? tr("Former member")} ·{" "}
+                                    {new Date(e.createdAt).toLocaleString(locale)}
                                 </Typography.Text>
                             </div>
                         </article>
@@ -600,7 +610,7 @@ function DetailView({
                 </div>
                 {eventsMore && (
                     <Button loading={busy} onClick={() => void moreEvents()}>
-                        Load more
+                        {tr("Load more")}
                     </Button>
                 )}
             </Card>
@@ -648,6 +658,7 @@ export function PortfolioOverview({
     open: (id: string) => void;
     back: () => void;
 }) {
+    const { t: tr } = useLocale();
     const [index, setIndex] = useState<PortfolioIndex | null>(null),
         [error, setError] = useState(""),
         [tick, setTick] = useState(0);
@@ -676,7 +687,7 @@ export function PortfolioOverview({
                 type="error"
                 showIcon
                 message={error}
-                action={<Button onClick={refresh}>Retry</Button>}
+                action={<Button onClick={refresh}>{tr("Retry")}</Button>}
             />
         ) : (
             <Skeleton active />

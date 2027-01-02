@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { Alert, Button, Checkbox, Form, Input, Modal, Space } from "antd";
 import type { PersonalEvent, PersonalEventInput } from "@ticket/shared";
 import { useState } from "react";
@@ -13,6 +14,7 @@ export function PersonalEventModal({
     onClose: () => void;
     onSaved: () => void;
 }) {
+    const { t: tr } = useLocale();
     const [form] = Form.useForm<PersonalEventInput>();
     const allDay = Form.useWatch("allDay", form);
     const [busy, setBusy] = useState(false),
@@ -46,11 +48,11 @@ export function PersonalEventModal({
     return (
         <Modal
             open
-            title={event ? "Event details" : "New event"}
+            title={event ? tr("Event details") : tr("New event")}
             onCancel={onClose}
             confirmLoading={busy}
             onOk={() => form.submit()}
-            okText="Save event"
+            okText={tr("Save event")}
             footer={(_, buttons) => (
                 <Space>
                     {event && (
@@ -59,7 +61,7 @@ export function PersonalEventModal({
                             disabled={busy}
                             onClick={() =>
                                 modal.confirm({
-                                    title: "Delete event?",
+                                    title: tr("Delete event?"),
                                     content: event.title,
                                     okButtonProps: { danger: true },
                                     onOk: async () => {
@@ -73,7 +75,7 @@ export function PersonalEventModal({
                                 })
                             }
                         >
-                            Delete event
+                            {tr("Delete event")}
                         </Button>
                     )}
                     <buttons.CancelBtn />
@@ -85,35 +87,47 @@ export function PersonalEventModal({
             {error && <Alert type="error" title={error} showIcon />}
             <Form form={form} layout="vertical" initialValues={initial} onFinish={save}>
                 <Form.Item
-                    label="Event title"
+                    label={tr("Event title")}
                     name="title"
                     rules={[{ required: true, whitespace: true }]}
                 >
                     <Input maxLength={1000} />
                 </Form.Item>
-                <Form.Item label="Description" name="description">
+                <Form.Item label={tr("Description")} name="description">
                     <Input.TextArea maxLength={10000} />
                 </Form.Item>
-                <Form.Item label="Location" name="location">
+                <Form.Item label={tr("Location")} name="location">
                     <Input maxLength={1000} />
                 </Form.Item>
                 <Form.Item name="allDay" valuePropName="checked">
-                    <Checkbox>All day</Checkbox>
+                    <Checkbox>{tr("All day")}</Checkbox>
                 </Form.Item>
                 <div className="tm-stat-grid">
-                    <Form.Item label="Start date" name="startDate" rules={[{ required: true }]}>
+                    <Form.Item
+                        label={tr("Start date")}
+                        name="startDate"
+                        rules={[{ required: true }]}
+                    >
                         <Input type="date" />
                     </Form.Item>
-                    <Form.Item label="End date" name="endDate" rules={[{ required: true }]}>
+                    <Form.Item label={tr("End date")} name="endDate" rules={[{ required: true }]}>
                         <Input type="date" />
                     </Form.Item>
                 </div>
                 {allDay === false && (
                     <div className="tm-stat-grid">
-                        <Form.Item label="Start time" name="startTime" rules={[{ required: true }]}>
+                        <Form.Item
+                            label={tr("Start time")}
+                            name="startTime"
+                            rules={[{ required: true }]}
+                        >
                             <Input type="time" />
                         </Form.Item>
-                        <Form.Item label="End time" name="endTime" rules={[{ required: true }]}>
+                        <Form.Item
+                            label={tr("End time")}
+                            name="endTime"
+                            rules={[{ required: true }]}
+                        >
                             <Input type="time" />
                         </Form.Item>
                     </div>

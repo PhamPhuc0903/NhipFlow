@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import {
     Alert,
     Button,
@@ -72,6 +73,7 @@ function CasesList({
     user: string;
     manager: boolean;
 }) {
+    const { t: tr, locale } = useLocale();
     const [query, setQuery] = useState(""),
         [status, setStatus] = useState("all"),
         [severity, setSeverity] = useState("all"),
@@ -115,11 +117,11 @@ function CasesList({
         <section className="inc-list">
             {data && (
                 <div className="inc-metrics">
-                    <CaseMetric label="Active" value={data.summary.active} />
+                    <CaseMetric label={tr("Active")} value={data.summary.active} />
                     <CaseMetric label="P1 / P2 active" value={data.summary.critical} warning />
-                    <CaseMetric label="Resolved" value={data.summary.resolved} />
+                    <CaseMetric label={tr("Resolved")} value={data.summary.resolved} />
                     <CaseMetric
-                        label="Avg. time to resolve"
+                        label={tr("Avg. time to resolve")}
                         value={elapsed(data.summary.averageResolutionMinutes)}
                     />
                 </div>
@@ -127,7 +129,7 @@ function CasesList({
             <Card size="small">
                 <div className="inc-list-toolbar">
                     <Input
-                        aria-label="Search records"
+                        aria-label={tr("Search records")}
                         prefix={<SearchOutlined />}
                         placeholder={"Search " + kind + "s…"}
                         value={query}
@@ -139,33 +141,33 @@ function CasesList({
                         }}
                     />
                     <Select
-                        aria-label="Filter status"
+                        aria-label={tr("Filter status")}
                         value={status}
                         onChange={(v) => {
                             setStatus(v);
                             setPage(1);
                         }}
                         options={[
-                            { value: "all", label: "All statuses" },
+                            { value: "all", label: tr("All statuses") },
                             ...(kind === "incident" ? INCIDENT_STATES : PROBLEM_STATES).map(
                                 (s) => ({ value: s, label: statusText(s) }),
                             ),
                         ]}
                     />
                     <Select
-                        aria-label="Filter severity"
+                        aria-label={tr("Filter severity")}
                         value={severity}
                         onChange={(v) => {
                             setSeverity(v);
                             setPage(1);
                         }}
                         options={[
-                            { value: "all", label: "All severities" },
+                            { value: "all", label: tr("All severities") },
                             ...CASE_SEVERITIES.map((s) => ({ value: s, label: s })),
                         ]}
                     />
                     <Button icon={<ReloadOutlined />} onClick={() => setTick((n) => n + 1)}>
-                        Refresh
+                        {tr("Refresh")}
                     </Button>
                     {data?.canCreate && (
                         <Button
@@ -173,7 +175,7 @@ function CasesList({
                             icon={<PlusOutlined />}
                             onClick={() => setCreating(true)}
                         >
-                            New {kind}
+                            {tr("New")} {kind}
                         </Button>
                     )}
                 </div>
@@ -182,7 +184,9 @@ function CasesList({
                         showIcon
                         type="error"
                         message={error}
-                        action={<Button onClick={() => setTick((n) => n + 1)}>Retry</Button>}
+                        action={
+                            <Button onClick={() => setTick((n) => n + 1)}>{tr("Retry")}</Button>
+                        }
                     />
                 ) : (
                     <Table
@@ -208,7 +212,7 @@ function CasesList({
                         }}
                         columns={[
                             {
-                                title: kind === "incident" ? "Incident" : "Problem",
+                                title: kind === "incident" ? tr("Incident") : tr("Problem"),
                                 dataIndex: "title",
                                 render: (title: string, r: CaseSummary) => (
                                     <button
@@ -225,29 +229,29 @@ function CasesList({
                                 ),
                             },
                             {
-                                title: "Severity",
+                                title: tr("Severity"),
                                 dataIndex: "severity",
                                 render: (v) => <SeverityTag value={v} />,
                             },
                             {
-                                title: "Status",
+                                title: tr("Status"),
                                 dataIndex: "status",
                                 render: (v) => <StateTag value={v} />,
                             },
                             {
-                                title: "Owner",
+                                title: tr("Owner"),
                                 dataIndex: "ownerName",
                                 render: (v) => v ?? "Unassigned",
                             },
                             {
-                                title: "Updated",
+                                title: tr("Updated"),
                                 dataIndex: "updatedAt",
-                                render: (v) => new Date(v).toLocaleString(),
+                                render: (v) => new Date(v).toLocaleString(locale),
                             },
                             ...(kind === "incident"
                                 ? [
                                       {
-                                          title: "Problem",
+                                          title: tr("Problem"),
                                           dataIndex: "problem",
                                           render: (p: CaseSummary["problem"]) =>
                                               p ? (
@@ -352,6 +356,7 @@ function IncidentWorkspace({
     );
 }
 export default function IncidentsPage() {
+    const { t: tr } = useLocale();
     const { workspaces, error, reload } = useWorkspaces(),
         { account } = useAuth();
     const [params, setParams] = useSearchParams();
@@ -371,17 +376,18 @@ export default function IncidentsPage() {
         <main className="tm-feature-page incidents-page">
             <header className="tm-page-heading">
                 <div>
-                    <h1>Incidents & problems</h1>
+                    <h1>{tr("Incidents & problems")}</h1>
                     <p className="tm-page-subtitle">
-                        Coordinate service recovery, investigate recurring issues and track
-                        prevention work.
+                        {tr(
+                            "Coordinate service recovery, investigate recurring issues and track prevention work.",
+                        )}
                     </p>
                 </div>
                 <Select
-                    aria-label="Select Space"
+                    aria-label={tr("Select Space")}
                     className="inc-space"
                     value={space?.id}
-                    placeholder="Select Space"
+                    placeholder={tr("Select Space")}
                     options={workspaces?.map((w) => ({ value: w.id, label: w.name }))}
                     loading={!workspaces}
                     onChange={(v) => navigate(kind, null, v)}
@@ -392,7 +398,7 @@ export default function IncidentsPage() {
                     type="error"
                     showIcon
                     message={error}
-                    action={<Button onClick={reload}>Retry</Button>}
+                    action={<Button onClick={reload}>{tr("Retry")}</Button>}
                 />
             )}
             {!workspaces && !error ? (
@@ -403,12 +409,12 @@ export default function IncidentsPage() {
                         <Segmented<CaseKind>
                             value={kind}
                             options={[
-                                { value: "incident", label: "Incidents" },
-                                { value: "problem", label: "Problems" },
+                                { value: "incident", label: tr("Incidents") },
+                                { value: "problem", label: tr("Problems") },
                             ]}
                             onChange={(v) => navigate(v, null)}
                         />
-                        <Link to="/service-desk">Service desk</Link>
+                        <Link to="/service-desk">{tr("Service desk")}</Link>
                     </Space>
                     <IncidentWorkspace
                         key={space.id}
@@ -423,9 +429,9 @@ export default function IncidentsPage() {
                 </>
             ) : (
                 <Card>
-                    <Empty description="Join or select a Space to manage incidents">
+                    <Empty description={tr("Join or select a Space to manage incidents")}>
                         <Link to="/spaces">
-                            <Button>Manage Spaces</Button>
+                            <Button>{tr("Manage Spaces")}</Button>
                         </Link>
                     </Empty>
                 </Card>

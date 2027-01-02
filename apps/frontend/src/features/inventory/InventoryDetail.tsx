@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { useEffect, useState } from "react";
 import {
     Alert,
@@ -44,6 +45,7 @@ function RecordRows({
     open: (r: InventorySummary) => void;
     remove?: (r: InventorySummary) => void;
 }) {
+    const { t: tr } = useLocale();
     return rows.length ? (
         <div className="inv-rows">
             {rows.map((r) => (
@@ -57,9 +59,12 @@ function RecordRows({
                     <InventoryStatus value={r.status} />
                     <Criticality value={r.criticality} />
                     {remove && (
-                        <Popconfirm title="Remove this dependency?" onConfirm={() => remove(r)}>
+                        <Popconfirm
+                            title={tr("Remove this dependency?")}
+                            onConfirm={() => remove(r)}
+                        >
                             <Button size="small" danger type="text">
-                                Remove
+                                {tr("Remove")}
                             </Button>
                         </Popconfirm>
                     )}
@@ -67,7 +72,7 @@ function RecordRows({
             ))}
         </div>
     ) : (
-        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No records" />
+        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={tr("No records")} />
     );
 }
 function ActionDialog({
@@ -85,6 +90,7 @@ function ActionDialog({
     close: () => void;
     save: (v: { status: InventoryState; note: string; nextDue: string | null }) => void;
 }) {
+    const { t: tr } = useLocale();
     const [form] = Form.useForm<{ status: InventoryState; note: string; nextDue: string | null }>();
     const choices: Record<InventoryState, InventoryState[]> = {
         planned: ["active", "retired"],
@@ -95,11 +101,11 @@ function ActionDialog({
     return (
         <Modal
             open
-            title={mode === "status" ? "Change lifecycle status" : "Log maintenance"}
+            title={mode === "status" ? tr("Change lifecycle status") : tr("Log maintenance")}
             onCancel={close}
             onOk={() => form.submit()}
             confirmLoading={busy}
-            okText="Save"
+            okText={tr("Save")}
         >
             <Form
                 layout="vertical"
@@ -109,7 +115,7 @@ function ActionDialog({
                 initialValues={{ nextDue: record.maintenanceDue ?? "", note: "" }}
             >
                 {mode === "status" && (
-                    <Form.Item label="Next status" name="status" rules={[{ required: true }]}>
+                    <Form.Item label={tr("Next status")} name="status" rules={[{ required: true }]}>
                         <Select
                             options={choices[record.status]
                                 .filter((v) => v !== "retired" || manager)
@@ -126,13 +132,15 @@ function ActionDialog({
                 )}
                 <Form.Item
                     name="note"
-                    label={mode === "status" ? "Reason" : "Maintenance performed / findings"}
+                    label={
+                        mode === "status" ? tr("Reason") : tr("Maintenance performed / findings")
+                    }
                     rules={[{ required: true, whitespace: true }]}
                 >
                     <Input.TextArea rows={4} maxLength={mode === "status" ? 2000 : 4000} />
                 </Form.Item>
                 {mode === "maintenance" && (
-                    <Form.Item label="Next maintenance (optional)" name="nextDue">
+                    <Form.Item label={tr("Next maintenance (optional)")} name="nextDue">
                         <Input type="date" min="1900-01-01" max="9999-12-31" />
                     </Form.Item>
                 )}
@@ -157,6 +165,7 @@ export function InventoryDetail({
     open: (r: InventorySummary) => void;
     back: () => void;
 }) {
+    const { t: tr, locale } = useLocale();
     const [record, setRecord] = useState<Detail | null>(null),
         [err, setErr] = useState(""),
         [tick, setTick] = useState(0),
@@ -203,7 +212,7 @@ export function InventoryDetail({
         try {
             apply(await action());
             setDialog(null);
-            message.success("Saved");
+            message.success(tr("Saved"));
         } catch (e) {
             setErr(ticketError(e));
             message.error(ticketError(e));
@@ -215,7 +224,7 @@ export function InventoryDetail({
         return (
             <Card>
                 <Button icon={<ArrowLeftOutlined />} onClick={back}>
-                    Back to inventory
+                    {tr("Back to inventory")}
                 </Button>
                 {loading ? (
                     <Skeleton active />
@@ -223,7 +232,7 @@ export function InventoryDetail({
                     <Alert
                         type="error"
                         showIcon
-                        message={err || "Record not found"}
+                        message={err || tr("Record not found")}
                         action={
                             <Button
                                 onClick={() => {
@@ -231,7 +240,7 @@ export function InventoryDetail({
                                     setTick((n) => n + 1);
                                 }}
                             >
-                                Retry
+                                {tr("Retry")}
                             </Button>
                         }
                     />
@@ -245,11 +254,11 @@ export function InventoryDetail({
             <Card className="inv-hero">
                 <div className="inv-toolbar">
                     <Button type="text" icon={<ArrowLeftOutlined />} onClick={back}>
-                        Back to inventory
+                        {tr("Back to inventory")}
                     </Button>
                     <Space wrap>
                         <Button onClick={() => setTick((n) => n + 1)} disabled={busy}>
-                            Refresh
+                            {tr("Refresh")}
                         </Button>
                         {write && (
                             <>
@@ -258,14 +267,14 @@ export function InventoryDetail({
                                     disabled={busy}
                                     onClick={() => setDialog("edit")}
                                 >
-                                    Edit
+                                    {tr("Edit")}
                                 </Button>
                                 <Button
                                     icon={<ToolOutlined />}
                                     disabled={busy}
                                     onClick={() => setDialog("maintenance")}
                                 >
-                                    Log maintenance
+                                    {tr("Log maintenance")}
                                 </Button>
                             </>
                         )}
@@ -275,7 +284,7 @@ export function InventoryDetail({
                                 disabled={busy}
                                 onClick={() => setDialog("status")}
                             >
-                                {r.status === "retired" ? "Restore" : "Change status"}
+                                {r.status === "retired" ? tr("Restore") : tr("Change status")}
                             </Button>
                         )}
                     </Space>
@@ -294,30 +303,30 @@ export function InventoryDetail({
                         new URLSearchParams({ space, relatedType: "inventory", relatedId: r.id })
                     }
                 >
-                    Related changes
+                    {tr("Related changes")}
                 </Link>
                 <div className="inv-meta">
                     <div>
-                        <span>Owner / custodian</span>
-                        <strong>{r.ownerName ?? "Unassigned"}</strong>
+                        <span>{tr("Owner / custodian")}</span>
+                        <strong>{r.ownerName ?? tr("Unassigned")}</strong>
                     </div>
                     <div>
-                        <span>{r.kind === "asset" ? "Location" : "Environment"}</span>
+                        <span>{r.kind === "asset" ? tr("Location") : tr("Environment")}</span>
                         <strong>{r.location || "—"}</strong>
                     </div>
                     <div>
-                        <span>Next maintenance</span>
-                        <strong>{r.maintenanceDue ?? "Not scheduled"}</strong>
+                        <span>{tr("Next maintenance")}</span>
+                        <strong>{r.maintenanceDue ?? tr("Not scheduled")}</strong>
                     </div>
                     {r.kind === "asset" && (
                         <div>
-                            <span>Warranty expires</span>
-                            <strong>{r.warrantyUntil ?? "Not recorded"}</strong>
+                            <span>{tr("Warranty expires")}</span>
+                            <strong>{r.warrantyUntil ?? tr("Not recorded")}</strong>
                         </div>
                     )}
                     <div>
-                        <span>Last updated</span>
-                        <strong>{new Date(r.updatedAt).toLocaleString()}</strong>
+                        <span>{tr("Last updated")}</span>
+                        <strong>{new Date(r.updatedAt).toLocaleString(locale)}</strong>
                     </div>
                 </div>
                 {r.status === "retired" && (
@@ -334,7 +343,7 @@ export function InventoryDetail({
                     type="error"
                     showIcon
                     message={err}
-                    action={<Button onClick={() => setTick((n) => n + 1)}>Reload</Button>}
+                    action={<Button onClick={() => setTick((n) => n + 1)}>{tr("Reload")}</Button>}
                 />
             )}
             <Segmented
@@ -344,55 +353,55 @@ export function InventoryDetail({
             />
             {tab === "Overview" && (
                 <div className="inv-columns">
-                    <Card title="Description">
-                        <div className="inv-prose">{r.description || "No description."}</div>
+                    <Card title={tr("Description")}>
+                        <div className="inv-prose">{r.description || tr("No description.")}</div>
                     </Card>
                     {r.kind === "asset" && (
-                        <Card title="Asset information">
+                        <Card title={tr("Asset information")}>
                             <div className="inv-meta">
                                 <div>
-                                    <span>Vendor</span>
+                                    <span>{tr("Vendor")}</span>
                                     <strong>{r.vendor || "—"}</strong>
                                 </div>
                                 <div>
-                                    <span>Model / product</span>
+                                    <span>{tr("Model / product")}</span>
                                     <strong>{r.model || "—"}</strong>
                                 </div>
                                 <div>
-                                    <span>Serial / reference</span>
+                                    <span>{tr("Serial / reference")}</span>
                                     <strong>{r.serial || "—"}</strong>
                                 </div>
                             </div>
                         </Card>
                     )}
-                    <Card title="Dependency summary">
+                    <Card title={tr("Dependency summary")}>
                         <div className="inv-meta">
                             <div>
-                                <span>Depends on</span>
+                                <span>{tr("Depends on")}</span>
                                 <strong>{r.dependsOn.length}</strong>
                             </div>
                             <div>
-                                <span>Direct dependents</span>
+                                <span>{tr("Direct dependents")}</span>
                                 <strong>{r.dependedOnBy.length}</strong>
                             </div>
                             <div>
-                                <span>Potentially affected</span>
+                                <span>{tr("Potentially affected")}</span>
                                 <strong>{r.impactTotal}</strong>
                             </div>
                             <div>
-                                <span>Visible work links</span>
+                                <span>{tr("Visible work links")}</span>
                                 <strong>{r.links.length}</strong>
                             </div>
                         </div>
                         <Button type="link" onClick={() => setTab("Dependencies")}>
-                            View dependencies
+                            {tr("View dependencies")}
                         </Button>
                     </Card>
                 </div>
             )}
             {tab === "Dependencies" && (
                 <>
-                    <Card title="Depends on" extra={<Tag>{r.dependsOn.length}</Tag>}>
+                    <Card title={tr("Depends on")} extra={<Tag>{r.dependsOn.length}</Tag>}>
                         <Typography.Paragraph type="secondary">
                             Resources this record needs to operate. Dependencies are directional.
                         </Typography.Paragraph>
@@ -420,7 +429,7 @@ export function InventoryDetail({
                             }
                         />
                     </Card>
-                    <Card title="Direct dependents">
+                    <Card title={tr("Direct dependents")}>
                         <RecordRows rows={r.dependedOnBy} open={open} />
                     </Card>
                     <Card title={"Potential impact · " + r.impactTotal}>
@@ -439,7 +448,7 @@ export function InventoryDetail({
                 </>
             )}
             {tab === "Linked work" && (
-                <Card title="Tickets, incidents and problems" extra={<LinkOutlined />}>
+                <Card title={tr("Tickets, incidents and problems")} extra={<LinkOutlined />}>
                     <Typography.Paragraph type="secondary">
                         Links do not change permissions or workflow states. Private tickets are
                         shown only to authorized users.
@@ -447,7 +456,7 @@ export function InventoryDetail({
                     {write && (
                         <div className="inv-columns">
                             <div>
-                                <Typography.Text strong>Link ticket</Typography.Text>
+                                <Typography.Text strong>{tr("Link ticket")}</Typography.Text>
                                 <InventoryPicker
                                     type="tickets"
                                     space={space}
@@ -459,7 +468,9 @@ export function InventoryDetail({
                                 />
                             </div>
                             <div>
-                                <Typography.Text strong>Link incident or problem</Typography.Text>
+                                <Typography.Text strong>
+                                    {tr("Link incident or problem")}
+                                </Typography.Text>
                                 <InventoryPicker
                                     type="cases"
                                     space={space}
@@ -494,7 +505,9 @@ export function InventoryDetail({
                                     <Tag>{label(l.status)}</Tag>
                                     {write && (
                                         <Popconfirm
-                                            title="Remove link? The original work item will stay."
+                                            title={tr(
+                                                "Remove link? The original work item will stay.",
+                                            )}
                                             onConfirm={() =>
                                                 run(() =>
                                                     inventoryApi.link(
@@ -508,7 +521,7 @@ export function InventoryDetail({
                                             }
                                         >
                                             <Button danger type="text" size="small" disabled={busy}>
-                                                Unlink
+                                                {tr("Unlink")}
                                             </Button>
                                         </Popconfirm>
                                     )}
@@ -518,21 +531,21 @@ export function InventoryDetail({
                     ) : (
                         <Empty
                             image={Empty.PRESENTED_IMAGE_SIMPLE}
-                            description="No visible linked work"
+                            description={tr("No visible linked work")}
                         />
                     )}
                 </Card>
             )}
             {tab === "Activity" && (
-                <Card title="Lifecycle and maintenance history">
+                <Card title={tr("Lifecycle and maintenance history")}>
                     <div className="inv-events">
                         {events.map((e) => (
                             <article key={e.id}>
                                 <div>
                                     <b>{label(e.kind)}</b>
                                     <Typography.Text type="secondary">
-                                        {e.actorName ?? "Former member"} ·{" "}
-                                        {new Date(e.createdAt).toLocaleString()}
+                                        {e.actorName ?? tr("Former member")} ·{" "}
+                                        {new Date(e.createdAt).toLocaleString(locale)}
                                     </Typography.Text>
                                 </div>
                                 <p>{e.body}</p>
@@ -560,7 +573,7 @@ export function InventoryDetail({
                                 }
                             }}
                         >
-                            Load older events
+                            {tr("Load older events")}
                         </Button>
                     )}
                 </Card>
@@ -577,7 +590,7 @@ export function InventoryDetail({
                     saved={(updated) => {
                         apply(updated);
                         setDialog(null);
-                        message.success("Saved");
+                        message.success(tr("Saved"));
                     }}
                 />
             )}

@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { useEffect, useRef } from "react";
 import { useAuth } from "../auth/AuthContext";
 import { connectLive, useLive } from "./LiveStore";
@@ -15,6 +16,7 @@ export function LiveConnection() {
     return null;
 }
 export function LiveStatus() {
+    const { t: tr } = useLocale();
     const { connection } = useLive();
     const text =
         connection === "live"
@@ -28,12 +30,12 @@ export function LiveStatus() {
             role="status"
             title={
                 connection === "live"
-                    ? "Changes sync automatically"
-                    : "Trying to reconnect; manual refresh still works"
+                    ? tr("Changes sync automatically")
+                    : tr("Trying to reconnect; manual refresh still works")
             }
         >
             <i />
-            {text}
+            {tr(text)}
         </span>
     );
 }

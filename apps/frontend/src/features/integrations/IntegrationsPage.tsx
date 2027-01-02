@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { useEffect, useState } from "react";
 import {
     Alert,
@@ -32,29 +33,31 @@ import {
 } from "./IntegrationApi";
 import "./Integrations.css";
 
-const formatDate = (s: string | null) => (s ? dayjs(s).format("MMM D, YYYY HH:mm") : "—");
+const formatDate = (s: string | null) =>
+    s ? dayjs(s).format(dayjs.locale() === "vi" ? "DD/MM/YYYY HH:mm" : "MMM D, YYYY HH:mm") : "—";
 function SecretDialog({ value, onClose }: { value: Secret; onClose: () => void }) {
+    const { t: tr } = useLocale();
     return (
         <Modal
-            title={value.url ? "Webhook setup" : "Copy your API token"}
+            title={value.url ? tr("Webhook setup") : tr("Copy your API token")}
             open
             onCancel={onClose}
             onOk={onClose}
             cancelButtonProps={{ style: { display: "none" } }}
-            okText="Done"
+            okText={tr("Done")}
         >
             <Alert
                 type="warning"
                 showIcon
-                message="This secret is shown only once. Store it safely."
+                message={tr("This secret is shown only once. Store it safely.")}
             />
             {value.url && (
                 <>
-                    <Typography.Text strong>Payload URL</Typography.Text>
+                    <Typography.Text strong>{tr("Payload URL")}</Typography.Text>
                     <Input value={value.url} readOnly onFocus={(e) => e.target.select()} />
                 </>
             )}
-            <Typography.Text strong>Secret</Typography.Text>
+            <Typography.Text strong>{tr("Secret")}</Typography.Text>
             <Input.TextArea
                 value={value.secret}
                 readOnly
@@ -73,6 +76,7 @@ function SecretDialog({ value, onClose }: { value: Secret; onClose: () => void }
 }
 
 function TokenPanel({ space, viewer }: { space: string; viewer: boolean }) {
+    const { t: tr } = useLocale();
     const base = "/spaces/" + space + "/tokens";
     const [items, setItems] = useState<TokenRow[]>();
     const [error, setError] = useState("");
@@ -120,7 +124,7 @@ function TokenPanel({ space, viewer }: { space: string; viewer: boolean }) {
                 title={
                     <Space>
                         <ApiOutlined />
-                        Create an API token
+                        {tr("Create an API token")}
                     </Space>
                 }
             >
@@ -137,40 +141,40 @@ function TokenPanel({ space, viewer }: { space: string; viewer: boolean }) {
                     <div className="integration-form">
                         <Form.Item
                             name="name"
-                            label="Token name"
+                            label={tr("Token name")}
                             rules={[{ required: true, whitespace: true, max: 100 }]}
                         >
-                            <Input placeholder="Reporting script" maxLength={100} />
+                            <Input placeholder={tr("Reporting script")} maxLength={100} />
                         </Form.Item>
-                        <Form.Item name="scope" label="Scope">
+                        <Form.Item name="scope" label={tr("Scope")}>
                             <Select
                                 options={[
-                                    { value: "read", label: "Read only" },
+                                    { value: "read", label: tr("Read only") },
                                     {
                                         value: "write",
-                                        label: "Read + create / move",
+                                        label: tr("Read + create / move"),
                                         disabled: viewer,
                                     },
                                 ]}
                             />
                         </Form.Item>
-                        <Form.Item name="days" label="Expires in">
+                        <Form.Item name="days" label={tr("Expires in")}>
                             <Select
                                 options={[7, 30, 90].map((d) => ({ value: d, label: d + " days" }))}
                             />
                         </Form.Item>
                         <Button type="primary" htmlType="submit" loading={busy}>
-                            Generate token
+                            {tr("Generate token")}
                         </Button>
                     </div>
                 </Form>
             </Card>
             {error && <Alert type="error" showIcon message={error} />}
             <Card
-                title="Your tokens"
+                title={tr("Your tokens")}
                 extra={
                     <Button icon={<ReloadOutlined />} onClick={() => setRev((n) => n + 1)}>
-                        Refresh
+                        {tr("Refresh")}
                     </Button>
                 }
             >
@@ -181,25 +185,25 @@ function TokenPanel({ space, viewer }: { space: string; viewer: boolean }) {
                     pagination={{ pageSize: 8 }}
                     scroll={{ x: 780 }}
                     columns={[
-                        { title: "Name", dataIndex: "name" },
+                        { title: tr("Name"), dataIndex: "name" },
                         {
-                            title: "Scope",
+                            title: tr("Scope"),
                             dataIndex: "scope",
                             render: (v) => (
                                 <Tag color={v === "write" ? "geekblue" : undefined}>{v}</Tag>
                             ),
                         },
-                        { title: "Expires", dataIndex: "expiresAt", render: formatDate },
-                        { title: "Last used", dataIndex: "lastUsedAt", render: formatDate },
+                        { title: tr("Expires"), dataIndex: "expiresAt", render: formatDate },
+                        { title: tr("Last used"), dataIndex: "lastUsedAt", render: formatDate },
                         {
-                            title: "Status",
+                            title: tr("Status"),
                             render: (_, r) =>
                                 r.revokedAt ? (
-                                    <Tag>Revoked</Tag>
+                                    <Tag>{tr("Revoked")}</Tag>
                                 ) : dayjs(r.expiresAt).isBefore(dayjs()) ? (
-                                    <Tag>Expired</Tag>
+                                    <Tag>{tr("Expired")}</Tag>
                                 ) : (
-                                    <Tag color="green">Active</Tag>
+                                    <Tag color="green">{tr("Active")}</Tag>
                                 ),
                         },
                         {
@@ -210,20 +214,20 @@ function TokenPanel({ space, viewer }: { space: string; viewer: boolean }) {
                                     disabled={busy || !!r.revokedAt}
                                     onClick={() =>
                                         Modal.confirm({
-                                            title: "Revoke this token?",
+                                            title: tr("Revoke this token?"),
                                             content: "Calls using the token will stop working.",
                                             onOk: () => revoke(r.id),
                                         })
                                     }
                                 >
-                                    Revoke
+                                    {tr("Revoke")}
                                 </Button>
                             ),
                         },
                     ]}
                 />
             </Card>
-            <Card title="API quick start">
+            <Card title={tr("API quick start")}>
                 <Typography.Paragraph type="secondary">
                     GET returns up to 100 visible tickets. Send nextCursor as the after query
                     parameter for the next page. POST creates a ticket; PATCH on a ticket ID changes
@@ -242,6 +246,7 @@ function TokenPanel({ space, viewer }: { space: string; viewer: boolean }) {
     );
 }
 function GithubPanel({ space }: { space: string }) {
+    const { t: tr } = useLocale();
     const base = "/spaces/" + space + "/github";
     const [data, setData] = useState<GithubConfig>();
     const [rev, setRev] = useState(0);
@@ -291,7 +296,7 @@ function GithubPanel({ space }: { space: string }) {
                 title={
                     <Space>
                         <GithubOutlined />
-                        Manual webhook connection
+                        {tr("Manual webhook connection")}
                     </Space>
                 }
             >
@@ -306,11 +311,15 @@ function GithubPanel({ space }: { space: string }) {
                     onFinish={(v) => mutate(base, "POST", v, true)}
                 >
                     <div className="integration-form integration-github-form">
-                        <Form.Item name="repo" label="Repository" rules={[{ required: true }]}>
+                        <Form.Item
+                            name="repo"
+                            label={tr("Repository")}
+                            rules={[{ required: true }]}
+                        >
                             <Input placeholder="owner/repository" />
                         </Form.Item>
                         <Form.Item
-                            label="Auto-update status"
+                            label={tr("Auto-update status")}
                             name="autoStatus"
                             valuePropName="checked"
                         >
@@ -322,23 +331,23 @@ function GithubPanel({ space }: { space: string }) {
                             disabled={!data?.configured}
                             loading={busy}
                         >
-                            Connect
+                            {tr("Connect")}
                         </Button>
                     </div>
                 </Form>
             </Card>
             <Card
-                title="Connected repositories"
+                title={tr("Connected repositories")}
                 extra={
                     <Button icon={<ReloadOutlined />} onClick={() => setRev((n) => n + 1)}>
-                        Refresh
+                        {tr("Refresh")}
                     </Button>
                 }
             >
                 {!data && !error ? (
                     <Spin />
                 ) : !data?.repos.length ? (
-                    <Empty description="No repositories connected" />
+                    <Empty description={tr("No repositories connected")} />
                 ) : (
                     data.repos.map((repo) => (
                         <div className="integration-repo" key={repo.id}>
@@ -363,17 +372,17 @@ function GithubPanel({ space }: { space: string }) {
                                     }
                                 >
                                     {repo.revoked
-                                        ? "Reauthorize required"
+                                        ? tr("Reauthorize required")
                                         : !repo.enabled
-                                          ? "Disabled"
+                                          ? tr("Disabled")
                                           : repo.lastDeliveryAt
-                                            ? "Webhook verified"
-                                            : "Awaiting delivery"}
+                                            ? tr("Webhook verified")
+                                            : tr("Awaiting delivery")}
                                 </Tag>
                                 {repo.lastDeliveryAt && (
                                     <div>
                                         <Typography.Text type="secondary">
-                                            Last delivery: {formatDate(repo.lastDeliveryAt)}
+                                            {tr("Last delivery:")} {formatDate(repo.lastDeliveryAt)}
                                         </Typography.Text>
                                     </div>
                                 )}
@@ -396,12 +405,12 @@ function GithubPanel({ space }: { space: string }) {
                                     target="_blank"
                                     rel="noreferrer"
                                 >
-                                    Manage on GitHub
+                                    {tr("Manage on GitHub")}
                                 </a>
                             </div>
                             <Space wrap>
                                 <span>
-                                    Enabled{" "}
+                                    {tr("Enabled")}{" "}
                                     <Switch
                                         size="small"
                                         checked={repo.enabled}
@@ -412,7 +421,7 @@ function GithubPanel({ space }: { space: string }) {
                                     />
                                 </span>
                                 <span>
-                                    Auto status{" "}
+                                    {tr("Auto status")}{" "}
                                     <Switch
                                         size="small"
                                         checked={repo.autoStatus}
@@ -427,9 +436,10 @@ function GithubPanel({ space }: { space: string }) {
                                         disabled={busy}
                                         onClick={() =>
                                             Modal.confirm({
-                                                title: "Rotate webhook secret?",
-                                                content:
+                                                title: tr("Rotate webhook secret?"),
+                                                content: tr(
                                                     "Update the secret in GitHub after rotation.",
+                                                ),
                                                 onOk: () =>
                                                     mutate(
                                                         "/github/" + repo.id + "/rotate",
@@ -440,7 +450,7 @@ function GithubPanel({ space }: { space: string }) {
                                             })
                                         }
                                     >
-                                        Rotate secret
+                                        {tr("Rotate secret")}
                                     </Button>
                                 )}
                                 <Button
@@ -448,32 +458,32 @@ function GithubPanel({ space }: { space: string }) {
                                     disabled={busy}
                                     onClick={() =>
                                         Modal.confirm({
-                                            title: "Remove repository?",
+                                            title: tr("Remove repository?"),
                                             content:
                                                 "All ticket links and delivery history for this repository will be removed.",
                                             onOk: () => mutate("/github/" + repo.id, "DELETE"),
                                         })
                                     }
                                 >
-                                    Remove
+                                    {tr("Remove")}
                                 </Button>
                             </Space>
                         </div>
                     ))
                 )}
             </Card>
-            <Card title="Recent webhook deliveries">
+            <Card title={tr("Recent webhook deliveries")}>
                 <Table
                     rowKey={(r) => r.repo + r.id}
                     dataSource={data?.deliveries ?? []}
                     pagination={{ pageSize: 8 }}
                     scroll={{ x: 650 }}
                     columns={[
-                        { title: "Repository", dataIndex: "repo" },
-                        { title: "Event", dataIndex: "event" },
-                        { title: "Matched", dataIndex: "matched" },
-                        { title: "Moved", dataIndex: "moved" },
-                        { title: "Received", dataIndex: "createdAt", render: formatDate },
+                        { title: tr("Repository"), dataIndex: "repo" },
+                        { title: tr("Event"), dataIndex: "event" },
+                        { title: tr("Matched"), dataIndex: "matched" },
+                        { title: tr("Moved"), dataIndex: "moved" },
+                        { title: tr("Received"), dataIndex: "createdAt", render: formatDate },
                     ]}
                 />
             </Card>
@@ -482,6 +492,7 @@ function GithubPanel({ space }: { space: string }) {
     );
 }
 function History({ space }: { space: string }) {
+    const { t: tr } = useLocale();
     const [rows, setRows] = useState<Execution[]>();
     const [error, setError] = useState("");
     const [rev, setRev] = useState(0);
@@ -496,12 +507,12 @@ function History({ space }: { space: string }) {
     }, [space, rev]);
     return (
         <Card
-            title="Latest 100 rule executions"
+            title={tr("Latest 100 rule executions")}
             extra={
                 <Space>
-                    <Link to="/workflows">Manage rules</Link>
+                    <Link to="/workflows">{tr("Manage rules")}</Link>
                     <Button icon={<ReloadOutlined />} onClick={() => setRev((n) => n + 1)}>
-                        Refresh
+                        {tr("Refresh")}
                     </Button>
                 </Space>
             }
@@ -514,21 +525,21 @@ function History({ space }: { space: string }) {
                 pagination={{ pageSize: 10 }}
                 scroll={{ x: 780 }}
                 columns={[
-                    { title: "Rule", dataIndex: "rule" },
+                    { title: tr("Rule"), dataIndex: "rule" },
                     {
-                        title: "Ticket",
+                        title: tr("Ticket"),
                         render: (_, r) => (
                             <Link to={"/tasks/tickets/" + r.ticketId}>{r.title}</Link>
                         ),
                     },
                     {
-                        title: "Trigger",
+                        title: tr("Trigger"),
                         dataIndex: "triggerType",
                         render: (v) => v.replaceAll("_", " "),
                     },
-                    { title: "Action", dataIndex: "action" },
+                    { title: tr("Action"), dataIndex: "action" },
                     {
-                        title: "Result",
+                        title: tr("Result"),
                         dataIndex: "result",
                         render: (v) => (
                             <Tag
@@ -544,7 +555,7 @@ function History({ space }: { space: string }) {
                             </Tag>
                         ),
                     },
-                    { title: "Time", dataIndex: "createdAt", render: formatDate },
+                    { title: tr("Time"), dataIndex: "createdAt", render: formatDate },
                 ]}
             />
         </Card>
@@ -552,6 +563,7 @@ function History({ space }: { space: string }) {
 }
 
 export default function IntegrationsPage() {
+    const { t: tr } = useLocale();
     const { workspaces, error } = useWorkspaces();
     const [params, setParams] = useSearchParams();
     const [spaceId, setSpace] = useState(() => params.get("space") ?? "");
@@ -568,18 +580,20 @@ export default function IntegrationsPage() {
         <section className="integration-page">
             <div className="tm-page-heading">
                 <div>
-                    <h1>Integrations</h1>
+                    <h1>{tr("Integrations")}</h1>
                     <p className="tm-page-subtitle">
-                        Connect development activity, manage API access and inspect automation runs.
+                        {tr(
+                            "Connect development activity, manage API access and inspect automation runs.",
+                        )}
                     </p>
                 </div>
                 <Select
-                    aria-label="Select Space"
+                    aria-label={tr("Select Space")}
                     style={{ minWidth: 200 }}
                     value={space?.id}
                     options={workspaces?.map((w) => ({ value: w.id, label: w.name }))}
                     onChange={setSpace}
-                    placeholder="Select Space"
+                    placeholder={tr("Select Space")}
                 />
             </div>
             {error && <Alert type="error" message={error} />}
@@ -588,8 +602,8 @@ export default function IntegrationsPage() {
                     type={githubNotice === "authorized" ? "success" : "warning"}
                     message={
                         githubNotice === "authorized"
-                            ? "GitHub authorized. Select a repository to finish connecting."
-                            : "GitHub authorization failed or expired. Try again."
+                            ? tr("GitHub authorized. Select a repository to finish connecting.")
+                            : tr("GitHub authorization failed or expired. Try again.")
                     }
                     closable
                     onClose={() => setGithubNotice("")}
@@ -599,7 +613,7 @@ export default function IntegrationsPage() {
             {!workspaces && !error ? (
                 <Spin />
             ) : !space ? (
-                <Empty description="Join or create a Space first" />
+                <Empty description={tr("Join or create a Space first")} />
             ) : (
                 <Tabs
                     key={space.id}
@@ -614,14 +628,14 @@ export default function IntegrationsPage() {
                                   },
                                   {
                                       key: "automation",
-                                      label: "Automation history",
+                                      label: tr("Automation history"),
                                       children: <History space={space.id} />,
                                   },
                               ]
                             : []),
                         {
                             key: "tokens",
-                            label: "API tokens",
+                            label: tr("API tokens"),
                             children: (
                                 <TokenPanel space={space.id} viewer={space.role === "viewer"} />
                             ),

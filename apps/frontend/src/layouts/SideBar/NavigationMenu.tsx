@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { Badge, Dropdown } from "antd";
 import type { MenuProps } from "antd";
 import { useEffect, useId, useRef, useState } from "react";
@@ -201,6 +202,7 @@ export function NavigationMenu({
     preferences,
     onPreferencesChange,
 }: Props) {
+    const { t: tr } = useLocale();
     const { pathname } = useLocation();
     const { workspaces, error } = useWorkspaces();
     const [count, setCount] = useState(0);
@@ -228,6 +230,11 @@ export function NavigationMenu({
         };
     }, []);
 
+    const localizedGroups = navigationGroups.map((group) => ({
+        ...group,
+        label: tr(group.label),
+        items: group.items.map((entry) => ({ ...entry, label: tr(entry.label) })),
+    }));
     const activeGroup = getNavigationGroup(pathname);
     const spaceEntries: Entry[] = (workspaces ?? []).map((space) => ({
         href: "/spaces/" + space.id,
@@ -235,7 +242,9 @@ export function NavigationMenu({
         role: space.role,
     }));
     const entries = new Map<string, Entry>(
-        [...navigation, ...spaceEntries].map((entry) => [entry.href, entry]),
+        [...navigation.map((entry) => ({ ...entry, label: tr(entry.label) })), ...spaceEntries].map(
+            (entry) => [entry.href, entry],
+        ),
     );
     const spacePaths = spaceEntries.map((entry) => entry.href);
     const visiblePaths = visibleFavoritePaths(preferences.favorites, spacePaths);
@@ -267,7 +276,11 @@ export function NavigationMenu({
 
     function notificationBadge(href: string) {
         return href === "/notifications" && count > 0 ? (
-            <Badge count={count} size="small" title={count + " unread notifications"} />
+            <Badge
+                count={count}
+                size="small"
+                title={tr("{count} unread notifications", { count })}
+            />
         ) : null;
     }
 
@@ -275,10 +288,10 @@ export function NavigationMenu({
         const active = isActive(entry, childrenVisible);
         const pinned = preferences.favorites.includes(entry.href);
         const limit = !pinned && favoriteCount >= MAX_FAVORITES;
-        const label = entry.role ? entry.label + " · " + entry.role : entry.label;
+        const label = entry.role ? entry.label + " · " + tr(entry.role) : entry.label;
         const action = pinned
-            ? "Remove " + entry.label + " from Favorites"
-            : "Add " + entry.label + " to Favorites";
+            ? tr("Remove {name} from Favorites", { name: entry.label })
+            : tr("Add {name} to Favorites", { name: entry.label });
         return (
             <div
                 className={`navigation-item ${active ? "active" : ""} ${nested ? "navigation-space" : ""}`}
@@ -299,9 +312,11 @@ export function NavigationMenu({
                 <button
                     type="button"
                     className={`navigation-favorite ${pinned ? "is-pinned" : ""}`}
-                    aria-label={"Favorite " + entry.label}
+                    aria-label={tr("Favorite {name}", { name: entry.label })}
                     aria-pressed={pinned}
-                    title={limit ? "Favorites limit reached. Remove one to add another." : action}
+                    title={
+                        limit ? tr("Favorites limit reached. Remove one to add another.") : action
+                    }
                     disabled={limit}
                     onClick={(event) => {
                         if (fromFavorites && pinned) {
@@ -351,7 +366,7 @@ export function NavigationMenu({
                                     ) : (
                                         <RightOutlined aria-hidden />
                                     )}
-                                    <span>Your spaces</span>
+                                    <span>{tr("Your spaces")}</span>
                                     <span className="navigation-space-count">
                                         {spaceEntries.length}
                                     </span>
@@ -378,7 +393,7 @@ export function NavigationMenu({
             key: entry.href,
             label: (
                 <span
-                    title={entry.role ? entry.label + " · " + entry.role : entry.label}
+                    title={entry.role ? entry.label + " · " + tr(entry.role) : entry.label}
                     className="navigation-rail-label"
                 >
                     <ItemIcon href={entry.href} />
@@ -400,9 +415,9 @@ export function NavigationMenu({
             <nav
                 ref={navRef}
                 className="navigation navigation-rail"
-                aria-label="Workspace navigation"
+                aria-label={tr("Workspace navigation")}
             >
-                {navigationGroups[0].items.map((entry) => (
+                {localizedGroups[0].items.map((entry) => (
                     <Link
                         key={entry.href}
                         className={`navigation-rail-button ${isActive(entry) ? "active" : ""}`}
@@ -426,7 +441,7 @@ export function NavigationMenu({
                 <RailGroup
                     key="favorites"
                     section="favorites"
-                    label="Favorites"
+                    label={tr("Favorites")}
                     items={
                         favorites.length
                             ? menuItems(favorites)
@@ -434,14 +449,14 @@ export function NavigationMenu({
                                   {
                                       key: "empty",
                                       disabled: true,
-                                      label: "Expand sidebar to pin favorites",
+                                      label: tr("Expand sidebar to pin favorites"),
                                   },
                               ]
                     }
                     active={Boolean(selectedPath(favorites))}
                     selectedPath={selectedPath(favorites)}
                 />
-                {navigationGroups.slice(1).map((group) => {
+                {localizedGroups.slice(1).map((group) => {
                     const items =
                         group.id === "projects" ? [...group.items, ...spaceEntries] : group.items;
                     return (
@@ -456,7 +471,7 @@ export function NavigationMenu({
                                           { type: "divider" },
                                           {
                                               type: "group",
-                                              label: "Your spaces",
+                                              label: tr("Your spaces"),
                                               children: menuItems(spaceEntries),
                                           },
                                       ]
@@ -475,9 +490,9 @@ export function NavigationMenu({
         <nav
             ref={navRef}
             className="navigation navigation-expanded"
-            aria-label="Workspace navigation"
+            aria-label={tr("Workspace navigation")}
         >
-            {navigationGroups.map((group) => (
+            {localizedGroups.map((group) => (
                 <div key={group.id}>
                     <NavigationSectionPanel
                         label={group.label}
@@ -489,7 +504,7 @@ export function NavigationMenu({
                     </NavigationSectionPanel>
                     {group.id === "workspace" && (
                         <NavigationSectionPanel
-                            label="Favorites"
+                            label={tr("Favorites")}
                             open={isOpen("favorites")}
                             active={Boolean(selectedPath(favorites))}
                             onToggle={() => toggleGroup("favorites")}
@@ -502,7 +517,7 @@ export function NavigationMenu({
                                 </ul>
                             ) : (
                                 <p className="navigation-empty">
-                                    Star a page or Space to pin it here.
+                                    {tr("Star a page or Space to pin it here.")}
                                 </p>
                             )}
                         </NavigationSectionPanel>

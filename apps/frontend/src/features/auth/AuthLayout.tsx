@@ -1,3 +1,5 @@
+import { LanguagePicker } from "../../i18n/LanguagePicker";
+import { useLocale } from "../../i18n/LocaleContext";
 import { Alert, Button, Card, Spin, Typography } from "antd";
 import { Link, Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "./AuthContext";
@@ -11,6 +13,9 @@ export function AuthLayout() {
                 <Typography.Title level={4}>NhipFlow</Typography.Title>
             </div>
             <Card className="auth-card" variant="borderless">
+                <div className="login-language">
+                    <LanguagePicker compact />
+                </div>
                 <Outlet />
             </Card>
         </div>
@@ -18,6 +23,7 @@ export function AuthLayout() {
 }
 
 export function RequireAuth() {
+    const { t: tr } = useLocale();
     const { account, loading, error, refresh } = useAuth();
     const location = useLocation();
     if (loading)
@@ -30,8 +36,8 @@ export function RequireAuth() {
         return (
             <div className="auth-wait">
                 <Alert type="error" showIcon title={error} />
-                <Button onClick={() => void refresh()}>Retry</Button>
-                <Link to="/login">Sign in</Link>
+                <Button onClick={() => void refresh()}>{tr("Retry")}</Button>
+                <Link to="/login">{tr("Sign in")}</Link>
             </div>
         );
     if (!account)

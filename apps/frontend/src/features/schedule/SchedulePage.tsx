@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { Alert, Button, Card, Empty, Segmented, Space } from "antd";
 import dayjs, { type Dayjs } from "dayjs";
 import { useMemo, useState } from "react";
@@ -12,13 +13,14 @@ import { GoogleImportButton } from "./GoogleImportButton";
 import { useSchedule } from "./useSchedule";
 
 export default function SchedulePage() {
+    const { t: tr, language } = useLocale();
     const [params, setParams] = useSearchParams();
     const selectedDay = parseCalendarDay(params.get("day"));
     const [monthDate, setMonthDate] = useState(
         () => selectedDay ?? parseCalendarDay((params.get("month") ?? "") + "-01") ?? dayjs(),
     );
     const google = params.get("google");
-    const date = selectedDay ?? monthDate;
+    const date = (selectedDay ?? monthDate).locale(language);
     const [view, setView] = useState<"month" | "week" | "day">("month");
     const [eventDraft, setEventDraft] = useState<{ day: string; event?: PersonalEvent } | null>(
         null,
@@ -71,11 +73,11 @@ export default function SchedulePage() {
     }
 
     return (
-        <section className="schedule-page" aria-label="Schedule" aria-busy={loading}>
+        <section className="schedule-page" aria-label={tr("Schedule")} aria-busy={loading}>
             <div className="tm-page-heading">
                 <div>
-                    <h1>Schedule</h1>
-                    <p className="tm-page-subtitle">Plan deadlines and personal events.</p>
+                    <h1>{tr("Schedule")}</h1>
+                    <p className="tm-page-subtitle">{tr("Plan deadlines and personal events.")}</p>
                 </div>
             </div>
             {google && (
@@ -85,10 +87,12 @@ export default function SchedulePage() {
                     type={google === "imported" ? "success" : "warning"}
                     title={
                         google === "imported"
-                            ? `${Math.max(0, Number(params.get("count")) || 0)} new Google events imported. Existing copies were kept.`
+                            ? tr("{count} new Google events imported. Existing copies were kept.", {
+                                  count: Math.max(0, Number(params.get("count")) || 0),
+                              })
                             : google === "cancelled"
-                              ? "Calendar import was cancelled."
-                              : "Calendar import could not be completed. Please try again."
+                              ? tr("Calendar import was cancelled.")
+                              : tr("Calendar import could not be completed. Please try again.")
                     }
                     onClose={() => {
                         const next = new URLSearchParams(params);
@@ -106,23 +110,27 @@ export default function SchedulePage() {
                     title={error}
                     action={
                         <Button size="small" onClick={retry}>
-                            Retry
+                            {tr("Retry")}
                         </Button>
                     }
                 />
             )}
             {keyword && !loading && !error && !filtered.length && (
-                <Alert type="info" showIcon title="No tickets match your search this month." />
+                <Alert
+                    type="info"
+                    showIcon
+                    title={tr("No tickets match your search this month.")}
+                />
             )}
             <div className="tm-page-toolbar">
                 <Segmented<"month" | "week" | "day">
-                    aria-label="Schedule view"
+                    aria-label={tr("Schedule view")}
                     value={view}
                     onChange={setView}
                     options={[
-                        { label: "Month", value: "month" },
-                        { label: "Week", value: "week" },
-                        { label: "Day", value: "day" },
+                        { label: tr("Month"), value: "month" },
+                        { label: tr("Week"), value: "week" },
+                        { label: tr("Day"), value: "day" },
                     ]}
                 />
                 <Space wrap>
@@ -131,7 +139,7 @@ export default function SchedulePage() {
                         type="primary"
                         onClick={() => setEventDraft({ day: date.format("YYYY-MM-DD") })}
                     >
-                        New event
+                        {tr("New event")}
                     </Button>
                 </Space>
             </div>
@@ -148,7 +156,7 @@ export default function SchedulePage() {
             ) : (
                 <div className="tm-agenda">
                     <div className="schedule-toolbar">
-                        <Button onClick={() => changeMonth(dayjs())}>Today</Button>
+                        <Button onClick={() => changeMonth(dayjs())}>{tr("Today")}</Button>
                         <Button
                             aria-label={"Previous " + view}
                             onClick={() => changeMonth(date.subtract(1, view))}
@@ -163,16 +171,24 @@ export default function SchedulePage() {
                         </Button>
                         <strong>
                             {view === "day"
-                                ? date.format("MMMM D, YYYY")
-                                : date.startOf("week").format("MMM D") +
+                                ? date.format(
+                                      dayjs.locale() === "vi" ? "D MMMM, YYYY" : "MMMM D, YYYY",
+                                  )
+                                : date
+                                      .startOf("week")
+                                      .format(dayjs.locale() === "vi" ? "D MMM" : "MMM D") +
                                   " – " +
-                                  date.endOf("week").format("MMM D, YYYY")}
+                                  date
+                                      .endOf("week")
+                                      .format(
+                                          dayjs.locale() === "vi" ? "DD/MM/YYYY" : "MMM D, YYYY",
+                                      )}
                         </strong>
                         <Button
                             type="primary"
                             onClick={() => setDraftDay(date.format("YYYY-MM-DD"))}
                         >
-                            New ticket
+                            {tr("New ticket")}
                         </Button>
                     </div>
                     {Array.from({ length: view === "week" ? 7 : 1 }, (_, i) =>
@@ -184,17 +200,19 @@ export default function SchedulePage() {
                             <Card
                                 size="small"
                                 key={key}
-                                title={d.format("ddd, MMM D")}
+                                title={d.format(
+                                    dayjs.locale() === "vi" ? "ddd, D MMM" : "ddd, MMM D",
+                                )}
                                 extra={
                                     <Space>
                                         <Button size="small" onClick={() => setDraftDay(key)}>
-                                            + Ticket
+                                            {tr("+ Ticket")}
                                         </Button>
                                         <Button
                                             size="small"
                                             onClick={() => setEventDraft({ day: key })}
                                         >
-                                            + Event
+                                            {tr("+ Event")}
                                         </Button>
                                     </Space>
                                 }
@@ -202,7 +220,7 @@ export default function SchedulePage() {
                                 {!items.length && !loading && (
                                     <Empty
                                         image={Empty.PRESENTED_IMAGE_SIMPLE}
-                                        description="No scheduled items"
+                                        description={tr("No scheduled items")}
                                     />
                                 )}
                                 {items.map((e) =>
@@ -212,7 +230,7 @@ export default function SchedulePage() {
                                             type="link"
                                             onClick={() => editEvent(e.event!)}
                                         >
-                                            {e.event.allDay ? "All day" : e.event.startTime} ·{" "}
+                                            {e.event.allDay ? tr("All day") : e.event.startTime} ·{" "}
                                             {e.title}
                                         </Button>
                                     ) : (

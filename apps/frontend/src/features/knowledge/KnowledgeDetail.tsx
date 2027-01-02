@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { useEffect, useState } from "react";
 import {
     Alert,
@@ -34,10 +35,11 @@ import { ticketError } from "../tickets/TicketApi";
 
 type Action = { action: KnowledgeAction; version?: number };
 function DocBody({ doc }: { doc: KnowledgeFields }) {
+    const { t: tr } = useLocale();
     return (
         <div className="kb-document">
             {doc.summary && <p className="kb-summary">{doc.summary}</p>}
-            <div className="kb-body">{doc.body || "No content yet."}</div>
+            <div className="kb-body">{doc.body || tr("No content yet.")}</div>
         </div>
     );
 }
@@ -52,6 +54,7 @@ function VersionPreview({
     number: number;
     close: () => void;
 }) {
+    const { t: tr } = useLocale();
     const [doc, setDoc] = useState<(KnowledgeFields & KnowledgeVersion) | null>(null),
         [error, setError] = useState("");
     useEffect(() => {
@@ -72,7 +75,7 @@ function VersionPreview({
             title={"Published version " + number}
             width={760}
             onCancel={close}
-            footer={<Button onClick={close}>Close</Button>}
+            footer={<Button onClick={close}>{tr("Close")}</Button>}
         >
             {error ? (
                 <Alert type="error" showIcon message={error} />
@@ -80,7 +83,7 @@ function VersionPreview({
                 <>
                     <h3>{doc.title}</h3>
                     <Typography.Text type="secondary">
-                        {doc.publishedBy ?? "Former member"} · {dateLabel(doc.publishedAt)}
+                        {doc.publishedBy ?? tr("Former member")} · {dateLabel(doc.publishedAt)}
                     </Typography.Text>
                     <DocBody doc={doc} />
                 </>
@@ -103,6 +106,7 @@ export function KnowledgeDetail({
     back: () => void;
     switchMode: (mode: "published" | "editorial") => void;
 }) {
+    const { t: tr, locale } = useLocale();
     const [doc, setDoc] = useState<Detail | null>(null),
         [error, setError] = useState(""),
         [tick, setTick] = useState(0),
@@ -143,10 +147,10 @@ export function KnowledgeDetail({
     const header = (
         <div className="inv-toolbar">
             <Button type="text" icon={<ArrowLeftOutlined />} onClick={back}>
-                Back to articles
+                {tr("Back to articles")}
             </Button>
             <Button icon={<ReloadOutlined />} onClick={refresh}>
-                Refresh
+                {tr("Refresh")}
             </Button>
         </div>
     );
@@ -159,7 +163,7 @@ export function KnowledgeDetail({
                         type="error"
                         showIcon
                         message={error}
-                        action={<Button onClick={refresh}>Retry</Button>}
+                        action={<Button onClick={refresh}>{tr("Retry")}</Button>}
                     />
                 ) : (
                     <Skeleton active />
@@ -197,7 +201,7 @@ export function KnowledgeDetail({
                     type="error"
                     showIcon
                     message={error}
-                    action={<Button onClick={refresh}>Reload</Button>}
+                    action={<Button onClick={refresh}>{tr("Reload")}</Button>}
                 />
             )}
             <Card className="inv-hero kb-article">
@@ -206,25 +210,36 @@ export function KnowledgeDetail({
                         <Tag color={stateColor[d.state]}>{label(d.state)}</Tag>
                         <Tag>{label(d.kind)}</Tag>
                         <Tag>{d.category}</Tag>
-                        {d.reviewDue && <Tag color="warning">Review due</Tag>}
-                        {d.version !== null && <Tag>Published v{d.version}</Tag>}
+                        {d.reviewDue && <Tag color="warning">{tr("Review due")}</Tag>}
+                        {d.version !== null && (
+                            <Tag>
+                                {tr("Published v")}
+                                {d.version}
+                            </Tag>
+                        )}
                     </Space>
                     {editorial && d.version !== null && (
                         <Button icon={<BookOutlined />} onClick={() => switchMode("published")}>
-                            Reader view
+                            {tr("Reader view")}
                         </Button>
                     )}
                     {!editorial && d.canEdit && (
-                        <Button onClick={() => switchMode("editorial")}>Editorial version</Button>
+                        <Button onClick={() => switchMode("editorial")}>
+                            {tr("Editorial version")}
+                        </Button>
                     )}
                 </div>
                 <h2>{d.title}</h2>
                 <div className="kb-byline">
-                    <span>Author: {d.authorName ?? "Former member"}</span>
                     <span>
-                        {editorial ? "Updated" : "Published"} {dateLabel(d.updatedAt)}
+                        {tr("Author:")} {d.authorName ?? tr("Former member")}
                     </span>
-                    <span>Review: {dateLabel(d.reviewDate)}</span>
+                    <span>
+                        {editorial ? tr("Updated") : tr("Published")} {dateLabel(d.updatedAt)}
+                    </span>
+                    <span>
+                        {tr("Review:")} {dateLabel(d.reviewDate)}
+                    </span>
                 </div>
                 <Space wrap className="kb-tags">
                     {d.tags.map((t) => (
@@ -234,7 +249,7 @@ export function KnowledgeDetail({
                 {editorial && (
                     <div className="kb-controls">
                         {d.state === "draft" && (
-                            <Button onClick={() => setEdit(true)}>Edit draft</Button>
+                            <Button onClick={() => setEdit(true)}>{tr("Edit draft")}</Button>
                         )}
                         {menu.map((m) => (
                             <Button
@@ -264,7 +279,9 @@ export function KnowledgeDetail({
                 {!editorial && (
                     <div className="kb-feedback">
                         <div>
-                            <Typography.Text strong>Was this article helpful?</Typography.Text>
+                            <Typography.Text strong>
+                                {tr("Was this article helpful?")}
+                            </Typography.Text>
                             <div className="kb-feedback-actions">
                                 <Button
                                     icon={<LikeOutlined />}
@@ -300,7 +317,8 @@ export function KnowledgeDetail({
                                             );
                                     }}
                                 >
-                                    Not helpful ({d.notHelpful})
+                                    {tr("Not helpful (")}
+                                    {d.notHelpful})
                                 </Button>
                             </div>
                         </div>
@@ -311,13 +329,13 @@ export function KnowledgeDetail({
                                 void update(() => knowledgeApi.bookmark(space, id, !d.bookmarked))
                             }
                         >
-                            {d.bookmarked ? "Saved" : "Save article"}
+                            {d.bookmarked ? tr("Saved") : tr("Save article")}
                         </Button>
                     </div>
                 )}
             </Card>
             {!editorial && d.canManage && (
-                <Card size="small" title="Customer portal">
+                <Card size="small" title={tr("Customer portal")}>
                     <div className="inv-toolbar">
                         <Typography.Text type="secondary">
                             Create a separate, unpublished customer help article from this version.
@@ -326,13 +344,13 @@ export function KnowledgeDetail({
                         </Typography.Text>
                         {d.portalDraftId ? (
                             <Link to={desk}>
-                                <Button>Open Service desk</Button>
+                                <Button>{tr("Open Service desk")}</Button>
                             </Link>
                         ) : (
                             <Popconfirm
                                 title="Copy this published version into a portal draft?"
                                 description="The copy is not visible to customers until separately published."
-                                okText="Create draft"
+                                okText={tr("Create draft")}
                                 onConfirm={() =>
                                     update(async () => {
                                         await knowledgeApi.portalDraft(space, id, d.version!);
@@ -340,7 +358,7 @@ export function KnowledgeDetail({
                                     })
                                 }
                             >
-                                <Button disabled={busy}>Create portal draft</Button>
+                                <Button disabled={busy}>{tr("Create portal draft")}</Button>
                             </Popconfirm>
                         )}
                     </div>
@@ -349,18 +367,18 @@ export function KnowledgeDetail({
             {editorial && (
                 <div className="kb-editorial-grid">
                     <Card
-                        title="Published versions"
+                        title={tr("Published versions")}
                         size="small"
                         extra={
                             <Typography.Text type="secondary">
-                                {d.versions.length} versions
+                                {d.versions.length} {tr("versions")}
                             </Typography.Text>
                         }
                     >
                         {!d.versions.length && (
                             <Empty
                                 image={Empty.PRESENTED_IMAGE_SIMPLE}
-                                description="No published versions yet"
+                                description={tr("No published versions yet")}
                             />
                         )}
                         {d.versions.map((v) => (
@@ -370,13 +388,13 @@ export function KnowledgeDetail({
                                         v{v.version} · {v.title}
                                     </strong>
                                     <Typography.Text type="secondary">
-                                        {v.publishedBy ?? "Former member"} ·{" "}
+                                        {v.publishedBy ?? tr("Former member")} ·{" "}
                                         {dateLabel(v.publishedAt)}
                                     </Typography.Text>
                                 </div>
                                 <Space wrap>
                                     <Button size="small" onClick={() => setPreview(v.version)}>
-                                        View
+                                        {tr("View")}
                                     </Button>
                                     {d.state === "draft" && (
                                         <Button
@@ -388,7 +406,7 @@ export function KnowledgeDetail({
                                                 })
                                             }
                                         >
-                                            Use as draft
+                                            {tr("Use as draft")}
                                         </Button>
                                     )}
                                 </Space>
@@ -396,16 +414,18 @@ export function KnowledgeDetail({
                         ))}
                     </Card>
                     <Card
-                        title="Editorial activity"
+                        title={tr("Editorial activity")}
                         size="small"
-                        extra={<Typography.Text type="secondary">Latest 50</Typography.Text>}
+                        extra={
+                            <Typography.Text type="secondary">{tr("Latest 50")}</Typography.Text>
+                        }
                     >
                         {d.events.map((e) => (
                             <div className="kb-event" key={e.id}>
                                 <strong>{label(e.action)}</strong>
                                 <Typography.Text type="secondary">
-                                    {e.actorName ?? "Former member"} ·{" "}
-                                    {new Date(e.createdAt).toLocaleString()}
+                                    {e.actorName ?? tr("Former member")} ·{" "}
+                                    {new Date(e.createdAt).toLocaleString(locale)}
                                 </Typography.Text>
                                 {e.reason && <p>{e.reason}</p>}
                             </div>

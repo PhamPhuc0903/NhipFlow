@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { UserAddOutlined, CheckOutlined, CloseOutlined } from "@ant-design/icons";
 import { Avatar, Button, Input, Popover, Space, Tooltip } from "antd";
 import { useId, useRef, useState } from "react";
@@ -37,6 +38,7 @@ export function AssigneeSelect({
     disabled?: boolean;
     showSingleName?: boolean;
 }) {
+    const { t: tr } = useLocale();
     const [open, setOpen] = useState(false);
     const popoverId = useId();
     const trigger = useRef<HTMLButtonElement | HTMLAnchorElement>(null);
@@ -63,7 +65,7 @@ export function AssigneeSelect({
             className="assignee-popover"
             id={popoverId}
             role="dialog"
-            aria-label="Choose assignees"
+            aria-label={tr("Choose assignees")}
             aria-modal={false}
             onKeyDown={(event) => {
                 if (event.key === "Escape") {
@@ -74,13 +76,13 @@ export function AssigneeSelect({
             }}
         >
             <div className="assignee-heading">
-                Assignees <span>{members.length}</span>
+                {tr("Assignees")} <span>{members.length}</span>
             </div>
             <Input
                 ref={searchInput}
                 size="small"
-                aria-label="Search members"
-                placeholder="Search members"
+                aria-label={tr("Search members")}
+                placeholder={tr("Search members")}
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
             />
@@ -111,7 +113,7 @@ export function AssigneeSelect({
                         {value.includes(member.id) && <CheckOutlined aria-hidden />}
                     </button>
                 ))}
-                {!visible.length && <span className="ticket-muted">No members found</span>}
+                {!visible.length && <span className="ticket-muted">{tr("No members found")}</span>}
             </div>
             <div className="assignee-actions">
                 {!!value.length && (
@@ -121,11 +123,11 @@ export function AssigneeSelect({
                         onClick={() => onChange?.([])}
                         disabled={disabled}
                     >
-                        Clear assignees
+                        {tr("Clear assignees")}
                     </Button>
                 )}
                 <Button size="small" icon={<CloseOutlined />} onClick={close}>
-                    Close
+                    {tr("Close")}
                 </Button>
             </div>
         </div>

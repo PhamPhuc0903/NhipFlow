@@ -106,3 +106,27 @@ On small screens, the ticket List renders the same semantic table as stacked car
 Keyboard users can Tab to the Skip to main content link, navigate directly to the main landmark on path changes without disrupting query-only filters, use status selection instead of dragging cards, and search/close the assignee popup with keyboard focus restored on explicit close. Letter shortcuts can be disabled while Ctrl/Command + K remains enabled; shortcuts ignore interactive controls, open dialogs, IME composition, repetitions and unintended modifiers. The built-in reduced-motion policy remains active.
 
 Run `npm run check:display` (explicit TypeScript stripping on Node 22+) alongside the other quality gates. This phase improves selected workspace controls and mobile layouts; it is not a claim of formal WCAG conformance. Full application-wide accessibility/performance regression continues in Phase 22.
+
+## Language and localization
+
+NhipFlow supports English and Vietnamese UI copy through `apps/frontend/src/i18n`.
+`LocaleProvider` keeps the preference in `tm-language-v1` in browser storage. English is
+the default and unknown values fall back to English. The account menu, authentication
+screen and Profile language setting switch locale without a router reload or data
+migration. The HTML language attribute and Ant Design locale follow the preference.
+
+Use `useLocale().t` for static interface text, with English source phrases as catalog
+keys and named placeholders for dynamic values. Add corresponding Vietnamese entries
+in `vi.ts`. Do not translate URL paths, API enum values, record keys, user names, ticket
+titles or user-authored text. Display built-in workflow stage names with
+`displayStage`; a renamed stage or a custom stage is preserved. Dates and numbers can
+use the selected locale; retain ISO dates and numeric payloads for APIs.
+
+Server-generated errors, stored notifications, user-defined workflow content, integration
+payloads and some specialist explanatory messages can remain in their original language.
+This release localizes navigation and the principal frontend controls without changing
+the backend data model or translating historical content. Audit additional business
+terms and long-form notices in future feature reviews.
+
+Run `npm run check:locale` in quality CI. These tests cover fallback, navigation labels,
+interpolation, Intl formatting and stable workflow keys.

@@ -1,3 +1,5 @@
+import dayjs from "dayjs";
+import { useLocale } from "../../i18n/LocaleContext";
 import {
     ArrowRightOutlined,
     CheckCircleOutlined,
@@ -49,7 +51,10 @@ import { AgentConversation } from "../portal/PortalConversation";
 import { getPriorityAppearance } from "../tickets/TicketStatuses";
 
 const niceDate = (value: string) =>
-    new Date(value).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+    new Date(value).toLocaleString(dayjs.locale() === "vi" ? "vi-VN" : "en-US", {
+        dateStyle: "medium",
+        timeStyle: "short",
+    });
 
 function QueueDetail({
     space,
@@ -62,6 +67,7 @@ function QueueDetail({
     close: () => void;
     changed: () => void;
 }) {
+    const { t: tr } = useLocale();
     const [data, setData] = useState<RequestDetail | null>(null);
     const [error, setError] = useState("");
     const [busy, setBusy] = useState(false);
@@ -97,25 +103,25 @@ function QueueDetail({
         }
     }
     return (
-        <Drawer open title="Request details" size={520} onClose={close}>
+        <Drawer open title={tr("Request details")} size={520} onClose={close}>
             {error && <Alert type="error" showIcon className="request-alert" message={error} />}
             {data ? (
                 <div className="request-detail">
                     <Tag color={data.reviewedAt ? "green" : "orange"}>
-                        {data.reviewedAt ? "Reviewed" : "New"}
+                        {data.reviewedAt ? tr("Reviewed") : tr("New")}
                     </Tag>
                     <h2>{data.title}</h2>
                     <p>
                         {data.formName} · {niceDate(data.createdAt)}
                     </p>
                     <div className="request-detail-meta">
-                        <span>Requested by</span>
+                        <span>{tr("Requested by")}</span>
                         <strong>{data.requesterName}</strong>
-                        <span>Initial reviewer</span>
+                        <span>{tr("Initial reviewer")}</span>
                         <strong>{data.reviewerName}</strong>
-                        <span>Ticket stage</span>
+                        <span>{tr("Ticket stage")}</span>
                         <strong>{data.stageLabel}</strong>
-                        <span>Priority</span>
+                        <span>{tr("Priority")}</span>
                         <Tag style={getPriorityAppearance(data.priority)}>{data.priority}</Tag>
                     </div>
                     <RequestGovernancePanel
@@ -127,13 +133,13 @@ function QueueDetail({
                         }}
                     />
                     {data.portal && <AgentConversation key={data.id} space={space} id={data.id} />}
-                    <h3>Original submission</h3>
+                    <h3>{tr("Original submission")}</h3>
                     <div className="request-answer">
-                        <strong>Title</strong>
+                        <strong>{tr("Title")}</strong>
                         <p>{data.submittedTitle}</p>
                     </div>
                     <div className="request-answer">
-                        <strong>Description</strong>
+                        <strong>{tr("Description")}</strong>
                         <p>{data.description || "—"}</p>
                     </div>
                     {data.answers.map((a) => (
@@ -144,14 +150,14 @@ function QueueDetail({
                     ))}
                     {data.reviewedAt && (
                         <p>
-                            Reviewed by {data.reviewedBy || "Former member"} ·{" "}
+                            {tr("Reviewed by")} {data.reviewedBy || tr("Former member")} ·{" "}
                             {niceDate(data.reviewedAt)}
                         </p>
                     )}
                     <Space wrap>
                         <Link to={"/spaces/" + space + "/tickets/" + data.ticketId}>
                             <Button type="primary" icon={<ArrowRightOutlined />}>
-                                Open ticket
+                                {tr("Open ticket")}
                             </Button>
                         </Link>
                         {data.canReview && (
@@ -166,7 +172,7 @@ function QueueDetail({
                                 loading={busy}
                                 onClick={mark}
                             >
-                                {data.reviewedAt ? "Mark as new" : "Mark reviewed"}
+                                {data.reviewedAt ? tr("Mark as new") : tr("Mark reviewed")}
                             </Button>
                         )}
                     </Space>
@@ -178,6 +184,7 @@ function QueueDetail({
     );
 }
 function QueueRow({ item, open, space }: { item: RequestEntry; open: () => void; space: string }) {
+    const { t: tr } = useLocale();
     return (
         <div className="request-queue-row">
             <button className="request-queue-title" onClick={open}>
@@ -192,7 +199,7 @@ function QueueRow({ item, open, space }: { item: RequestEntry; open: () => void;
                 </span>
             </button>
             <div className="request-queue-reviewer">
-                <span>Reviewer</span>
+                <span>{tr("Reviewer")}</span>
                 <strong>{item.reviewerName}</strong>
             </div>
             <div className="request-queue-stage">
@@ -201,7 +208,7 @@ function QueueRow({ item, open, space }: { item: RequestEntry; open: () => void;
             </div>
             <div className="request-queue-state">
                 <Tag color={item.reviewedAt ? "green" : "orange"}>
-                    {item.reviewedAt ? "Reviewed" : "New"}
+                    {item.reviewedAt ? tr("Reviewed") : tr("New")}
                 </Tag>
                 <GovernanceBadges value={item.governance} />
                 <small>{niceDate(item.createdAt)}</small>
@@ -232,6 +239,7 @@ function SpaceRequests({
     tab: string;
     onTab: (tab: string) => void;
 }) {
+    const { t: tr } = useLocale();
     const { account } = useAuth(),
         navigate = useNavigate();
     const [forms, setForms] = useState<RequestForm[] | null>(null);
@@ -309,14 +317,14 @@ function SpaceRequests({
                 <Segmented
                     value={tab}
                     options={[
-                        { value: "forms", label: "Forms", icon: <FileTextOutlined /> },
-                        { value: "queue", label: "Request queue", icon: <InboxOutlined /> },
+                        { value: "forms", label: tr("Forms"), icon: <FileTextOutlined /> },
+                        { value: "queue", label: tr("Request queue"), icon: <InboxOutlined /> },
                     ]}
                     onChange={(v) => onTab(String(v))}
                 />
                 <Space wrap>
                     <Button icon={<ReloadOutlined />} onClick={refresh}>
-                        Refresh
+                        {tr("Refresh")}
                     </Button>
                     {manage && (
                         <Button
@@ -324,7 +332,7 @@ function SpaceRequests({
                             icon={<PlusOutlined />}
                             onClick={() => setEditor({})}
                         >
-                            New form
+                            {tr("New form")}
                         </Button>
                     )}
                 </Space>
@@ -333,10 +341,16 @@ function SpaceRequests({
                 <>
                     <div className="request-section-head">
                         <div>
-                            <h2>Available forms</h2>
-                            <p>Submit structured requests directly to the team handling them.</p>
+                            <h2>{tr("Available forms")}</h2>
+                            <p>
+                                {tr(
+                                    "Submit structured requests directly to the team handling them.",
+                                )}
+                            </p>
                         </div>
-                        <span className="request-muted">{forms?.length ?? 0} forms</span>
+                        <span className="request-muted">
+                            {forms?.length ?? 0} {tr("forms")}
+                        </span>
                     </div>
                     {error && (
                         <Alert
@@ -345,7 +359,7 @@ function SpaceRequests({
                             message={error}
                             action={
                                 <Button size="small" onClick={refresh}>
-                                    Retry
+                                    {tr("Retry")}
                                 </Button>
                             }
                         />
@@ -361,32 +375,32 @@ function SpaceRequests({
                                             <FileTextOutlined />
                                         </span>
                                         <Tag color={f.enabled ? "green" : "default"}>
-                                            {f.enabled ? "Accepting" : "Closed"}
+                                            {f.enabled ? tr("Accepting") : tr("Closed")}
                                         </Tag>
                                     </div>
                                     <h3>{f.name}</h3>
-                                    <p>{f.description || "No additional instructions."}</p>
+                                    <p>{f.description || tr("No additional instructions.")}</p>
                                     <div className="request-form-meta">
-                                        <span>Reviewer</span>
+                                        <span>{tr("Reviewer")}</span>
                                         <strong>{f.reviewerName}</strong>
-                                        <span>Priority</span>
+                                        <span>{tr("Priority")}</span>
                                         <Tag style={getPriorityAppearance(f.priority)}>
                                             {f.priority}
                                         </Tag>
-                                        <span>Questions</span>
+                                        <span>{tr("Questions")}</span>
                                         <strong>{f.fields.length + 2}</strong>
                                         {f.governance?.approverIds.length ? (
                                             <>
-                                                <span>Approvals</span>
+                                                <span>{tr("Approvals")}</span>
                                                 <strong>
-                                                    {f.governance.approverIds.length} steps
+                                                    {f.governance.approverIds.length} {tr("steps")}
                                                 </strong>
                                             </>
                                         ) : null}
                                         {f.governance?.sla && (
                                             <>
                                                 <span>SLA</span>
-                                                <Tag color="blue">Enabled</Tag>
+                                                <Tag color="blue">{tr("Enabled")}</Tag>
                                             </>
                                         )}
                                     </div>
@@ -396,7 +410,7 @@ function SpaceRequests({
                                             disabled={!f.enabled || space.role === "viewer"}
                                             onClick={() => onForm(f.id)}
                                         >
-                                            Open form
+                                            {tr("Open form")}
                                         </Button>
                                         <Button
                                             icon={<LinkOutlined />}
@@ -422,8 +436,8 @@ function SpaceRequests({
                                     image={Empty.PRESENTED_IMAGE_SIMPLE}
                                     description={
                                         manage
-                                            ? "Create a form to start accepting requests."
-                                            : "No forms are accepting requests in this Space."
+                                            ? tr("Create a form to start accepting requests.")
+                                            : tr("No forms are accepting requests in this Space.")
                                     }
                                 >
                                     {manage && (
@@ -432,7 +446,7 @@ function SpaceRequests({
                                             icon={<PlusOutlined />}
                                             onClick={() => setEditor({})}
                                         >
-                                            Create form
+                                            {tr("Create form")}
                                         </Button>
                                     )}
                                 </Empty>
@@ -445,13 +459,15 @@ function SpaceRequests({
                 <>
                     <div className="request-section-head">
                         <div>
-                            <h2>Intake queue</h2>
-                            <p>Review incoming requests and follow their linked tickets.</p>
+                            <h2>{tr("Intake queue")}</h2>
+                            <p>{tr("Review incoming requests and follow their linked tickets.")}</p>
                         </div>
-                        <span className="request-muted">{queue?.total ?? 0} requests</span>
+                        <span className="request-muted">
+                            {queue?.total ?? 0} {tr("requests")}
+                        </span>
                     </div>
                     {queue && (
-                        <div className="request-metrics" aria-label="Queue metrics">
+                        <div className="request-metrics" aria-label={tr("Queue metrics")}>
                             {[
                                 ["Awaiting approval", queue.governanceStats.pending, "gold"],
                                 ["Rejected", queue.governanceStats.rejected, "default"],
@@ -474,8 +490,8 @@ function SpaceRequests({
                             <Input
                                 allowClear
                                 prefix={<SearchOutlined />}
-                                placeholder="Search title or form"
-                                aria-label="Search requests"
+                                placeholder={tr("Search title or form")}
+                                aria-label={tr("Search requests")}
                                 value={q}
                                 maxLength={120}
                                 onChange={(e) => {
@@ -485,13 +501,13 @@ function SpaceRequests({
                                 }}
                             />
                             <Select
-                                aria-label="Request scope"
+                                aria-label={tr("Request scope")}
                                 value={scope}
                                 options={[
-                                    { value: "all", label: "All I can access" },
-                                    { value: "mine", label: "My requests" },
-                                    { value: "assigned", label: "Assigned to me" },
-                                    { value: "approvals", label: "My approvals" },
+                                    { value: "all", label: tr("All I can access") },
+                                    { value: "mine", label: tr("My requests") },
+                                    { value: "assigned", label: tr("Assigned to me") },
+                                    { value: "approvals", label: tr("My approvals") },
                                 ]}
                                 onChange={(v) => {
                                     setScope(v);
@@ -500,12 +516,12 @@ function SpaceRequests({
                                 }}
                             />
                             <Select
-                                aria-label="Review state"
+                                aria-label={tr("Review state")}
                                 value={state}
                                 options={[
-                                    { value: "all", label: "All review states" },
-                                    { value: "new", label: "New" },
-                                    { value: "reviewed", label: "Reviewed" },
+                                    { value: "all", label: tr("All review states") },
+                                    { value: "new", label: tr("New") },
+                                    { value: "reviewed", label: tr("Reviewed") },
                                 ]}
                                 onChange={(v) => {
                                     setState(v);
@@ -522,7 +538,7 @@ function SpaceRequests({
                                 className="request-alert"
                                 action={
                                     <Button size="small" onClick={refresh}>
-                                        Retry
+                                        {tr("Retry")}
                                     </Button>
                                 }
                             />
@@ -541,7 +557,7 @@ function SpaceRequests({
                                 ) : (
                                     <Empty
                                         image={Empty.PRESENTED_IMAGE_SIMPLE}
-                                        description="No requests match these filters"
+                                        description={tr("No requests match these filters")}
                                     />
                                 )}
                                 {(queue.total > 30 || page > 1) && (
@@ -593,8 +609,12 @@ function SpaceRequests({
                 />
             )}
             {formId && forms && !selected && (
-                <Drawer open title="Form unavailable" onClose={() => onForm(null)}>
-                    <Empty description="This form is closed, missing, or unavailable to your account." />
+                <Drawer open title={tr("Form unavailable")} onClose={() => onForm(null)}>
+                    <Empty
+                        description={tr(
+                            "This form is closed, missing, or unavailable to your account.",
+                        )}
+                    />
                 </Drawer>
             )}
             {detail && (
@@ -610,6 +630,7 @@ function SpaceRequests({
     );
 }
 export default function RequestsPage() {
+    const { t: tr } = useLocale();
     const { workspaces, error, reload } = useWorkspaces();
     const [params, setParams] = useSearchParams();
     const requestedSpace = params.get("space");
@@ -629,15 +650,15 @@ export default function RequestsPage() {
         <main className="tm-feature-page requests-page">
             <header className="tm-page-heading request-header">
                 <div>
-                    <h1>Requests</h1>
+                    <h1>{tr("Requests")}</h1>
                     <p className="tm-page-subtitle">
-                        Turn incoming work into organized, trackable tickets.
+                        {tr("Turn incoming work into organized, trackable tickets.")}
                     </p>
                 </div>
                 <Select
-                    aria-label="Select Space"
+                    aria-label={tr("Select Space")}
                     className="request-space-select"
-                    placeholder="Select Space"
+                    placeholder={tr("Select Space")}
                     value={space?.id}
                     options={workspaces?.map((w) => ({ value: w.id, label: w.name }))}
                     loading={!workspaces}
@@ -651,7 +672,7 @@ export default function RequestsPage() {
                     message={error}
                     action={
                         <Button size="small" onClick={reload}>
-                            Retry
+                            {tr("Retry")}
                         </Button>
                     }
                 />
@@ -677,12 +698,14 @@ export default function RequestsPage() {
                         <Empty
                             description={
                                 requestedSpace
-                                    ? "This Space is unavailable to your account. Select another Space."
-                                    : "Join or create a Space to manage requests."
+                                    ? tr(
+                                          "This Space is unavailable to your account. Select another Space.",
+                                      )
+                                    : tr("Join or create a Space to manage requests.")
                             }
                         >
                             <Link to="/spaces">
-                                <Button>Manage Spaces</Button>
+                                <Button>{tr("Manage Spaces")}</Button>
                             </Link>
                         </Empty>
                     </Card>

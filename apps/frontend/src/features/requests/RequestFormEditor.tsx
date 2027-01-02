@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import {
     ArrowDownOutlined,
     ArrowUpOutlined,
@@ -33,6 +34,7 @@ export function RequestFormEditor({
     close: () => void;
     saved: (form: RequestForm) => void;
 }) {
+    const { t: tr } = useLocale();
     const [governance, setGovernance] = useState<RequestGovernancePolicy>(
         initial?.governance ?? { approverIds: [], sla: null },
     );
@@ -88,7 +90,7 @@ export function RequestFormEditor({
         <Modal
             open
             width={720}
-            title={initial ? "Edit request form" : "New request form"}
+            title={initial ? tr("Edit request form") : tr("New request form")}
             onCancel={busy ? undefined : close}
             closable={!busy}
             maskClosable={!busy}
@@ -118,7 +120,7 @@ export function RequestFormEditor({
                         action={
                             !members ? (
                                 <Button size="small" onClick={() => setRetry((n) => n + 1)}>
-                                    Retry
+                                    {tr("Retry")}
                                 </Button>
                             ) : undefined
                         }
@@ -126,23 +128,23 @@ export function RequestFormEditor({
                 )}
                 <Form.Item
                     name="name"
-                    label="Form name"
-                    rules={[{ required: true, whitespace: true, message: "Enter a form name" }]}
+                    label={tr("Form name")}
+                    rules={[{ required: true, whitespace: true, message: tr("Enter a form name") }]}
                 >
                     <Input maxLength={120} placeholder="e.g. IT support request" />
                 </Form.Item>
-                <Form.Item name="description" label="Instructions">
+                <Form.Item name="description" label={tr("Instructions")}>
                     <Input.TextArea
                         rows={2}
                         maxLength={1000}
-                        placeholder="Tell people when to use this form."
+                        placeholder={tr("Tell people when to use this form.")}
                     />
                 </Form.Item>
                 <div className="request-editor-columns">
                     <Form.Item
                         name="reviewerId"
-                        label="Intake reviewer"
-                        rules={[{ required: true, message: "Choose a reviewer" }]}
+                        label={tr("Intake reviewer")}
+                        rules={[{ required: true, message: tr("Choose a reviewer") }]}
                     >
                         <Select
                             loading={!members}
@@ -156,7 +158,7 @@ export function RequestFormEditor({
                     </Form.Item>
                     <Form.Item
                         name="priority"
-                        label="Default priority"
+                        label={tr("Default priority")}
                         rules={[{ required: true }]}
                     >
                         <Select
@@ -175,27 +177,29 @@ export function RequestFormEditor({
                 />
                 <div className="request-section-head">
                     <div>
-                        <h3>Questions</h3>
-                        <p>Title and description are included automatically.</p>
+                        <h3>{tr("Questions")}</h3>
+                        <p>{tr("Title and description are included automatically.")}</p>
                     </div>
                     <Tag>{fields.length}/10</Tag>
                 </div>
                 {fields.map((field, index) => (
                     <div className="request-question" key={field.id}>
                         <div className="request-question-head">
-                            <span>Question {index + 1}</span>
+                            <span>
+                                {tr("Question")} {index + 1}
+                            </span>
                             <Space size={2}>
                                 <Button
                                     type="text"
                                     icon={<ArrowUpOutlined />}
-                                    aria-label="Move question up"
+                                    aria-label={tr("Move question up")}
                                     disabled={index === 0}
                                     onClick={() => move(index, -1)}
                                 />
                                 <Button
                                     type="text"
                                     icon={<ArrowDownOutlined />}
-                                    aria-label="Move question down"
+                                    aria-label={tr("Move question down")}
                                     disabled={index === fields.length - 1}
                                     onClick={() => move(index, 1)}
                                 />
@@ -203,7 +207,7 @@ export function RequestFormEditor({
                                     type="text"
                                     danger
                                     icon={<DeleteOutlined />}
-                                    aria-label="Remove question"
+                                    aria-label={tr("Remove question")}
                                     onClick={() =>
                                         setFields((old) => old.filter((f) => f.id !== field.id))
                                     }
@@ -213,7 +217,7 @@ export function RequestFormEditor({
                         <div className="request-editor-columns">
                             <Input
                                 aria-label={"Question " + (index + 1) + " label"}
-                                placeholder="Question label"
+                                placeholder={tr("Question label")}
                                 maxLength={80}
                                 value={field.label}
                                 onChange={(e) => patch(field.id, { label: e.target.value })}
@@ -222,9 +226,9 @@ export function RequestFormEditor({
                                 aria-label={"Question " + (index + 1) + " type"}
                                 value={field.kind}
                                 options={[
-                                    { value: "text", label: "Short text" },
-                                    { value: "textarea", label: "Long text" },
-                                    { value: "select", label: "Single choice" },
+                                    { value: "text", label: tr("Short text") },
+                                    { value: "textarea", label: tr("Long text") },
+                                    { value: "select", label: tr("Single choice") },
                                 ]}
                                 onChange={(kind) =>
                                     patch(field.id, {
@@ -236,7 +240,7 @@ export function RequestFormEditor({
                         </div>
                         {field.kind === "select" && (
                             <div className="request-choice-options">
-                                <span>Choices</span>
+                                <span>{tr("Choices")}</span>
                                 {field.options.map((option, i) => (
                                     <div className="request-option" key={i}>
                                         <Input
@@ -275,7 +279,7 @@ export function RequestFormEditor({
                                         patch(field.id, { options: [...field.options, ""] })
                                     }
                                 >
-                                    Add choice
+                                    {tr("Add choice")}
                                 </Button>
                             </div>
                         )}
@@ -283,7 +287,7 @@ export function RequestFormEditor({
                             checked={field.required}
                             onChange={(e) => patch(field.id, { required: e.target.checked })}
                         >
-                            Required
+                            {tr("Required")}
                         </Checkbox>
                     </div>
                 ))}
@@ -305,7 +309,7 @@ export function RequestFormEditor({
                         ])
                     }
                 >
-                    Add question
+                    {tr("Add question")}
                 </Button>
                 <RequestGovernanceEditor
                     value={governance}
@@ -315,19 +319,19 @@ export function RequestFormEditor({
                 />
                 <div className="request-publish">
                     <div>
-                        <strong>Accept requests</strong>
-                        <p>Turn off to stop new submissions without deleting history.</p>
+                        <strong>{tr("Accept requests")}</strong>
+                        <p>{tr("Turn off to stop new submissions without deleting history.")}</p>
                     </div>
                     <Form.Item name="enabled" valuePropName="checked" noStyle>
-                        <Switch aria-label="Accept requests" />
+                        <Switch aria-label={tr("Accept requests")} />
                     </Form.Item>
                 </div>
                 <div className="request-modal-actions">
                     <Button onClick={close} disabled={busy}>
-                        Cancel
+                        {tr("Cancel")}
                     </Button>
                     <Button type="primary" htmlType="submit" loading={busy} disabled={!members}>
-                        Save form
+                        {tr("Save form")}
                     </Button>
                 </div>
             </Form>

@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import {
     CalendarOutlined,
     CheckOutlined,
@@ -28,6 +29,7 @@ export function ScheduleTicketModal({
     onClose: () => void;
     onCreated: (ticket: Ticket) => void;
 }) {
+    const { t: tr } = useLocale();
     const { workspaces, error: spaceError, reload: reloadSpaces } = useWorkspaces();
     const writableSpaces = (workspaces ?? []).filter((space) => space.role !== "viewer");
     const [spaceId, setSpaceId] = useState(writableSpaces.length === 1 ? writableSpaces[0].id : "");
@@ -103,13 +105,13 @@ export function ScheduleTicketModal({
     return (
         <Modal
             open
-            title="New ticket"
+            title={tr("New ticket")}
             width={440}
             onCancel={() => {
                 if (!saving) onClose();
             }}
             onOk={() => void save()}
-            okText="Add ticket"
+            okText={tr("Add ticket")}
             confirmLoading={saving}
             cancelButtonProps={{ disabled: saving }}
             okButtonProps={{
@@ -128,8 +130,8 @@ export function ScheduleTicketModal({
             >
                 <Input
                     autoFocus
-                    aria-label="Ticket title"
-                    placeholder="Add title"
+                    aria-label={tr("Ticket title")}
+                    placeholder={tr("Add title")}
                     maxLength={450}
                     required
                     value={title}
@@ -139,8 +141,8 @@ export function ScheduleTicketModal({
                     className="schedule-title-input"
                 />
                 <Input.TextArea
-                    aria-label="Ticket description"
-                    placeholder="Add description"
+                    aria-label={tr("Ticket description")}
+                    placeholder={tr("Add description")}
                     autoSize={{ minRows: 1, maxRows: 4 }}
                     maxLength={12000}
                     value={description}
@@ -150,11 +152,11 @@ export function ScheduleTicketModal({
                 />
                 <div className="schedule-editor-row">
                     <span>
-                        <FolderOutlined /> Space
+                        <FolderOutlined /> {tr("Space")}
                     </span>
                     <Select
-                        aria-label="Ticket space"
-                        placeholder="Select space"
+                        aria-label={tr("Ticket space")}
+                        placeholder={tr("Select space")}
                         value={chosen?.id}
                         options={writableSpaces.map((space) => ({
                             value: space.id,
@@ -175,7 +177,7 @@ export function ScheduleTicketModal({
                         title={spaceError}
                         action={
                             <Button size="small" onClick={reloadSpaces}>
-                                Retry
+                                {tr("Retry")}
                             </Button>
                         }
                     />
@@ -183,19 +185,19 @@ export function ScheduleTicketModal({
                 {workspaces && !writableSpaces.length && (
                     <Alert
                         type="info"
-                        title="You need a writable space to create a ticket."
-                        action={<Link to="/spaces">Spaces</Link>}
+                        title={tr("You need a writable space to create a ticket.")}
+                        action={<Link to="/spaces">{tr("Spaces")}</Link>}
                     />
                 )}
                 <div className="schedule-editor-row">
                     <span>
-                        <span className="schedule-status-label-dot" /> Status
+                        <span className="schedule-status-label-dot" /> {tr("Status")}
                     </span>
                     <div className="schedule-status-controls">
                         <TicketStatus value={status} onChange={setStatus} disabled={saving} />
                         <Button
                             icon={<CheckOutlined />}
-                            aria-label="Mark completed"
+                            aria-label={tr("Mark completed")}
                             type={status === "completed" ? "primary" : "default"}
                             size="small"
                             disabled={saving}
@@ -205,7 +207,7 @@ export function ScheduleTicketModal({
                 </div>
                 <div className="schedule-editor-row">
                     <label htmlFor="schedule-estimate">
-                        <HourglassOutlined /> Estimate
+                        <HourglassOutlined /> {tr("Estimate")}
                     </label>
                     <Input
                         id="schedule-estimate"
@@ -217,14 +219,14 @@ export function ScheduleTicketModal({
                 </div>
                 <div className="schedule-editor-row schedule-editor-dates">
                     <span>
-                        <CalendarOutlined /> Dates
+                        <CalendarOutlined /> {tr("Dates")}
                     </span>
                     <div className="schedule-date-fields">
                         <label>
-                            Start date
+                            {tr("Start date")}
                             <Input
                                 type="date"
-                                aria-label="Start date"
+                                aria-label={tr("Start date")}
                                 value={start}
                                 max={due || undefined}
                                 disabled={saving}
@@ -232,10 +234,10 @@ export function ScheduleTicketModal({
                             />
                         </label>
                         <label>
-                            Due date
+                            {tr("Due date")}
                             <Input
                                 type="date"
-                                aria-label="Due date"
+                                aria-label={tr("Due date")}
                                 value={due}
                                 min={start || undefined}
                                 disabled={saving}
@@ -245,11 +247,11 @@ export function ScheduleTicketModal({
                     </div>
                 </div>
                 {invalidDates && (
-                    <Alert type="error" title="Start date cannot be after due date." />
+                    <Alert type="error" title={tr("Start date cannot be after due date.")} />
                 )}
                 <div className="schedule-editor-row">
                     <span>
-                        <UserOutlined /> Assignees
+                        <UserOutlined /> {tr("Assignees")}
                     </span>
                     <div className="schedule-assignee-field">
                         {chosen && !memberResult && <Spin size="small" />}
@@ -268,17 +270,17 @@ export function ScheduleTicketModal({
                                     setMemberRetry((n) => n + 1);
                                 }}
                             >
-                                Retry members
+                                {tr("Retry members")}
                             </Button>
                         )}
                     </div>
                 </div>
                 <div className="schedule-editor-row">
                     <span>
-                        <FlagFilled /> Priority
+                        <FlagFilled /> {tr("Priority")}
                     </span>
                     <Select<Priority>
-                        aria-label="Priority"
+                        aria-label={tr("Priority")}
                         value={priority}
                         disabled={saving}
                         onChange={setPriority}
@@ -287,7 +289,7 @@ export function ScheduleTicketModal({
                             label: (
                                 <span>
                                     <FlagFilled style={{ color: item.color, marginRight: 8 }} />
-                                    {item.label}
+                                    {tr(item.label)}
                                 </span>
                             ),
                         }))}

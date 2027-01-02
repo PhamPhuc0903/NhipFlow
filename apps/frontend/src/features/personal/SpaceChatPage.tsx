@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import {
     Alert,
     Avatar,
@@ -28,6 +29,7 @@ import { personalApi, requestId } from "./PersonalApi";
 import "./Personal.css";
 
 function Conversation({ space }: { space: TaskWorkspace }) {
+    const { t: tr } = useLocale();
     const [cursors, setCursors] = useState<string[]>([]);
     const before = cursors.at(-1);
     const [content, setContent] = useState<SpaceMessagePage>();
@@ -114,12 +116,12 @@ function Conversation({ space }: { space: TaskWorkspace }) {
                 </div>
                 <div className="chat-room-name">
                     <h2>{space.name}</h2>
-                    <span>Space conversation</span>
+                    <span>{tr("Space conversation")}</span>
                 </div>
                 <Space wrap size={6}>
                     {before && (
                         <Button size="small" icon={<ArrowDownOutlined />} onClick={() => go([])}>
-                            Latest
+                            {tr("Latest")}
                         </Button>
                     )}
                     <Button
@@ -130,11 +132,11 @@ function Conversation({ space }: { space: TaskWorkspace }) {
                             if (content?.nextCursor) go([...cursors, content.nextCursor]);
                         }}
                     >
-                        Earlier
+                        {tr("Earlier")}
                     </Button>
                     {before && (
                         <Button size="small" onClick={() => go(cursors.slice(0, -1))}>
-                            Newer
+                            {tr("Newer")}
                         </Button>
                     )}
                 </Space>
@@ -146,7 +148,7 @@ function Conversation({ space }: { space: TaskWorkspace }) {
                     title={error}
                     action={
                         <Button size="small" onClick={() => setReload((n) => n + 1)}>
-                            Retry
+                            {tr("Retry")}
                         </Button>
                     }
                 />
@@ -155,7 +157,7 @@ function Conversation({ space }: { space: TaskWorkspace }) {
                 className="chat-message-list"
                 ref={list}
                 role="log"
-                aria-label="Space messages"
+                aria-label={tr("Space messages")}
                 aria-live="polite"
             >
                 {!content && !error ? (
@@ -163,7 +165,7 @@ function Conversation({ space }: { space: TaskWorkspace }) {
                 ) : content?.items.length === 0 ? (
                     <Empty
                         image={Empty.PRESENTED_IMAGE_SIMPLE}
-                        description="No messages yet. Start the conversation."
+                        description={tr("No messages yet. Start the conversation.")}
                     />
                 ) : (
                     content?.items.map((item, index) => {
@@ -176,8 +178,12 @@ function Conversation({ space }: { space: TaskWorkspace }) {
                                     <div className="chat-date">
                                         <span>
                                             {day.isSame(dayjs(), "day")
-                                                ? "Today"
-                                                : day.format("MMM D, YYYY")}
+                                                ? tr("Today")
+                                                : day.format(
+                                                      dayjs.locale() === "vi"
+                                                          ? "DD/MM/YYYY"
+                                                          : "MMM D, YYYY",
+                                                  )}
                                         </span>
                                     </div>
                                 )}
@@ -187,14 +193,16 @@ function Conversation({ space }: { space: TaskWorkspace }) {
                                     </Avatar>
                                     <div className="chat-message-content">
                                         <div className="chat-message-meta">
-                                            <strong>{item.own ? "You" : item.authorName}</strong>
+                                            <strong>
+                                                {item.own ? tr("You") : item.authorName}
+                                            </strong>
                                             <time>{day.format("HH:mm")}</time>
                                         </div>
                                         <div className="chat-message-text">{item.body}</div>
                                     </div>
                                     {item.own && space.role !== "viewer" && (
                                         <Popconfirm
-                                            title="Delete your message?"
+                                            title={tr("Delete your message?")}
                                             onConfirm={() => remove(item.id)}
                                             okButtonProps={{ danger: true }}
                                         >
@@ -203,7 +211,7 @@ function Conversation({ space }: { space: TaskWorkspace }) {
                                                 size="small"
                                                 danger
                                                 icon={<DeleteOutlined />}
-                                                aria-label="Delete message"
+                                                aria-label={tr("Delete message")}
                                                 loading={removing === item.id}
                                             />
                                         </Popconfirm>
@@ -218,7 +226,7 @@ function Conversation({ space }: { space: TaskWorkspace }) {
                 {sendError && <Alert type="error" showIcon title={sendError} />}
                 {space.role === "viewer" ? (
                     <Typography.Text type="secondary">
-                        Your Viewer role allows you to read the conversation.
+                        {tr("Your Viewer role allows you to read the conversation.")}
                     </Typography.Text>
                 ) : (
                     <form
@@ -234,7 +242,7 @@ function Conversation({ space }: { space: TaskWorkspace }) {
                                 setSendError("");
                             }}
                             placeholder={"Message " + space.name + "…"}
-                            aria-label="Space message"
+                            aria-label={tr("Space message")}
                             autoSize={{ minRows: 2, maxRows: 5 }}
                             maxLength={2000}
                             disabled={sending}
@@ -251,7 +259,7 @@ function Conversation({ space }: { space: TaskWorkspace }) {
                         />
                         <div className="chat-compose-actions">
                             <Typography.Text type="secondary">
-                                Ctrl / ⌘ + Enter to send
+                                {tr("Ctrl / ⌘ + Enter to send")}
                             </Typography.Text>
                             <Button
                                 type="primary"
@@ -260,7 +268,7 @@ function Conversation({ space }: { space: TaskWorkspace }) {
                                 loading={sending}
                                 disabled={!draft.trim()}
                             >
-                                Send
+                                {tr("Send")}
                             </Button>
                         </div>
                     </form>
@@ -270,6 +278,7 @@ function Conversation({ space }: { space: TaskWorkspace }) {
     );
 }
 export default function SpaceChatPage() {
+    const { t: tr } = useLocale();
     const { workspaces, error } = useWorkspaces();
     const [params, setParams] = useSearchParams();
     const space = workspaces?.find((s) => s.id === params.get("space")) ?? workspaces?.[0];
@@ -277,13 +286,15 @@ export default function SpaceChatPage() {
         <section className="personal-page chat-page">
             <div className="tm-page-heading">
                 <div>
-                    <h1>Space chat</h1>
-                    <p className="tm-page-subtitle">Keep project discussions in one place.</p>
+                    <h1>{tr("Space chat")}</h1>
+                    <p className="tm-page-subtitle">
+                        {tr("Keep project discussions in one place.")}
+                    </p>
                 </div>
                 <Select
                     className="personal-space-select"
-                    aria-label="Chat Space"
-                    placeholder="Choose a Space"
+                    aria-label={tr("Chat Space")}
+                    placeholder={tr("Choose a Space")}
                     value={space?.id}
                     options={workspaces?.map((s) => ({ value: s.id, label: s.name }))}
                     onChange={(id) => setParams({ space: id })}
@@ -295,8 +306,8 @@ export default function SpaceChatPage() {
             ) : space ? (
                 <Conversation key={space.id} space={space} />
             ) : (
-                <Empty description="Join or create a Space to start chatting">
-                    <Link to="/spaces">Open Spaces</Link>
+                <Empty description={tr("Join or create a Space to start chatting")}>
+                    <Link to="/spaces">{tr("Open Spaces")}</Link>
                 </Empty>
             )}
         </section>

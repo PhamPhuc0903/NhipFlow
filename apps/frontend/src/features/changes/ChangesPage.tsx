@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { useEffect, useState } from "react";
 import {
     Alert,
@@ -70,6 +71,7 @@ function ListView({
     relatedType,
     relatedId,
 }: Context & { view: View; relatedType: string | null; relatedId: string | null }) {
+    const { t: tr } = useLocale();
     const kind: Kind = view === "release" ? "release" : "change";
     const [q, setQ] = useState(""),
         [status, setStatus] = useState("all"),
@@ -146,8 +148,8 @@ function ListView({
             <Card size="small">
                 <div className="inv-toolbar inv-list-toolbar">
                     <Input
-                        aria-label="Search records"
-                        placeholder="Search title or version…"
+                        aria-label={tr("Search records")}
+                        placeholder={tr("Search title or version…")}
                         prefix={<SearchOutlined />}
                         value={q}
                         onChange={(e) => {
@@ -158,10 +160,10 @@ function ListView({
                         maxLength={120}
                     />
                     <Select
-                        aria-label="Filter status"
+                        aria-label={tr("Filter status")}
                         value={status}
                         options={[
-                            { label: "All statuses", value: "all" },
+                            { label: tr("All statuses"), value: "all" },
                             ...options(kind === "change" ? CHANGE_STATES : RELEASE_STATES),
                         ]}
                         onChange={(v) => {
@@ -184,7 +186,7 @@ function ListView({
                     )}
                     <Button
                         icon={<ReloadOutlined />}
-                        aria-label="Refresh"
+                        aria-label={tr("Refresh")}
                         onClick={() => setTick((x) => x + 1)}
                     />
                     {data?.canCreate && (
@@ -193,7 +195,7 @@ function ListView({
                             icon={<PlusOutlined />}
                             onClick={() => setCreate(true)}
                         >
-                            New {kind}
+                            {tr("New")} {kind}
                         </Button>
                     )}
                 </div>
@@ -215,7 +217,7 @@ function ListView({
                         }}
                         columns={[
                             {
-                                title: kind === "release" ? "Release" : "Change",
+                                title: kind === "release" ? tr("Release") : tr("Change"),
                                 key: "title",
                                 render: (_, r) => (
                                     <button
@@ -228,14 +230,14 @@ function ListView({
                                 ),
                             },
                             {
-                                title: "Status",
+                                title: tr("Status"),
                                 key: "status",
                                 render: (_, r) => <Status value={r.status} />,
                             },
                             ...(kind === "change"
                                 ? [
                                       {
-                                          title: "Risk",
+                                          title: tr("Risk"),
                                           key: "risk",
                                           render: (_: unknown, r: Summary) =>
                                               "risk" in r ? <Status value={r.risk} /> : null,
@@ -243,12 +245,12 @@ function ListView({
                                   ]
                                 : []),
                             {
-                                title: "Owner",
+                                title: tr("Owner"),
                                 key: "owner",
                                 render: (_, r) => r.ownerName ?? "Unassigned",
                             },
                             {
-                                title: view === "calendar" ? "Planned window" : "Planned",
+                                title: view === "calendar" ? tr("Planned window") : tr("Planned"),
                                 key: "date",
                                 render: (_, r) =>
                                     "risk" in r ? (
@@ -256,7 +258,7 @@ function ListView({
                                             <div>{date(r.startMs)}</div>
                                             {r.endMs !== null && (
                                                 <Typography.Text type="secondary">
-                                                    to {date(r.endMs)}
+                                                    {tr("to")} {date(r.endMs)}
                                                 </Typography.Text>
                                             )}
                                         </>
@@ -294,6 +296,7 @@ function DetailView({
     kind,
     id,
 }: Context & { kind: Kind; id: string }) {
+    const { t: tr } = useLocale();
     const [record, setRecord] = useState<Detail | null>(null),
         [loading, setLoading] = useState(true),
         [error, setError] = useState(""),
@@ -378,7 +381,7 @@ function DetailView({
                 type="error"
                 showIcon
                 message={error}
-                action={<Button onClick={() => setTick((x) => x + 1)}>Retry</Button>}
+                action={<Button onClick={() => setTick((x) => x + 1)}>{tr("Retry")}</Button>}
             />
         );
     const c = "risk" in record ? record : null,
@@ -391,14 +394,14 @@ function DetailView({
         <section className="inv-detail">
             <div className="inv-toolbar">
                 <Button type="text" icon={<ArrowLeftOutlined />} onClick={() => navigate(kind)}>
-                    Back to {kind}s
+                    {tr("Back to")} {kind}s
                 </Button>
                 <Button
                     icon={<ReloadOutlined />}
                     onClick={() => setTick((x) => x + 1)}
                     disabled={busy}
                 >
-                    Refresh
+                    {tr("Refresh")}
                 </Button>
             </div>
             {error && (
@@ -406,7 +409,7 @@ function DetailView({
                     showIcon
                     type="error"
                     message={error}
-                    action={<Button onClick={() => setTick((x) => x + 1)}>Reload</Button>}
+                    action={<Button onClick={() => setTick((x) => x + 1)}>{tr("Reload")}</Button>}
                 />
             )}
             <Card className="inv-hero">
@@ -421,7 +424,7 @@ function DetailView({
                     <Space wrap>
                         {record.canEdit && (
                             <Button onClick={() => setEdit(true)} disabled={busy}>
-                                Edit draft
+                                {tr("Edit draft")}
                             </Button>
                         )}
                         {record.actions.map((s) => (
@@ -453,24 +456,28 @@ function DetailView({
                 <h2>{record.title}</h2>
                 <div className="inv-meta">
                     <div>
-                        <span>Owner</span>
-                        <b>{record.ownerName ?? "Unassigned"}</b>
+                        <span>{tr("Owner")}</span>
+                        <b>{record.ownerName ?? tr("Unassigned")}</b>
                     </div>
                     <div>
-                        <span>{c ? "Planned window" : "Planned release"}</span>
+                        <span>{c ? tr("Planned window") : tr("Planned release")}</span>
                         <b>{c ? date(c.startMs) : date(r!.plannedMs)}</b>
-                        {c && c.endMs !== null && <span>to {date(c.endMs)}</span>}
+                        {c && c.endMs !== null && (
+                            <span>
+                                {tr("to")} {date(c.endMs)}
+                            </span>
+                        )}
                     </div>
                     {c && (
                         <div>
-                            <span>Independent reviewer</span>
-                            <b>{c.reviewerName ?? "Not reviewed"}</b>
+                            <span>{tr("Independent reviewer")}</span>
+                            <b>{c.reviewerName ?? tr("Not reviewed")}</b>
                         </div>
                     )}
                     {r && (
                         <div>
-                            <span>Repository</span>
-                            <b>{r.repository ?? "Not connected"}</b>
+                            <span>{tr("Repository")}</span>
+                            <b>{r.repository ?? tr("Not connected")}</b>
                         </div>
                     )}
                 </div>
@@ -478,7 +485,7 @@ function DetailView({
                     <Alert
                         className="inv-notice"
                         type={c.status === "rejected" ? "warning" : "info"}
-                        message="Review decision"
+                        message={tr("Review decision")}
                         description={c.decisionNote}
                     />
                 )}
@@ -500,20 +507,20 @@ function DetailView({
                             ["Rollback plan", c.rollback],
                         ].map(([title, body]) => (
                             <Card size="small" title={title} key={title}>
-                                <div className="inv-prose">{body || "Not documented"}</div>
+                                <div className="inv-prose">{body || tr("Not documented")}</div>
                             </Card>
                         ))}
                     </div>
-                    <Card size="small" title="Related records">
+                    <Card size="small" title={tr("Related records")}>
                         {record.canEdit && (
                             <>
                                 <Segmented<ChangeLinkType>
                                     value={linkType}
                                     onChange={setLinkType}
                                     options={[
-                                        { value: "inventory", label: "Inventory" },
-                                        { value: "ticket", label: "Tickets" },
-                                        { value: "case", label: "Incidents / problems" },
+                                        { value: "inventory", label: tr("Inventory") },
+                                        { value: "ticket", label: tr("Tickets") },
+                                        { value: "case", label: tr("Incidents / problems") },
                                     ]}
                                 />
                                 <RecordPicker
@@ -564,7 +571,7 @@ function DetailView({
                                     </Typography.Text>
                                     {record.canEdit && (
                                         <Popconfirm
-                                            title="Remove this link?"
+                                            title={tr("Remove this link?")}
                                             onConfirm={() =>
                                                 mutate("links", {
                                                     type: l.type,
@@ -574,7 +581,7 @@ function DetailView({
                                             }
                                         >
                                             <Button danger type="text" disabled={busy}>
-                                                Remove
+                                                {tr("Remove")}
                                             </Button>
                                         </Popconfirm>
                                     )}
@@ -583,11 +590,11 @@ function DetailView({
                         ) : (
                             <Empty
                                 image={Empty.PRESENTED_IMAGE_SIMPLE}
-                                description="No visible linked records"
+                                description={tr("No visible linked records")}
                             />
                         )}
                     </Card>
-                    <Card size="small" title="Releases">
+                    <Card size="small" title={tr("Releases")}>
                         {c.releases.length ? (
                             c.releases.map((x) => (
                                 <div className="inv-row" key={x.id}>
@@ -603,7 +610,7 @@ function DetailView({
                         ) : (
                             <Empty
                                 image={Empty.PRESENTED_IMAGE_SIMPLE}
-                                description="Not linked to a release"
+                                description={tr("Not linked to a release")}
                             />
                         )}
                     </Card>
@@ -611,16 +618,16 @@ function DetailView({
             )}
             {r && (
                 <>
-                    <Card size="small" title="Release notes">
-                        <div className="inv-prose">{r.notes || "Not documented"}</div>
+                    <Card size="small" title={tr("Release notes")}>
+                        <div className="inv-prose">{r.notes || tr("Not documented")}</div>
                         <div className="cr-commit">
                             <Typography.Text type="secondary">Commit SHA</Typography.Text>
                             <Typography.Text code copyable={!!r.commit}>
-                                {r.commit || "Not selected"}
+                                {r.commit || tr("Not selected")}
                             </Typography.Text>
                         </div>
                     </Card>
-                    <Card size="small" title="Included changes">
+                    <Card size="small" title={tr("Included changes")}>
                         {r.canEdit && (
                             <RecordPicker
                                 space={space}
@@ -645,7 +652,7 @@ function DetailView({
                                     <Status value={x.risk} />
                                     {r.canEdit && (
                                         <Popconfirm
-                                            title="Remove this change?"
+                                            title={tr("Remove this change?")}
                                             onConfirm={() =>
                                                 mutate("changes", {
                                                     target: x.id,
@@ -654,7 +661,7 @@ function DetailView({
                                             }
                                         >
                                             <Button danger type="text" disabled={busy}>
-                                                Remove
+                                                {tr("Remove")}
                                             </Button>
                                         </Popconfirm>
                                     )}
@@ -663,20 +670,20 @@ function DetailView({
                         ) : (
                             <Empty
                                 image={Empty.PRESENTED_IMAGE_SIMPLE}
-                                description="Link scheduled changes"
+                                description={tr("Link scheduled changes")}
                             />
                         )}
                     </Card>
-                    <Card size="small" title="Deployment history">
+                    <Card size="small" title={tr("Deployment history")}>
                         <Alert
                             showIcon
                             type="info"
-                            message="Manual release evidence"
+                            message={tr("Manual release evidence")}
                             description="Record the verified result of the actual pipeline. Production is available only after successful staging of this commit."
                         />
                         <div className="cr-deploy">
                             <div>
-                                <b>Staging</b>
+                                <b>{tr("Staging")}</b>
                                 <Status
                                     value={
                                         r.deployments.find((x) => x.environment === "staging")
@@ -689,12 +696,12 @@ function DetailView({
                                         onClick={() => setAction("staging")}
                                         disabled={busy}
                                     >
-                                        Record staging
+                                        {tr("Record staging")}
                                     </Button>
                                 )}
                             </div>
                             <div>
-                                <b>Production</b>
+                                <b>{tr("Production")}</b>
                                 <Status
                                     value={
                                         r.deployments.find((x) => x.environment === "production")
@@ -707,7 +714,7 @@ function DetailView({
                                         onClick={() => setAction("production")}
                                         disabled={busy}
                                     >
-                                        Record production
+                                        {tr("Record production")}
                                     </Button>
                                 )}
                                 {r.canRollback && (
@@ -716,7 +723,7 @@ function DetailView({
                                         onClick={() => setAction("rollback")}
                                         disabled={busy}
                                     >
-                                        Record rollback
+                                        {tr("Record rollback")}
                                     </Button>
                                 )}
                             </div>
@@ -727,7 +734,7 @@ function DetailView({
                                     <b>{label(x.environment)}</b>
                                     <Status value={x.outcome} />
                                     <Typography.Text type="secondary">
-                                        {x.actorName ?? "Former member"} ·{" "}
+                                        {x.actorName ?? tr("Former member")} ·{" "}
                                         {x.createdAt.replace("T", " ")}
                                     </Typography.Text>
                                     {x.runId && r.repository && (
@@ -741,7 +748,8 @@ function DetailView({
                                             target="_blank"
                                             rel="noreferrer"
                                         >
-                                            Run #{x.runId}
+                                            {tr("Run #")}
+                                            {x.runId}
                                         </a>
                                     )}
                                 </Space>
@@ -751,14 +759,14 @@ function DetailView({
                     </Card>
                 </>
             )}
-            <Card size="small" title="Activity">
+            <Card size="small" title={tr("Activity")}>
                 <div className="inv-events">
                     {events.map((e) => (
                         <article key={e.id}>
                             <div>
                                 <b>{label(e.event)}</b>
                                 <Typography.Text type="secondary">
-                                    {e.actorName ?? "Former member"} ·{" "}
+                                    {e.actorName ?? tr("Former member")} ·{" "}
                                     {e.createdAt.replace("T", " ")}
                                 </Typography.Text>
                             </div>
@@ -768,7 +776,7 @@ function DetailView({
                 </div>
                 {more && (
                     <Button loading={busy} onClick={() => void loadMore()}>
-                        Load more
+                        {tr("Load more")}
                     </Button>
                 )}
             </Card>
@@ -861,6 +869,7 @@ function WorkspaceView({
     );
 }
 export default function ChangesPage() {
+    const { t: tr } = useLocale();
     const { workspaces, error, reload } = useWorkspaces(),
         { account } = useAuth(),
         [params, setParams] = useSearchParams();
@@ -890,17 +899,18 @@ export default function ChangesPage() {
         <main className="tm-feature-page inventory-page changes-page">
             <header className="tm-page-heading">
                 <div>
-                    <h1>Changes & releases</h1>
+                    <h1>{tr("Changes & releases")}</h1>
                     <p className="tm-page-subtitle">
-                        Plan changes, review risk, coordinate releases and record deployment
-                        evidence.
+                        {tr(
+                            "Plan changes, review risk, coordinate releases and record deployment evidence.",
+                        )}
                     </p>
                 </div>
                 <Select
-                    aria-label="Select Space"
+                    aria-label={tr("Select Space")}
                     className="inv-space"
                     value={space?.id}
-                    placeholder="Select Space"
+                    placeholder={tr("Select Space")}
                     loading={!workspaces}
                     options={workspaces?.map((w) => ({ value: w.id, label: w.name }))}
                     onChange={(v) => navigate(view, undefined, v, false)}
@@ -910,7 +920,7 @@ export default function ChangesPage() {
                 <Alert
                     type="error"
                     message={error}
-                    action={<Button onClick={reload}>Retry</Button>}
+                    action={<Button onClick={reload}>{tr("Retry")}</Button>}
                 />
             )}
             {!workspaces && !error ? (
@@ -922,21 +932,21 @@ export default function ChangesPage() {
                             value={view}
                             onChange={(v) => navigate(v)}
                             options={[
-                                { value: "change", label: "Changes" },
-                                { value: "release", label: "Releases" },
-                                { value: "calendar", label: "Change calendar" },
+                                { value: "change", label: tr("Changes") },
+                                { value: "release", label: tr("Releases") },
+                                { value: "calendar", label: tr("Change calendar") },
                             ]}
                         />
-                        <Link to={"/inventory?space=" + space.id}>Inventory</Link>
+                        <Link to={"/inventory?space=" + space.id}>{tr("Inventory")}</Link>
                     </Space>
                     {relatedType && relatedId && view !== "release" && (
                         <Alert
                             className="cr-filter"
                             type="info"
-                            message="Showing changes linked to the selected record."
+                            message={tr("Showing changes linked to the selected record.")}
                             action={
                                 <Button onClick={() => navigate(view, undefined, space.id, false)}>
-                                    Show all
+                                    {tr("Show all")}
                                 </Button>
                             }
                         />
@@ -955,9 +965,9 @@ export default function ChangesPage() {
                 </>
             ) : (
                 <Card>
-                    <Empty description="Join or select a Space to manage changes">
+                    <Empty description={tr("Join or select a Space to manage changes")}>
                         <Link to="/spaces">
-                            <Button>Manage Spaces</Button>
+                            <Button>{tr("Manage Spaces")}</Button>
                         </Link>
                     </Empty>
                 </Card>

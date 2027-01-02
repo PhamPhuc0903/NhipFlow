@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { useState } from "react";
 import { Alert, Button, Form, Input, Result, Typography } from "antd";
 import { MailOutlined } from "@ant-design/icons";
@@ -42,18 +43,19 @@ function useSubmission() {
 }
 
 function ConfirmPassword() {
+    const { t: tr } = useLocale();
     return (
         <Form.Item
-            label="Confirm password"
+            label={tr("Confirm password")}
             name="confirmPassword"
             dependencies={["password"]}
             rules={[
-                { required: true, message: "Confirm your password" },
+                { required: true, message: tr("Confirm your password") },
                 ({ getFieldValue }) => ({
                     validator(_, value) {
                         return !value || getFieldValue("password") === value
                             ? Promise.resolve()
-                            : Promise.reject(new Error("Passwords do not match"));
+                            : Promise.reject(new Error(tr("Passwords do not match")));
                     },
                 }),
             ]}
@@ -62,24 +64,27 @@ function ConfirmPassword() {
                 size="large"
                 autoComplete="new-password"
                 maxLength={128}
-                placeholder="Repeat password"
+                placeholder={tr("Repeat password")}
             />
         </Form.Item>
     );
 }
 
 export function ForgotPasswordPage() {
+    const { t: tr } = useLocale();
     const { busy, error, submit } = useSubmission();
     const [sent, setSent] = useState(false);
     if (sent)
         return (
             <Result
                 status="success"
-                title="Check your email"
-                subTitle="If an account exists, we will send a password reset link. The link expires in 30 minutes."
+                title={tr("Check your email")}
+                subTitle={tr(
+                    "If an account exists, we will send a password reset link. The link expires in 30 minutes.",
+                )}
                 extra={
                     <Link to="/login">
-                        <Button type="primary">Back to login</Button>
+                        <Button type="primary">{tr("Back to login")}</Button>
                     </Link>
                 }
             />
@@ -87,8 +92,8 @@ export function ForgotPasswordPage() {
     return (
         <>
             <Heading
-                title="Forgot password?"
-                description="Enter your email to receive a password reset link."
+                title={tr("Forgot password?")}
+                description={tr("Enter your email to receive a password reset link.")}
             />
             {error && <Alert className="auth-alert" type="error" title={error} showIcon />}
             <Form
@@ -101,7 +106,14 @@ export function ForgotPasswordPage() {
                     })
                 }
             >
-                <Form.Item label="Email" name="email" rules={emailRules}>
+                <Form.Item
+                    label="Email"
+                    name="email"
+                    rules={emailRules.map((rule) => ({
+                        ...rule,
+                        message: rule.message ? tr(rule.message) : undefined,
+                    }))}
+                >
                     <Input
                         size="large"
                         type="email"
@@ -112,17 +124,18 @@ export function ForgotPasswordPage() {
                     />
                 </Form.Item>
                 <Button type="primary" size="large" htmlType="submit" block loading={busy}>
-                    Send reset link
+                    {tr("Send reset link")}
                 </Button>
             </Form>
             <div className="auth-footer">
-                <Link to="/login">Back to login</Link>
+                <Link to="/login">{tr("Back to login")}</Link>
             </div>
         </>
     );
 }
 
 export function ResetPasswordPage() {
+    const { t: tr } = useLocale();
     const { forgetSession } = useAuth();
     const { hash } = useLocation();
     const navigate = useNavigate();
@@ -133,11 +146,11 @@ export function ResetPasswordPage() {
         return (
             <Result
                 status="success"
-                title="Password updated"
+                title={tr("Password updated")}
                 subTitle="Sign in again using your new password."
                 extra={
                     <Link to="/login" replace>
-                        <Button type="primary">Log in</Button>
+                        <Button type="primary">{tr("Log in")}</Button>
                     </Link>
                 }
             />
@@ -146,10 +159,10 @@ export function ResetPasswordPage() {
         return (
             <Result
                 status="warning"
-                title="Invalid reset link"
+                title={tr("Invalid reset link")}
                 extra={
                     <Link to="/forgot-password" replace>
-                        <Button type="primary">Request a new link</Button>
+                        <Button type="primary">{tr("Request a new link")}</Button>
                     </Link>
                 }
             />
@@ -157,8 +170,8 @@ export function ResetPasswordPage() {
     return (
         <>
             <Heading
-                title="Get new password"
-                description="Choose a new password for your account."
+                title={tr("Get new password")}
+                description={tr("Choose a new password for your account.")}
             />
             {error && <Alert className="auth-alert" type="error" title={error} showIcon />}
             <Form
@@ -173,22 +186,26 @@ export function ResetPasswordPage() {
                     })
                 }
             >
-                <Form.Item label="New password" name="password" rules={passwordRules}>
+                <Form.Item
+                    label={tr("New password")}
+                    name="password"
+                    rules={passwordRules.map((rule) => ({ ...rule, message: tr(rule.message) }))}
+                >
                     <Input.Password
                         size="large"
                         autoComplete="new-password"
                         maxLength={128}
-                        placeholder="New password"
+                        placeholder={tr("New password")}
                     />
                 </Form.Item>
                 <ConfirmPassword />
                 <Button type="primary" size="large" htmlType="submit" block loading={busy}>
-                    Reset password
+                    {tr("Reset password")}
                 </Button>
             </Form>
             <div className="auth-footer">
                 <Link to="/forgot-password" replace>
-                    Request a new link
+                    {tr("Request a new link")}
                 </Link>
             </div>
         </>

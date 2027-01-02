@@ -1,3 +1,5 @@
+import { displayStage, displayPriority } from "../../i18n/Locale";
+import { useLocale } from "../../i18n/LocaleContext";
 import {
     Alert,
     Badge,
@@ -24,7 +26,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { useLiveRevision } from "../realtime/LiveStore";
 import { ticketApi, ticketError } from "../tickets/TicketApi";
-import { boardStatuses, priorities, getStatusColor } from "../tickets/TicketStatuses";
+import { priorities, getStatusColor } from "../tickets/TicketStatuses";
 import {
     changeNotification,
     listNotifications,
@@ -34,6 +36,7 @@ import { clockText, useElapsed, useTimer } from "./TimerContext";
 import "./Personal.css";
 
 function InboxPreview() {
+    const { t: tr } = useLocale();
     const [notices, setNotices] = useState<NotificationItem[]>();
     const [count, setCount] = useState(0);
     const [error, setError] = useState("");
@@ -87,12 +90,12 @@ function InboxPreview() {
         <Card
             title={
                 <Space>
-                    <BellOutlined /> Inbox <Badge count={count} />
+                    <BellOutlined /> {tr("Inbox")} <Badge count={count} />
                 </Space>
             }
             extra={
                 <Link to="/notifications">
-                    View all <ArrowRightOutlined />
+                    {tr("View all")} <ArrowRightOutlined />
                 </Link>
             }
         >
@@ -104,7 +107,9 @@ function InboxPreview() {
                 <Empty
                     image={Empty.PRESENTED_IMAGE_SIMPLE}
                     description={
-                        count ? "Open Inbox to see older unread alerts" : "You're all caught up"
+                        count
+                            ? tr("Open Inbox to see older unread alerts")
+                            : tr("You're all caught up")
                     }
                 />
             ) : (
@@ -130,18 +135,19 @@ function InboxPreview() {
     );
 }
 function TimerSummary() {
+    const { t: tr } = useLocale();
     const ctx = useTimer();
     const ms = useElapsed(ctx.timer, ctx.received);
     return (
         <Card
             title={
                 <Space>
-                    <ClockCircleOutlined /> Time tracker
+                    <ClockCircleOutlined /> {tr("Time tracker")}
                 </Space>
             }
             extra={
                 <Button size="small" onClick={() => ctx.setOpen(true)}>
-                    Open
+                    {tr("Open")}
                 </Button>
             }
         >
@@ -149,12 +155,12 @@ function TimerSummary() {
                 <>
                     <div className="personal-summary-clock">{clockText(ms)}</div>
                     <Typography.Text type="secondary">
-                        {ctx.timer.ticketTitle ?? "Ticket unavailable"}
+                        {ctx.timer.ticketTitle ?? tr("Ticket unavailable")}
                     </Typography.Text>
                 </>
             ) : (
                 <Typography.Text type="secondary">
-                    No active timer. Start one on a ticket to log your work.
+                    {tr("No active timer. Start one on a ticket to log your work.")}
                 </Typography.Text>
             )}
         </Card>
@@ -170,6 +176,7 @@ const filterOptions = [
     { value: "completed", label: "Completed" },
 ];
 export default function MyWorkPage() {
+    const { t: tr } = useLocale();
     const { account } = useAuth();
     const [tickets, setTickets] = useState<Ticket[]>();
     const [error, setError] = useState("");
@@ -228,13 +235,13 @@ export default function MyWorkPage() {
         <section className="personal-page">
             <div className="tm-page-heading">
                 <div>
-                    <h1>My Work</h1>
+                    <h1>{tr("My Work")}</h1>
                     <p className="tm-page-subtitle">
-                        Your assigned work, followed tickets and latest alerts.
+                        {tr("Your assigned work, followed tickets and latest alerts.")}
                     </p>
                 </div>
                 <Button icon={<ReloadOutlined />} onClick={() => setReload((n) => n + 1)}>
-                    Refresh
+                    {tr("Refresh")}
                 </Button>
             </div>
             <div className="personal-metrics">
@@ -243,7 +250,7 @@ export default function MyWorkPage() {
                     onClick={() => setFilter("active")}
                     className="personal-metric"
                 >
-                    <span>Active</span>
+                    <span>{tr("Active")}</span>
                     <strong>{active.length}</strong>
                 </button>
                 <button
@@ -251,7 +258,7 @@ export default function MyWorkPage() {
                     onClick={() => setFilter("overdue")}
                     className="personal-metric"
                 >
-                    <span>Overdue</span>
+                    <span>{tr("Overdue")}</span>
                     <strong className="personal-overdue">{overdue.length}</strong>
                 </button>
                 <button
@@ -259,7 +266,7 @@ export default function MyWorkPage() {
                     onClick={() => setFilter("today")}
                     className="personal-metric"
                 >
-                    <span>Due today</span>
+                    <span>{tr("Due today")}</span>
                     <strong>{dueToday.length}</strong>
                 </button>
             </div>
@@ -281,7 +288,7 @@ export default function MyWorkPage() {
                             value={filter}
                             options={filterOptions}
                             onChange={setFilter}
-                            aria-label="Filter my work"
+                            aria-label={tr("Filter my work")}
                             style={{ minWidth: 135 }}
                         />
                     </div>
@@ -298,13 +305,13 @@ export default function MyWorkPage() {
                             emptyText: (
                                 <Empty
                                     image={Empty.PRESENTED_IMAGE_SIMPLE}
-                                    description="No matching tickets"
+                                    description={tr("No matching tickets")}
                                 />
                             ),
                         }}
                         columns={[
                             {
-                                title: "Ticket",
+                                title: tr("Ticket"),
                                 key: "title",
                                 render: (_, t) => (
                                     <div className="personal-ticket-title">
@@ -314,7 +321,7 @@ export default function MyWorkPage() {
                                 ),
                             },
                             {
-                                title: "Status",
+                                title: tr("Status"),
                                 key: "status",
                                 width: 105,
                                 render: (_, t) => (
@@ -327,26 +334,18 @@ export default function MyWorkPage() {
                                                 ),
                                             }}
                                         />
-                                        {t.workflowStage?.label ??
-                                            boardStatuses.find((s) => s.value === t.status)
-                                                ?.label ??
-                                            t.status}
+                                        {displayStage(t.workflowStage, tr, t.status)}
                                     </span>
                                 ),
                             },
                             {
-                                title: "Priority",
+                                title: tr("Priority"),
                                 key: "priority",
                                 width: 90,
-                                render: (_, t) => (
-                                    <span>
-                                        {priorities.find((p) => p.value === t.priority)?.label ??
-                                            t.priority}
-                                    </span>
-                                ),
+                                render: (_, t) => <span>{displayPriority(t.priority, tr)}</span>,
                             },
                             {
-                                title: "Due",
+                                title: tr("Due"),
                                 key: "due",
                                 width: 86,
                                 render: (_, t) => (
@@ -359,7 +358,11 @@ export default function MyWorkPage() {
                                                 : ""
                                         }
                                     >
-                                        {t.endDate ? dayjs(t.endDate).format("MMM D") : "—"}
+                                        {t.endDate
+                                            ? dayjs(t.endDate).format(
+                                                  dayjs.locale() === "vi" ? "D MMM" : "MMM D",
+                                              )
+                                            : "—"}
                                     </span>
                                 ),
                             },
@@ -370,7 +373,7 @@ export default function MyWorkPage() {
                                 render: (_, t) =>
                                     t.canMove && (
                                         <Button
-                                            title="Start timer"
+                                            title={tr("Start timer")}
                                             aria-label={"Track time on " + t.title}
                                             icon={<ClockCircleOutlined />}
                                             type="text"
