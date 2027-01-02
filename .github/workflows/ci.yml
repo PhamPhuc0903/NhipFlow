@@ -71,6 +71,9 @@ jobs:
             - name: Check workspace interaction rules
               run: npm run check:workspace-ux
 
+            - name: Display preferences and keyboard shortcuts
+              run: npm run check:display
+
             - name: Run ESLint
               run: npm run lint
 

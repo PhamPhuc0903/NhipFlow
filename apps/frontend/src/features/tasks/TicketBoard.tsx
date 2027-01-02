@@ -83,6 +83,7 @@ export function TicketBoard({
     else params.delete("q");
     const view = params.get("view") === "list" ? "list" : "board";
     const [advanced, setAdvanced] = useState<boolean | null>(null);
+    const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
     const [selecting, setSelecting] = useState(false);
     const [selected, setSelected] = useState<string[]>([]);
     const [bulkResult, setBulkResult] = useState<BulkTicketResult | null>(null);
@@ -459,7 +460,9 @@ export function TicketBoard({
     }
     return (
         <>
-            <div className="tasks-controls">
+            <div
+                className={"tasks-controls" + (mobileFiltersOpen ? "" : " tasks-filters-collapsed")}
+            >
                 <div className="tasks-viewbar">
                     <Segmented<"board" | "list">
                         aria-label="View mode"
@@ -507,13 +510,6 @@ export function TicketBoard({
                         </Button>
                     </div>
                 </div>
-                {fieldSpace && workspaces.some((s) => s.id === fieldSpace) && (
-                    <CustomFieldFilter
-                        key={fieldSpace + "/" + fieldReset}
-                        space={fieldSpace}
-                        onMatches={setFieldMatches}
-                    />
-                )}
                 <div className="tasks-toolbar">
                     <Input
                         allowClear
@@ -526,105 +522,131 @@ export function TicketBoard({
                         placeholder="Search tickets"
                         aria-label="Search tickets"
                     />
-                    <Select<Scope>
-                        aria-label="Task scope"
-                        value={scope}
-                        onChange={setScope}
-                        options={[
-                            { value: "all", label: "All tickets" },
-                            { value: "assigned", label: "Assigned to me" },
-                            { value: "created", label: "Created by me" },
-                        ]}
-                    />
-                    <Select<Priority | "all">
-                        virtual={false}
-                        aria-label="Filter priority"
-                        value={priority}
-                        onChange={setPriority}
-                        options={[
-                            { value: "all", label: "All priorities" },
-                            { value: "urgent", label: "Urgent" },
-                            { value: "high", label: "High" },
-                            { value: "normal", label: "Normal" },
-                            { value: "low", label: "Low" },
-                        ]}
-                    />
-                    <Select
-                        aria-label="Filter status"
-                        value={statusFilter}
-                        onChange={(v) => setFilter("status", v, "all")}
-                        options={[
-                            { value: "all", label: "All status categories" },
-                            { value: "active", label: "Not completed" },
-                            ...boardStatuses.map((s) => ({ value: s.value, label: s.label })),
-                        ]}
-                    />
-                    {workflow && workflow.revision > 0 && (
-                        <Select
-                            aria-label="Filter workflow stage"
-                            value={stageFilter}
-                            onChange={(v) => {
-                                setStageFilter(v);
-                                setSelected([]);
-                                setBulkResult(null);
-                            }}
+                    <Button
+                        className="tasks-mobile-filter-toggle"
+                        icon={<SlidersOutlined />}
+                        aria-expanded={mobileFiltersOpen}
+                        aria-controls="tasks-filter-options tasks-custom-filter tasks-advanced-options tasks-saved-views"
+                        onClick={() => setMobileFiltersOpen((open) => !open)}
+                    >
+                        Filters
+                        {chips.length +
+                            Number(stageFilter !== "all") +
+                            Number(Boolean(fieldMatches)) >
+                        0
+                            ? " (" +
+                              (chips.length +
+                                  Number(stageFilter !== "all") +
+                                  Number(Boolean(fieldMatches))) +
+                              ")"
+                            : ""}
+                    </Button>
+                    <div id="tasks-filter-options" className="tasks-filter-options">
+                        <Select<Scope>
+                            aria-label="Task scope"
+                            value={scope}
+                            onChange={setScope}
                             options={[
-                                { value: "all", label: "All stages" },
-                                ...workflow.stages.map((s) => ({ value: s.id, label: s.label })),
-                                ...(stageFilter !== "all" &&
-                                !workflow.stages.some((s) => s.id === stageFilter)
-                                    ? [{ value: stageFilter, label: "Removed stage" }]
-                                    : []),
+                                { value: "all", label: "All tickets" },
+                                { value: "assigned", label: "Assigned to me" },
+                                { value: "created", label: "Created by me" },
                             ]}
                         />
-                    )}
-                    <Select
-                        aria-label="Filter deadline"
-                        value={dueFilter}
-                        onChange={(v) => setFilter("due", v, "all")}
-                        options={[
-                            { value: "all", label: "All deadlines" },
-                            { value: "overdue", label: "Overdue" },
-                            { value: "today", label: "Due today" },
-                            { value: "next7", label: "Due within 7 days" },
-                            { value: "none", label: "No due date" },
-                        ]}
-                    />
-                    <Select
-                        aria-label="Filter sprint"
-                        value={sprintFilter}
-                        onChange={(value) => setFilter("sprint", value, "all")}
-                        options={[
-                            { value: "all", label: "All sprints" },
-                            { value: "backlog", label: "Backlog" },
-                            ...sprintOptions,
-                        ]}
-                    />
-                    {!workspaceId && (
-                        <Select
+                        <Select<Priority | "all">
                             virtual={false}
-                            aria-label="Filter space"
-                            value={spaceFilter}
-                            onChange={setSpaceFilter}
-                            options={[{ value: "all", label: "All spaces" }, ...spaceOptions]}
+                            aria-label="Filter priority"
+                            value={priority}
+                            onChange={setPriority}
+                            options={[
+                                { value: "all", label: "All priorities" },
+                                { value: "urgent", label: "Urgent" },
+                                { value: "high", label: "High" },
+                                { value: "normal", label: "Normal" },
+                                { value: "low", label: "Low" },
+                            ]}
                         />
-                    )}
-                    <Button
-                        icon={<SlidersOutlined />}
-                        type={showAdvanced || advancedCount ? "primary" : "default"}
-                        onClick={() => setAdvanced(!showAdvanced)}
-                    >
-                        More filters{advancedCount ? " (" + advancedCount + ")" : ""}
-                    </Button>
-                    {(filtered || sort !== "newest") && (
+                        <Select
+                            aria-label="Filter status"
+                            value={statusFilter}
+                            onChange={(v) => setFilter("status", v, "all")}
+                            options={[
+                                { value: "all", label: "All status categories" },
+                                { value: "active", label: "Not completed" },
+                                ...boardStatuses.map((s) => ({ value: s.value, label: s.label })),
+                            ]}
+                        />
+                        {workflow && workflow.revision > 0 && (
+                            <Select
+                                aria-label="Filter workflow stage"
+                                value={stageFilter}
+                                onChange={(v) => {
+                                    setStageFilter(v);
+                                    setSelected([]);
+                                    setBulkResult(null);
+                                }}
+                                options={[
+                                    { value: "all", label: "All stages" },
+                                    ...workflow.stages.map((s) => ({
+                                        value: s.id,
+                                        label: s.label,
+                                    })),
+                                    ...(stageFilter !== "all" &&
+                                    !workflow.stages.some((s) => s.id === stageFilter)
+                                        ? [{ value: stageFilter, label: "Removed stage" }]
+                                        : []),
+                                ]}
+                            />
+                        )}
+                        <Select
+                            aria-label="Filter deadline"
+                            value={dueFilter}
+                            onChange={(v) => setFilter("due", v, "all")}
+                            options={[
+                                { value: "all", label: "All deadlines" },
+                                { value: "overdue", label: "Overdue" },
+                                { value: "today", label: "Due today" },
+                                { value: "next7", label: "Due within 7 days" },
+                                { value: "none", label: "No due date" },
+                            ]}
+                        />
+                        <Select
+                            aria-label="Filter sprint"
+                            value={sprintFilter}
+                            onChange={(value) => setFilter("sprint", value, "all")}
+                            options={[
+                                { value: "all", label: "All sprints" },
+                                { value: "backlog", label: "Backlog" },
+                                ...sprintOptions,
+                            ]}
+                        />
+                        {!workspaceId && (
+                            <Select
+                                virtual={false}
+                                aria-label="Filter space"
+                                value={spaceFilter}
+                                onChange={setSpaceFilter}
+                                options={[{ value: "all", label: "All spaces" }, ...spaceOptions]}
+                            />
+                        )}
                         <Button
-                            type="text"
-                            icon={<FilterOutlined />}
-                            onClick={() => clearFilters()}
+                            icon={<SlidersOutlined />}
+                            type={showAdvanced || advancedCount ? "primary" : "default"}
+                            aria-expanded={showAdvanced}
+                            aria-controls="tasks-advanced-options"
+                            onClick={() => setAdvanced(!showAdvanced)}
                         >
-                            Clear filters
+                            More filters{advancedCount ? " (" + advancedCount + ")" : ""}
                         </Button>
-                    )}
+                        {(filtered || sort !== "newest") && (
+                            <Button
+                                type="text"
+                                icon={<FilterOutlined />}
+                                onClick={() => clearFilters()}
+                            >
+                                Clear filters
+                            </Button>
+                        )}
+                    </div>
                     <Button
                         type="text"
                         title="Refresh tickets"
@@ -634,44 +656,55 @@ export function TicketBoard({
                         onClick={() => setReload((n) => n + 1)}
                     />
                 </div>
-                {showAdvanced && (
-                    <div className="tasks-toolbar tasks-advanced">
-                        <Select
-                            aria-label="Filter assignee"
-                            showSearch
-                            optionFilterProp="label"
-                            value={assigneeFilter}
-                            onChange={(v) => setFilter("assignee", v, "all")}
-                            options={[
-                                { value: "all", label: "All assignees" },
-                                { value: "unassigned", label: "Unassigned" },
-                                ...assigneeOptions,
-                            ]}
+                <div id="tasks-advanced-options" className="tasks-advanced-options">
+                    {showAdvanced && (
+                        <div className="tasks-toolbar tasks-advanced">
+                            <Select
+                                aria-label="Filter assignee"
+                                showSearch
+                                optionFilterProp="label"
+                                value={assigneeFilter}
+                                onChange={(v) => setFilter("assignee", v, "all")}
+                                options={[
+                                    { value: "all", label: "All assignees" },
+                                    { value: "unassigned", label: "Unassigned" },
+                                    ...assigneeOptions,
+                                ]}
+                            />
+                            <Select
+                                aria-label="Filter blocked"
+                                value={blockedFilter}
+                                onChange={(v) => setFilter("blocked", v, "all")}
+                                options={[
+                                    { value: "all", label: "All dependencies" },
+                                    { value: "yes", label: "Blocked" },
+                                    { value: "no", label: "Not blocked" },
+                                ]}
+                            />
+                            <Select
+                                aria-label="Sort tickets"
+                                value={sort}
+                                onChange={(v) => setFilter("sort", v, "newest")}
+                                options={[
+                                    { value: "newest", label: "Newest first" },
+                                    { value: "oldest", label: "Oldest first" },
+                                    { value: "due", label: "Deadline first" },
+                                    { value: "priority", label: "Priority first" },
+                                    { value: "title", label: "Title A–Z" },
+                                ]}
+                            />
+                        </div>
+                    )}
+                </div>
+                <div id="tasks-custom-filter" className="tasks-custom-filter">
+                    {fieldSpace && workspaces.some((s) => s.id === fieldSpace) && (
+                        <CustomFieldFilter
+                            key={fieldSpace + "/" + fieldReset}
+                            space={fieldSpace}
+                            onMatches={setFieldMatches}
                         />
-                        <Select
-                            aria-label="Filter blocked"
-                            value={blockedFilter}
-                            onChange={(v) => setFilter("blocked", v, "all")}
-                            options={[
-                                { value: "all", label: "All dependencies" },
-                                { value: "yes", label: "Blocked" },
-                                { value: "no", label: "Not blocked" },
-                            ]}
-                        />
-                        <Select
-                            aria-label="Sort tickets"
-                            value={sort}
-                            onChange={(v) => setFilter("sort", v, "newest")}
-                            options={[
-                                { value: "newest", label: "Newest first" },
-                                { value: "oldest", label: "Oldest first" },
-                                { value: "due", label: "Deadline first" },
-                                { value: "priority", label: "Priority first" },
-                                { value: "title", label: "Title A–Z" },
-                            ]}
-                        />
-                    </div>
-                )}
+                    )}
+                </div>
                 {(chips.length > 0 || stageFilter !== "all" || fieldMatches) && (
                     <div className="tasks-active-filters" aria-label="Applied filters">
                         {chips.map(({ key, label }) => (
@@ -735,25 +768,27 @@ export function TicketBoard({
                         )}
                     </div>
                 )}
-                <SavedViews
-                    key={workspaceId ?? "global"}
-                    workspaceId={workspaceId}
-                    query={params.toString()}
-                    disabled={busy}
-                    onApply={(query) => {
-                        setSearchDraft({
-                            source: urlQuery,
-                            value: new URLSearchParams(query).get("q") ?? "",
-                        });
-                        setParams(new URLSearchParams(query), { replace: true });
-                        setAdvanced(null);
-                        setStageFilter("all");
-                        setFieldMatches(null);
-                        setFieldReset((n) => n + 1);
-                        setSelected([]);
-                        setBulkResult(null);
-                    }}
-                />
+                <div id="tasks-saved-views" className="tasks-saved-views">
+                    <SavedViews
+                        key={workspaceId ?? "global"}
+                        workspaceId={workspaceId}
+                        query={params.toString()}
+                        disabled={busy}
+                        onApply={(query) => {
+                            setSearchDraft({
+                                source: urlQuery,
+                                value: new URLSearchParams(query).get("q") ?? "",
+                            });
+                            setParams(new URLSearchParams(query), { replace: true });
+                            setAdvanced(null);
+                            setStageFilter("all");
+                            setFieldMatches(null);
+                            setFieldReset((n) => n + 1);
+                            setSelected([]);
+                            setBulkResult(null);
+                        }}
+                    />
+                </div>
             </div>
             {selecting && data && (
                 <BulkToolbar
@@ -829,6 +864,9 @@ export function TicketBoard({
             ) : view === "board" ? (
                 <>
                     <div className="kanban-view-tools">
+                        <span className="kanban-mobile-hint">
+                            Swipe to see stages, or jump to one.
+                        </span>
                         <Select<string>
                             aria-label="Jump to stage"
                             placeholder="Jump to stage"
@@ -852,6 +890,8 @@ export function TicketBoard({
                     <div
                         style={{ "--kanban-columns": boardStages.length } as React.CSSProperties}
                         className="kanban-board"
+                        role="region"
+                        tabIndex={0}
                         aria-label={workspaceId ? "Space board" : "Task board"}
                     >
                         {boardStages.map((stage) => {

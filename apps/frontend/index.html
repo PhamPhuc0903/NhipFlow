@@ -9,8 +9,14 @@
             // Set the saved theme before the first paint, including the system default.
             (() => {
                 let appearance = "system";
+                let density = "comfortable";
                 try {
                     appearance = localStorage.getItem("tm-appearance") || "system";
+                    if (
+                        JSON.parse(localStorage.getItem("tm-display-v1") || "null")?.density ===
+                        "compact"
+                    )
+                        density = "compact";
                 } catch {
                     // Storage can be unavailable.
                 }
@@ -18,6 +24,7 @@
                     appearance === "dark" ||
                     (appearance !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
                 document.documentElement.dataset.theme = dark ? "dark" : "light";
+                document.documentElement.dataset.density = density;
                 document.documentElement.style.colorScheme = dark ? "dark" : "light";
             })();
         </script>

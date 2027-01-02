@@ -7,7 +7,7 @@ import {
     LinkOutlined,
     RocketOutlined,
 } from "@ant-design/icons";
-import { Checkbox, Tag, Tooltip } from "antd";
+import { Checkbox, Select, Tag, Tooltip } from "antd";
 import type { SpaceWorkflow, Ticket, UpdateTicketInput, WorkspaceMember } from "@ticket/shared";
 import dayjs from "dayjs";
 import { Link } from "react-router-dom";
@@ -19,6 +19,7 @@ import {
     boardStatuses,
 } from "../tickets/TicketStatuses";
 import { deadlineState } from "./WorkspaceView";
+import { useMediaQuery } from "../../hooks/useMediaQuery";
 
 export type TicketSelection = {
     checked: boolean;
@@ -49,32 +50,60 @@ export function TicketTable({
     onSort: (value: string) => void;
     onUpdate: (ticket: Ticket, patch: UpdateTicketInput) => void;
 }) {
+    const mobile = useMediaQuery("(max-width: 767px)");
     const selecting = tickets.some((t) => selectionFor(t));
     const today = dayjs().format("YYYY-MM-DD");
     const sortHeading = (label: string, key: string) => (
         <th
+            role="columnheader"
+            className={key === "title" ? "ticket-table-main-heading" : undefined}
             scope="col"
             aria-sort={sort === key ? (key === "priority" ? "other" : "ascending") : undefined}
         >
-            <button
-                type="button"
-                className="ticket-table-sort"
-                aria-pressed={sort === key}
-                title={sort === key ? "Return to newest first" : "Sort by " + label.toLowerCase()}
-                onClick={() => onSort(sort === key ? "newest" : key)}
-            >
-                {label} {sort === key && <DownOutlined />}
-            </button>
+            {mobile ? (
+                label
+            ) : (
+                <button
+                    type="button"
+                    className="ticket-table-sort"
+                    aria-pressed={sort === key}
+                    title={
+                        sort === key ? "Return to newest first" : "Sort by " + label.toLowerCase()
+                    }
+                    onClick={() => onSort(sort === key ? "newest" : key)}
+                >
+                    {label} {sort === key && <DownOutlined />}
+                </button>
+            )}
         </th>
     );
     return (
         <div
-            className="ticket-table-container"
+            className={"ticket-table-container" + (mobile ? " ticket-table-mobile" : "")}
             role="region"
-            aria-label="Scrollable ticket list"
-            tabIndex={0}
+            aria-label={mobile ? "Ticket list" : "Scrollable ticket list"}
+            tabIndex={mobile ? undefined : 0}
         >
-            <table className="ticket-table" aria-label="Tickets">
+            {mobile && (
+                <div className="ticket-mobile-sort">
+                    <label htmlFor="ticket-mobile-sort">Sort by</label>
+                    <Select
+                        id="ticket-mobile-sort"
+                        aria-label="Sort ticket cards"
+                        virtual={false}
+                        value={sort}
+                        onChange={onSort}
+                        options={[
+                            { value: "newest", label: "Newest first" },
+                            { value: "oldest", label: "Oldest first" },
+                            { value: "due", label: "Deadline first" },
+                            { value: "priority", label: "Priority first" },
+                            { value: "title", label: "Title A–Z" },
+                        ]}
+                    />
+                </div>
+            )}
+            <table className="ticket-table" role="table" aria-label="Tickets">
                 <colgroup>
                     {selecting && <col className="ticket-table-check-col" />}
                     <col className="ticket-table-title-col" />
@@ -84,22 +113,32 @@ export function TicketTable({
                     <col className="ticket-table-due-col" />
                     <col className="ticket-table-work-col" />
                 </colgroup>
-                <thead>
-                    <tr>
+                <thead role="rowgroup">
+                    <tr role="row">
                         {selecting && (
-                            <th scope="col">
+                            <th
+                                role="columnheader"
+                                scope="col"
+                                className="ticket-table-selection-heading"
+                            >
                                 <span className="ticket-table-sr-only">Selection</span>
                             </th>
                         )}
                         {sortHeading("Ticket", "title")}
-                        <th scope="col">Status</th>
-                        <th scope="col">Assignees</th>
+                        <th role="columnheader" scope="col">
+                            Status
+                        </th>
+                        <th role="columnheader" scope="col">
+                            Assignees
+                        </th>
                         {sortHeading("Priority", "priority")}
                         {sortHeading("Due date", "due")}
-                        <th scope="col">Work</th>
+                        <th role="columnheader" scope="col">
+                            Work
+                        </th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody role="rowgroup">
                     {tickets.map((t) => {
                         const selection = selectionFor(t);
                         const deadline = deadlineState(t, today);
@@ -111,21 +150,24 @@ export function TicketTable({
                         return (
                             <tr
                                 key={t.id}
+                                role="row"
                                 className={selection?.checked ? "ticket-table-selected" : undefined}
                             >
                                 {selecting && (
-                                    <td>
+                                    <td role="cell" className="ticket-table-selection">
                                         {selection && (
                                             <Checkbox
                                                 aria-label={"Select " + t.title}
                                                 checked={selection.checked}
                                                 disabled={busy || selection.disabled}
                                                 onChange={(e) => selection.toggle(e.target.checked)}
-                                            />
+                                            >
+                                                {mobile ? "Select ticket" : undefined}
+                                            </Checkbox>
                                         )}
                                     </td>
                                 )}
-                                <th scope="row">
+                                <th role="rowheader" scope="row" className="ticket-table-main-cell">
                                     {showSpace && (
                                         <small className="ticket-table-space">
                                             {t.workspaceName}
@@ -144,13 +186,24 @@ export function TicketTable({
                                             ))}
                                             {t.tags.length > 3 && (
                                                 <Tooltip title={t.tags.slice(3).join(", ")}>
-                                                    <Tag>+{t.tags.length - 3}</Tag>
+                                                    <Tag
+                                                        tabIndex={0}
+                                                        aria-label={
+                                                            "Additional tags: " +
+                                                            t.tags.slice(3).join(", ")
+                                                        }
+                                                    >
+                                                        +{t.tags.length - 3}
+                                                    </Tag>
                                                 </Tooltip>
                                             )}
                                         </div>
                                     )}
                                 </th>
-                                <td>
+                                <td role="cell" className="ticket-table-status-cell">
+                                    <span className="ticket-mobile-label" aria-hidden="true">
+                                        Status
+                                    </span>
                                     {t.canMove && workflows[t.workspaceId] ? (
                                         <WorkflowTicketStatus
                                             ticket={t}
@@ -167,7 +220,10 @@ export function TicketTable({
                                         </span>
                                     )}
                                 </td>
-                                <td>
+                                <td role="cell" className="ticket-table-assignees-cell">
+                                    <span className="ticket-mobile-label" aria-hidden="true">
+                                        Assignees
+                                    </span>
                                     <AssigneeSelect
                                         members={members[t.workspaceId] ?? t.assigneeMembers}
                                         value={t.assignees}
@@ -179,7 +235,10 @@ export function TicketTable({
                                         <span className="ticket-table-muted">Unassigned</span>
                                     )}
                                 </td>
-                                <td>
+                                <td role="cell" className="ticket-table-priority-cell">
+                                    <span className="ticket-mobile-label" aria-hidden="true">
+                                        Priority
+                                    </span>
                                     <span
                                         className="ticket-table-priority"
                                         style={getPriorityAppearance(t.priority)}
@@ -187,7 +246,10 @@ export function TicketTable({
                                         <FlagFilled /> {t.priority}
                                     </span>
                                 </td>
-                                <td>
+                                <td role="cell" className="ticket-table-due-cell">
+                                    <span className="ticket-mobile-label" aria-hidden="true">
+                                        Due date
+                                    </span>
                                     {t.endDate ? (
                                         <span className={"ticket-table-deadline " + deadline}>
                                             <CalendarOutlined />{" "}
@@ -201,7 +263,10 @@ export function TicketTable({
                                         <span className="ticket-table-muted">No date</span>
                                     )}
                                 </td>
-                                <td>
+                                <td role="cell" className="ticket-table-work-cell">
+                                    <span className="ticket-mobile-label" aria-hidden="true">
+                                        Work
+                                    </span>
                                     <div className="ticket-table-work">
                                         {t.estimate != null && (
                                             <span title="Estimate">
