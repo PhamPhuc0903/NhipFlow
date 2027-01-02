@@ -21,14 +21,13 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { useWorkspaces } from "../spaces/WorkspaceContext";
 import { ticketApi, ticketError } from "../tickets/TicketApi";
-import { boardStatuses } from "../tickets/TicketStatuses";
+import { boardStatuses, priorityColors } from "../tickets/TicketStatuses";
 import "./Reports.css";
 
 const time = (minutes: number) =>
     (Math.round((minutes / 60) * 10) / 10).toLocaleString("en-US", { maximumFractionDigits: 1 }) +
     "h";
 const percent = (n: number, total: number) => (total ? Math.round((n / total) * 100) : 0);
-const priorities = { urgent: "#c34347", high: "#d97706", normal: "#5274cc", low: "#8b98a9" };
 
 export default function ReportsPage() {
     const { account } = useAuth();
@@ -293,7 +292,7 @@ export default function ReportsPage() {
                                                 <Progress
                                                     percent={percent(n, summary.active)}
                                                     showInfo={false}
-                                                    strokeColor={priorities[p]}
+                                                    strokeColor={priorityColors[p]}
                                                 />
                                                 <strong>{n}</strong>
                                             </Link>

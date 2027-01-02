@@ -2,7 +2,7 @@
     min-height: 100dvh;
     display: grid;
     place-items: center;
-    background: var(--tm-bg-f5f7fb);
+    background: var(--tm-canvas);
     color: var(--tm-ink);
     padding: 30px 16px;
 }
@@ -13,10 +13,10 @@
     width: 100%;
     max-width: 460px;
     padding: 32px;
-    background: var(--tm-bg-white);
+    background: var(--tm-surface);
     border: 1px solid var(--border-color);
-    border-radius: 12px;
-    box-shadow: 0 5px 25px #2234540b;
+    border-radius: var(--tm-card-radius);
+    box-shadow: var(--tm-shadow);
 }
 .login-brand {
     display: flex;
@@ -33,7 +33,7 @@
     flex: 0 0 32px;
     border-radius: 8px;
     background: var(--tm-brand-solid, var(--tm-brand));
-    color: white;
+    color: var(--tm-on-brand);
     display: grid;
     place-items: center;
     font-size: 17px;
@@ -50,7 +50,7 @@
     color: var(--tm-ink);
 }
 .login-heading p {
-    font-size: 13px;
+    font-size: var(--font-size-base);
     color: var(--tm-muted);
     line-height: 1.5;
 }
@@ -73,7 +73,7 @@
 }
 .login-form .ant-input,
 .login-form .ant-input-affix-wrapper {
-    min-height: 42px;
+    min-height: var(--tm-touch-height);
     padding-inline: 12px;
 }
 .login-form .ant-input-affix-wrapper .ant-input {
@@ -81,7 +81,7 @@
     padding-inline: 0;
 }
 .login-form .ant-btn {
-    height: 42px;
+    height: var(--tm-touch-height);
 }
 .login-google {
     display: block;
@@ -89,7 +89,7 @@
 }
 .login-forgot {
     align-self: center;
-    font-size: 13px;
+    font-size: var(--font-size-base);
     text-decoration: none;
 }
 .login-forgot:hover {

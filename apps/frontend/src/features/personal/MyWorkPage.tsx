@@ -24,7 +24,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { useLiveRevision } from "../realtime/LiveStore";
 import { ticketApi, ticketError } from "../tickets/TicketApi";
-import { boardStatuses, priorities } from "../tickets/TicketStatuses";
+import { boardStatuses, priorities, getStatusColor } from "../tickets/TicketStatuses";
 import {
     changeNotification,
     listNotifications,
@@ -321,10 +321,10 @@ export default function MyWorkPage() {
                                     <span className="personal-status">
                                         <i
                                             style={{
-                                                background:
-                                                    t.workflowStage?.color ??
-                                                    boardStatuses.find((s) => s.value === t.status)
-                                                        ?.color,
+                                                background: getStatusColor(
+                                                    t.status,
+                                                    t.workflowStage,
+                                                ),
                                             }}
                                         />
                                         {t.workflowStage?.label ??

@@ -2,7 +2,7 @@
     min-height: 100%;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    background: var(--ant-color-bg-container, var(--tm-bg-fff));
+    background: var(--tm-canvas);
     color: var(--ant-color-text, var(--tm-fg-202531));
 }
 .detail-layout.with-comments {
@@ -36,8 +36,8 @@
     border-color: transparent;
 }
 .detail-inline.ant-input:focus {
-    border-color: var(--ant-color-primary, #1677ff);
-    box-shadow: 0 0 0 2px rgba(22, 119, 255, 0.1);
+    border-color: var(--tm-focus);
+    box-shadow: 0 0 0 2px var(--tm-accent);
 }
 .detail-inline.ant-input:disabled {
     cursor: default;
@@ -162,7 +162,7 @@
     white-space: pre-wrap;
 }
 .detail-description .detail-inline.ant-input:focus {
-    border-color: var(--ant-color-primary, #1677ff);
+    border-color: var(--tm-focus);
 }
 .detail-comments {
     display: flex;
@@ -231,8 +231,8 @@
     font-size: 12px;
     line-height: 1.55;
     border: 1px solid var(--ant-color-border-secondary, var(--tm-border-e5e7eb));
-    border-radius: 7px;
-    background: var(--ant-color-bg-container, var(--tm-bg-fff));
+    border-radius: var(--tm-radius);
+    background: var(--tm-surface);
     padding: 11px;
 }
 .detail-comment .ant-btn {
@@ -255,7 +255,7 @@
     padding: 14px;
     display: grid;
     gap: 8px;
-    background: var(--ant-color-bg-container, var(--tm-bg-fff));
+    background: var(--tm-surface);
 }
 .detail-compose-actions {
     display: flex;
@@ -380,6 +380,7 @@
 }
 .detail-compose-actions .ant-btn-primary:not(:disabled) {
     background: var(--tm-brand);
+    color: var(--tm-on-brand);
 }
 .detail-save-state:empty {
     min-height: 0;

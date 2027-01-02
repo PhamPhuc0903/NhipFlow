@@ -8,7 +8,7 @@ import { Alert, Button, Drawer, Empty, Spin, Tag } from "antd";
 import type { PersonalEvent, ScheduleItem } from "@ticket/shared";
 import dayjs, { type Dayjs } from "dayjs";
 import { Link } from "react-router-dom";
-import { boardStatuses } from "../tickets/TicketStatuses";
+import { boardStatuses, getStatusColor } from "../tickets/TicketStatuses";
 import { estimateText } from "../tickets/TicketEstimate";
 import { eventDayLabel, scheduleTicketPath } from "./ScheduleModel";
 
@@ -136,7 +136,12 @@ export function ScheduleDayDrawer({
                                         <Tag>
                                             <span
                                                 className="schedule-event-dot"
-                                                style={{ background: stage.color }}
+                                                style={{
+                                                    background: getStatusColor(
+                                                        status,
+                                                        event.extendedProps.workflowStage,
+                                                    ),
+                                                }}
                                             />{" "}
                                             {stage.label}
                                         </Tag>

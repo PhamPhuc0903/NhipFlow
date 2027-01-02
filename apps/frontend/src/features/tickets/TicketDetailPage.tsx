@@ -49,21 +49,13 @@ import { TicketAttachments } from "../attachments/TicketAttachments";
 import { TicketCustomFields } from "../fields/TicketCustomFields";
 import { TicketExecutionPanel } from "../agile/TicketExecutionPanel";
 import { TicketComments } from "./TicketComments";
-import { priorities } from "./TicketStatuses";
+import { priorities, getStatusAppearance } from "./TicketStatuses";
 import { DEFAULT_SPACE_WORKFLOW, allowsMove } from "@ticket/shared";
 import { spaceWorkflowApi } from "../spaceWorkflows/SpaceWorkflowApi";
 import { ShareButton } from "../resources/ShareButton";
 import { useTicketTabs } from "./TicketTabContext";
 import "../tasks/Tasks.css";
 import "./TicketDetail.css";
-
-function stageTextColor(hex: string) {
-    const rgb = [1, 3, 5]
-        .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
-        .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
-    const luminance = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
-    return luminance > 0.179 ? "#000000" : "#ffffff";
-}
 
 function Field({ icon, label, children }: { icon: ReactNode; label: string; children: ReactNode }) {
     return (
@@ -371,10 +363,7 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
                         <div className="detail-status-controls">
                             <div
                                 className="detail-stage"
-                                style={{
-                                    backgroundColor: stage.color,
-                                    color: stageTextColor(stage.color),
-                                }}
+                                style={getStatusAppearance(stage.category, stage)}
                             >
                                 <Dropdown
                                     trigger={["click"]}

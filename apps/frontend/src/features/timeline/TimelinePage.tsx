@@ -37,7 +37,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { useWorkspaces } from "../spaces/WorkspaceContext";
 import { ticketApi, ticketError } from "../tickets/TicketApi";
-import { boardStatuses } from "../tickets/TicketStatuses";
+import { boardStatuses, getStatusColor, getStatusAppearance } from "../tickets/TicketStatuses";
 import { timelineApi } from "./TimelineApi";
 import "./Timeline.css";
 
@@ -46,13 +46,6 @@ type Row = { ticket: Ticket; span: Span };
 const ROW_HEIGHT = 56,
     HEADER_HEIGHT = 66,
     PAGE_SIZE = 50;
-const statusColors: Record<Status, string> = {
-    open: "#8495ae",
-    "in progress": "#4578c9",
-    "in review": "#ad7829",
-    done: "#32978b",
-    completed: "#268552",
-};
 const fmt = (d: string) => dayjs(d).format("MMM D, YYYY");
 function DatesModal({
     ticket,
@@ -230,8 +223,7 @@ function TimelineChart({
                                 <span>
                                     <i
                                         style={{
-                                            background:
-                                                t.workflowStage?.color ?? statusColors[t.status],
+                                            background: getStatusColor(t.status, t.workflowStage),
                                         }}
                                     />
                                     {t.workspaceName}
@@ -267,8 +259,7 @@ function TimelineChart({
                                         className="timeline-milestone"
                                         style={{
                                             left: (span.start + 0.5) * width,
-                                            background:
-                                                t.workflowStage?.color ?? statusColors[t.status],
+                                            background: getStatusColor(t.status, t.workflowStage),
                                         }}
                                     />
                                 ) : (
@@ -285,8 +276,8 @@ function TimelineChart({
                                                 10,
                                                 (span.end - span.start + 1) * width - 6,
                                             ),
-                                            background:
-                                                t.workflowStage?.color ?? statusColors[t.status],
+                                            ...getStatusAppearance(t.status, t.workflowStage),
+                                            borderColor: getStatusColor(t.status, t.workflowStage),
                                         }}
                                     >
                                         <span>{t.title}</span>

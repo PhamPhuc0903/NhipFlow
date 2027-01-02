@@ -29,7 +29,7 @@
     flex: 0 0 31px;
     border-radius: 8px;
     background: var(--tm-brand-solid, var(--tm-brand));
-    color: white;
+    color: var(--tm-on-brand);
     display: grid;
     place-items: center;
     font-size: 17px;
@@ -38,8 +38,8 @@
     min-width: 0;
 }
 .workspace-name {
-    font-size: 12px;
-    font-weight: 700;
+    font-size: 14px;
+    font-weight: 650;
     color: var(--tm-ink);
     letter-spacing: -0.15px;
     white-space: nowrap;
@@ -47,7 +47,7 @@
     text-overflow: ellipsis;
 }
 .workspace-member {
-    font-size: 11px;
+    font-size: 12px;
     color: var(--tm-muted);
     overflow: hidden;
     text-overflow: ellipsis;
@@ -63,8 +63,8 @@
 }
 .navigation_block-name {
     text-transform: uppercase;
-    font-size: 10px;
-    letter-spacing: 0.8px;
+    font-size: 11px;
+    letter-spacing: 0.65px;
     color: var(--tm-muted);
     font-weight: 650;
     margin: 0 9px 9px;
@@ -75,7 +75,7 @@
 }
 .navigation-item {
     position: relative;
-    border-radius: 6px;
+    border-radius: var(--tm-radius);
     margin: 3px 0;
 }
 .navigation-item a {
@@ -84,20 +84,20 @@
     gap: 10px;
     min-height: 39px;
     padding: 8px 10px;
-    color: var(--tm-fg-42526a);
+    color: var(--tm-muted);
     text-decoration: none;
     min-width: 0;
-    border-radius: 6px;
-    font-size: 13px;
+    border-radius: var(--tm-radius);
+    font-size: var(--font-size-base);
 }
 .navigation-item:hover {
-    background: var(--tm-bg-eaf0f6);
+    background: var(--tm-fill);
 }
 .navigation-item.active {
     background: var(--active-background);
 }
 .navigation-item.active a {
-    color: var(--tm-fg-25469e);
+    color: var(--tm-brand);
     font-weight: 650;
 }
 .navigation-item.active::before {
@@ -125,11 +125,11 @@
 .navigation-spaces {
     margin: 4px 0 8px 17px;
     padding-left: 7px;
-    border-left: 1px solid var(--tm-border-d9e1ec);
+    border-left: 1px solid var(--tm-border);
 }
 .navigation-space a {
     min-height: 33px;
-    font-size: 12px;
+    font-size: var(--font-size-small);
     gap: 8px;
 }
 .navigation-space .anticon {
