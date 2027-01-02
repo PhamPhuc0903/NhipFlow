@@ -1,3 +1,5 @@
+import { displayStage } from "../../i18n/Locale";
+import { useLocale } from "../../i18n/LocaleContext";
 import { CustomFieldFilter, type MatchResult } from "../fields/CustomFieldFilter";
 import { useLiveRevision } from "../realtime/LiveStore";
 import {
@@ -58,6 +60,7 @@ export function TicketBoard({
     workspaceId?: string;
     accountId: string;
 }) {
+    const { t: tr } = useLocale();
     const [snapshot, setData] = useState<{
         tickets: Ticket[];
         members: Record<string, WorkspaceMember[]>;
@@ -358,62 +361,62 @@ export function TicketBoard({
               }
             : undefined;
     const chips = activeViewFilters(params, {
-        q: { name: "Search" },
+        q: { name: tr("Search") },
         scope: {
-            name: "Scope",
+            name: tr("Scope"),
             values: [
-                { value: "assigned", label: "Assigned to me" },
-                { value: "created", label: "Created by me" },
+                { value: "assigned", label: tr("Assigned to me") },
+                { value: "created", label: tr("Created by me") },
             ],
         },
         priority: {
-            name: "Priority",
+            name: tr("Priority"),
             values: [
-                { value: "low", label: "Low" },
-                { value: "normal", label: "Normal" },
-                { value: "high", label: "High" },
-                { value: "urgent", label: "Urgent" },
+                { value: "low", label: tr("Low") },
+                { value: "normal", label: tr("Normal") },
+                { value: "high", label: tr("High") },
+                { value: "urgent", label: tr("Urgent") },
             ],
         },
         status: {
-            name: "Status",
+            name: tr("Status"),
             values: [
-                { value: "active", label: "Active" },
-                ...boardStatuses.map((s) => ({ value: s.value, label: s.label })),
+                { value: "active", label: tr("Active") },
+                ...boardStatuses.map((s) => ({ value: s.value, label: tr(s.label) })),
             ],
         },
         due: {
-            name: "Deadline",
+            name: tr("Deadline"),
             values: [
-                { value: "overdue", label: "Overdue" },
-                { value: "today", label: "Today" },
-                { value: "next7", label: "Next 7 days" },
-                { value: "none", label: "No due date" },
+                { value: "overdue", label: tr("Overdue") },
+                { value: "today", label: tr("Today") },
+                { value: "next7", label: tr("Next 7 days") },
+                { value: "none", label: tr("No due date") },
             ],
         },
         sprint: {
-            name: "Sprint",
-            values: [{ value: "backlog", label: "Backlog" }, ...sprintOptions],
+            name: tr("Sprint"),
+            values: [{ value: "backlog", label: tr("Backlog") }, ...sprintOptions],
         },
-        ...(!workspaceId ? { space: { name: "Space", values: spaceOptions } } : {}),
+        ...(!workspaceId ? { space: { name: tr("Space"), values: spaceOptions } } : {}),
         assignee: {
-            name: "Assignee",
-            values: [{ value: "unassigned", label: "Unassigned" }, ...assigneeOptions],
+            name: tr("Assignee"),
+            values: [{ value: "unassigned", label: tr("Unassigned") }, ...assigneeOptions],
         },
         blocked: {
-            name: "Dependency",
+            name: tr("Dependency"),
             values: [
-                { value: "yes", label: "Blocked" },
-                { value: "no", label: "Not blocked" },
+                { value: "yes", label: tr("Blocked") },
+                { value: "no", label: tr("Not blocked") },
             ],
         },
         sort: {
-            name: "Sort",
+            name: tr("Sort"),
             values: [
-                { value: "oldest", label: "Oldest first" },
-                { value: "due", label: "Deadline first" },
-                { value: "priority", label: "Priority first" },
-                { value: "title", label: "Title A–Z" },
+                { value: "oldest", label: tr("Oldest first") },
+                { value: "due", label: tr("Deadline first") },
+                { value: "priority", label: tr("Priority first") },
+                { value: "title", label: tr("Title A–Z") },
             ],
         },
     });
@@ -452,9 +455,11 @@ export function TicketBoard({
         return (
             <EmptyState
                 icon={<FolderOutlined />}
-                title="Create a Space to start tracking work"
-                description="Organize tickets by project, manage members and track progress in your first Space."
-                actions={<NewSpaceButton type="primary" label="Create a space" />}
+                title={tr("Create a Space to start tracking work")}
+                description={tr(
+                    "Organize tickets by project, manage members and track progress in your first Space.",
+                )}
+                actions={<NewSpaceButton type="primary" label={tr("Create a space")} />}
             />
         );
     }
@@ -465,24 +470,33 @@ export function TicketBoard({
             >
                 <div className="tasks-viewbar">
                     <Segmented<"board" | "list">
-                        aria-label="View mode"
+                        aria-label={tr("View mode")}
                         value={view}
                         onChange={(v) => setFilter("view", v, "board")}
                         options={[
-                            { value: "board", label: "Board", icon: <AppstoreOutlined /> },
-                            { value: "list", label: "List", icon: <BarsOutlined /> },
+                            { value: "board", label: tr("Board"), icon: <AppstoreOutlined /> },
+                            { value: "list", label: tr("List"), icon: <BarsOutlined /> },
                         ]}
                     />
                     <span className="tasks-result-count" role="status">
                         {data
-                            ? `${tickets.length} ${tickets.length === 1 ? "ticket" : "tickets"}${filtered ? ` of ${data.tickets.length}` : ""}`
+                            ? tr(
+                                  filtered
+                                      ? tickets.length === 1
+                                          ? "{count} ticket of {total}"
+                                          : "{count} tickets of {total}"
+                                      : tickets.length === 1
+                                        ? "{count} ticket"
+                                        : "{count} tickets",
+                                  { count: tickets.length, total: data.tickets.length },
+                              )
                             : ""}
                     </span>
                     <div className="tasks-toolbar-end">
                         {!workspaceId && (
                             <NewSpaceButton
                                 disabled={busy || Boolean(creating)}
-                                label={workspaces.length ? "New space" : "Create space"}
+                                label={workspaces.length ? tr("New space") : tr("Create space")}
                             />
                         )}
                         <Button
@@ -495,7 +509,7 @@ export function TicketBoard({
                                 setBulkResult(null);
                             }}
                         >
-                            {selecting ? "Exit selection" : "Select tickets"}
+                            {selecting ? tr("Exit selection") : tr("Select tickets")}
                         </Button>
                         <Button
                             type="primary"
@@ -506,7 +520,7 @@ export function TicketBoard({
                                 if (stage) setCreating(stageKey(stage));
                             }}
                         >
-                            New ticket
+                            {tr("New ticket")}
                         </Button>
                     </div>
                 </div>
@@ -519,8 +533,8 @@ export function TicketBoard({
                         onChange={(event) => setQuery(event.target.value)}
                         onBlur={commitQuery}
                         onPressEnter={commitQuery}
-                        placeholder="Search tickets"
-                        aria-label="Search tickets"
+                        placeholder={tr("Search tickets")}
+                        aria-label={tr("Search tickets")}
                     />
                     <Button
                         className="tasks-mobile-filter-toggle"
@@ -529,7 +543,7 @@ export function TicketBoard({
                         aria-controls="tasks-filter-options tasks-custom-filter tasks-advanced-options tasks-saved-views"
                         onClick={() => setMobileFiltersOpen((open) => !open)}
                     >
-                        Filters
+                        {tr("Filters")}
                         {chips.length +
                             Number(stageFilter !== "all") +
                             Number(Boolean(fieldMatches)) >
@@ -543,41 +557,44 @@ export function TicketBoard({
                     </Button>
                     <div id="tasks-filter-options" className="tasks-filter-options">
                         <Select<Scope>
-                            aria-label="Task scope"
+                            aria-label={tr("Task scope")}
                             value={scope}
                             onChange={setScope}
                             options={[
-                                { value: "all", label: "All tickets" },
-                                { value: "assigned", label: "Assigned to me" },
-                                { value: "created", label: "Created by me" },
+                                { value: "all", label: tr("All tickets") },
+                                { value: "assigned", label: tr("Assigned to me") },
+                                { value: "created", label: tr("Created by me") },
                             ]}
                         />
                         <Select<Priority | "all">
                             virtual={false}
-                            aria-label="Filter priority"
+                            aria-label={tr("Filter priority")}
                             value={priority}
                             onChange={setPriority}
                             options={[
-                                { value: "all", label: "All priorities" },
-                                { value: "urgent", label: "Urgent" },
-                                { value: "high", label: "High" },
-                                { value: "normal", label: "Normal" },
-                                { value: "low", label: "Low" },
+                                { value: "all", label: tr("All priorities") },
+                                { value: "urgent", label: tr("Urgent") },
+                                { value: "high", label: tr("High") },
+                                { value: "normal", label: tr("Normal") },
+                                { value: "low", label: tr("Low") },
                             ]}
                         />
                         <Select
-                            aria-label="Filter status"
+                            aria-label={tr("Filter status")}
                             value={statusFilter}
                             onChange={(v) => setFilter("status", v, "all")}
                             options={[
-                                { value: "all", label: "All status categories" },
-                                { value: "active", label: "Not completed" },
-                                ...boardStatuses.map((s) => ({ value: s.value, label: s.label })),
+                                { value: "all", label: tr("All status categories") },
+                                { value: "active", label: tr("Not completed") },
+                                ...boardStatuses.map((s) => ({
+                                    value: s.value,
+                                    label: tr(s.label),
+                                })),
                             ]}
                         />
                         {workflow && workflow.revision > 0 && (
                             <Select
-                                aria-label="Filter workflow stage"
+                                aria-label={tr("Filter workflow stage")}
                                 value={stageFilter}
                                 onChange={(v) => {
                                     setStageFilter(v);
@@ -585,47 +602,50 @@ export function TicketBoard({
                                     setBulkResult(null);
                                 }}
                                 options={[
-                                    { value: "all", label: "All stages" },
+                                    { value: "all", label: tr("All stages") },
                                     ...workflow.stages.map((s) => ({
                                         value: s.id,
-                                        label: s.label,
+                                        label: displayStage(s, tr),
                                     })),
                                     ...(stageFilter !== "all" &&
                                     !workflow.stages.some((s) => s.id === stageFilter)
-                                        ? [{ value: stageFilter, label: "Removed stage" }]
+                                        ? [{ value: stageFilter, label: tr("Removed stage") }]
                                         : []),
                                 ]}
                             />
                         )}
                         <Select
-                            aria-label="Filter deadline"
+                            aria-label={tr("Filter deadline")}
                             value={dueFilter}
                             onChange={(v) => setFilter("due", v, "all")}
                             options={[
-                                { value: "all", label: "All deadlines" },
-                                { value: "overdue", label: "Overdue" },
-                                { value: "today", label: "Due today" },
-                                { value: "next7", label: "Due within 7 days" },
-                                { value: "none", label: "No due date" },
+                                { value: "all", label: tr("All deadlines") },
+                                { value: "overdue", label: tr("Overdue") },
+                                { value: "today", label: tr("Due today") },
+                                { value: "next7", label: tr("Due within 7 days") },
+                                { value: "none", label: tr("No due date") },
                             ]}
                         />
                         <Select
-                            aria-label="Filter sprint"
+                            aria-label={tr("Filter sprint")}
                             value={sprintFilter}
                             onChange={(value) => setFilter("sprint", value, "all")}
                             options={[
-                                { value: "all", label: "All sprints" },
-                                { value: "backlog", label: "Backlog" },
+                                { value: "all", label: tr("All sprints") },
+                                { value: "backlog", label: tr("Backlog") },
                                 ...sprintOptions,
                             ]}
                         />
                         {!workspaceId && (
                             <Select
                                 virtual={false}
-                                aria-label="Filter space"
+                                aria-label={tr("Filter space")}
                                 value={spaceFilter}
                                 onChange={setSpaceFilter}
-                                options={[{ value: "all", label: "All spaces" }, ...spaceOptions]}
+                                options={[
+                                    { value: "all", label: tr("All spaces") },
+                                    ...spaceOptions,
+                                ]}
                             />
                         )}
                         <Button
@@ -635,7 +655,8 @@ export function TicketBoard({
                             aria-controls="tasks-advanced-options"
                             onClick={() => setAdvanced(!showAdvanced)}
                         >
-                            More filters{advancedCount ? " (" + advancedCount + ")" : ""}
+                            {tr("More filters")}
+                            {advancedCount ? " (" + advancedCount + ")" : ""}
                         </Button>
                         {(filtered || sort !== "newest") && (
                             <Button
@@ -643,14 +664,14 @@ export function TicketBoard({
                                 icon={<FilterOutlined />}
                                 onClick={() => clearFilters()}
                             >
-                                Clear filters
+                                {tr("Clear filters")}
                             </Button>
                         )}
                     </div>
                     <Button
                         type="text"
-                        title="Refresh tickets"
-                        aria-label="Refresh tickets"
+                        title={tr("Refresh tickets")}
+                        aria-label={tr("Refresh tickets")}
                         icon={<ReloadOutlined />}
                         disabled={busy}
                         onClick={() => setReload((n) => n + 1)}
@@ -660,37 +681,37 @@ export function TicketBoard({
                     {showAdvanced && (
                         <div className="tasks-toolbar tasks-advanced">
                             <Select
-                                aria-label="Filter assignee"
+                                aria-label={tr("Filter assignee")}
                                 showSearch
                                 optionFilterProp="label"
                                 value={assigneeFilter}
                                 onChange={(v) => setFilter("assignee", v, "all")}
                                 options={[
-                                    { value: "all", label: "All assignees" },
-                                    { value: "unassigned", label: "Unassigned" },
+                                    { value: "all", label: tr("All assignees") },
+                                    { value: "unassigned", label: tr("Unassigned") },
                                     ...assigneeOptions,
                                 ]}
                             />
                             <Select
-                                aria-label="Filter blocked"
+                                aria-label={tr("Filter blocked")}
                                 value={blockedFilter}
                                 onChange={(v) => setFilter("blocked", v, "all")}
                                 options={[
-                                    { value: "all", label: "All dependencies" },
-                                    { value: "yes", label: "Blocked" },
-                                    { value: "no", label: "Not blocked" },
+                                    { value: "all", label: tr("All dependencies") },
+                                    { value: "yes", label: tr("Blocked") },
+                                    { value: "no", label: tr("Not blocked") },
                                 ]}
                             />
                             <Select
-                                aria-label="Sort tickets"
+                                aria-label={tr("Sort tickets")}
                                 value={sort}
                                 onChange={(v) => setFilter("sort", v, "newest")}
                                 options={[
-                                    { value: "newest", label: "Newest first" },
-                                    { value: "oldest", label: "Oldest first" },
-                                    { value: "due", label: "Deadline first" },
-                                    { value: "priority", label: "Priority first" },
-                                    { value: "title", label: "Title A–Z" },
+                                    { value: "newest", label: tr("Newest first") },
+                                    { value: "oldest", label: tr("Oldest first") },
+                                    { value: "due", label: tr("Deadline first") },
+                                    { value: "priority", label: tr("Priority first") },
+                                    { value: "title", label: tr("Title A–Z") },
                                 ]}
                             />
                         </div>
@@ -706,7 +727,7 @@ export function TicketBoard({
                     )}
                 </div>
                 {(chips.length > 0 || stageFilter !== "all" || fieldMatches) && (
-                    <div className="tasks-active-filters" aria-label="Applied filters">
+                    <div className="tasks-active-filters" aria-label={tr("Applied filters")}>
                         {chips.map(({ key, label }) => (
                             <Button
                                 key={key}
@@ -714,7 +735,7 @@ export function TicketBoard({
                                 className="task-filter-chip"
                                 icon={<CloseOutlined />}
                                 iconPosition="end"
-                                aria-label={"Remove " + label}
+                                aria-label={tr("Remove {name}", { name: label })}
                                 title={label}
                                 onClick={() => {
                                     if (key === "q") {
@@ -738,16 +759,20 @@ export function TicketBoard({
                                 className="task-filter-chip"
                                 icon={<CloseOutlined />}
                                 iconPosition="end"
-                                aria-label="Remove stage filter"
+                                aria-label={tr("Remove stage filter")}
                                 onClick={() => {
                                     setStageFilter("all");
                                     setSelected([]);
                                     setBulkResult(null);
                                 }}
                             >
-                                Stage:{" "}
-                                {workflow?.stages.find((s) => s.id === stageFilter)?.label ??
-                                    "Unavailable"}
+                                {tr("Stage:")}{" "}
+                                {workflow?.stages.find((s) => s.id === stageFilter)
+                                    ? displayStage(
+                                          workflow.stages.find((s) => s.id === stageFilter),
+                                          tr,
+                                      )
+                                    : tr("Unavailable")}
                             </Button>
                         )}
                         {fieldMatches && (
@@ -763,7 +788,7 @@ export function TicketBoard({
                                     setBulkResult(null);
                                 }}
                             >
-                                Custom fields
+                                {tr("Custom fields")}
                             </Button>
                         )}
                     </div>
@@ -820,7 +845,7 @@ export function TicketBoard({
                             disabled={busy}
                             onClick={() => setReload((n) => n + 1)}
                         >
-                            Retry
+                            {tr("Retry")}
                         </Button>
                     }
                 />
@@ -828,17 +853,17 @@ export function TicketBoard({
             {data && !error && workspaces.length > 0 && !tickets.length && !creating && (
                 <EmptyState
                     icon={filtered ? <SearchOutlined /> : <CheckSquareOutlined />}
-                    title={filtered ? "No tickets match this view" : "No tickets yet"}
+                    title={filtered ? tr("No tickets match this view") : tr("No tickets yet")}
                     description={
                         filtered
-                            ? "Try clearing filters to see more work."
+                            ? tr("Try clearing filters to see more work.")
                             : writable
-                              ? "Create a ticket to track an actionable piece of work."
-                              : "You can view tickets here once a Space member adds them."
+                              ? tr("Create a ticket to track an actionable piece of work.")
+                              : tr("You can view tickets here once a Space member adds them.")
                     }
                     actions={
                         filtered ? (
-                            <Button onClick={() => clearFilters()}>Clear filters</Button>
+                            <Button onClick={() => clearFilters()}>{tr("Clear filters")}</Button>
                         ) : writable ? (
                             <Button
                                 type="primary"
@@ -849,10 +874,10 @@ export function TicketBoard({
                                     if (stage) setCreating(stageKey(stage));
                                 }}
                             >
-                                Create a ticket
+                                {tr("Create a ticket")}
                             </Button>
                         ) : (
-                            <Link to="/spaces">View spaces</Link>
+                            <Link to="/spaces">{tr("View spaces")}</Link>
                         )
                     }
                 />
@@ -865,15 +890,15 @@ export function TicketBoard({
                 <>
                     <div className="kanban-view-tools">
                         <span className="kanban-mobile-hint">
-                            Swipe to see stages, or jump to one.
+                            {tr("Swipe to see stages, or jump to one.")}
                         </span>
                         <Select<string>
-                            aria-label="Jump to stage"
-                            placeholder="Jump to stage"
+                            aria-label={tr("Jump to stage")}
+                            placeholder={tr("Jump to stage")}
                             value={undefined}
                             options={boardStages.map((stage) => ({
                                 value: stageKey(stage),
-                                label: stage.label,
+                                label: displayStage(stage, tr),
                             }))}
                             onChange={(value) => {
                                 if (!value) return;
@@ -892,10 +917,10 @@ export function TicketBoard({
                         className="kanban-board"
                         role="region"
                         tabIndex={0}
-                        aria-label={workspaceId ? "Space board" : "Task board"}
+                        aria-label={workspaceId ? tr("Space board") : tr("Task board")}
                     >
                         {boardStages.map((stage) => {
-                            const { label } = stage;
+                            const label = displayStage(stage, tr);
                             const color = getStatusColor(stage.category, stage);
                             const value = stageKey(stage);
                             const list = tickets.filter((t) =>
@@ -964,7 +989,7 @@ export function TicketBoard({
                                                         ? "kanban-wip over-limit"
                                                         : "kanban-wip"
                                                 }
-                                                title="Visible tickets / WIP limit"
+                                                title={tr("Visible tickets / WIP limit")}
                                             >
                                                 {visibleCount}/{stage.wipLimit}
                                             </span>
@@ -984,7 +1009,7 @@ export function TicketBoard({
                                             }
                                             title={
                                                 workflow?.transitions && stage.category !== "open"
-                                                    ? "New tickets start in an Open stage"
+                                                    ? tr("New tickets start in an Open stage")
                                                     : undefined
                                             }
                                             onClick={() => setCreating(value)}
@@ -994,7 +1019,9 @@ export function TicketBoard({
                                     {list.map(renderCard)}
                                     {!list.length && creating !== value && (
                                         <div className="kanban-empty">
-                                            {filtered ? "No matching tickets" : "No tickets"}
+                                            {filtered
+                                                ? tr("No matching tickets")
+                                                : tr("No tickets")}
                                         </div>
                                     )}
                                 </section>

@@ -1,3 +1,5 @@
+import dayjs from "dayjs";
+import { useLocale } from "../../i18n/LocaleContext";
 import { Alert, Button, Input, Popconfirm, Select, Space, Tag } from "antd";
 import { useEffect, useState } from "react";
 import type {
@@ -29,45 +31,56 @@ const stateLabel: Record<SlaState, string> = {
 };
 const approvalColor = { none: "default", pending: "gold", approved: "green", rejected: "red" };
 const nice = (s: string) =>
-    new Date(s).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+    new Date(s).toLocaleString(dayjs.locale() === "vi" ? "vi-VN" : "en-US", {
+        dateStyle: "medium",
+        timeStyle: "short",
+    });
 
 export function GovernanceBadges({ value }: { value: RequestGovernanceSummary | null }) {
+    const { t: tr } = useLocale();
     if (!value) return null;
     return (
         <div className="request-governance-badges">
             {value.approvalState !== "none" && (
                 <Tag color={approvalColor[value.approvalState]}>
                     {value.canDecide
-                        ? "Approval needed"
+                        ? tr("Approval needed")
                         : value.approvalState === "pending"
-                          ? "Awaiting approval"
+                          ? tr("Awaiting approval")
                           : value.approvalState === "approved"
-                            ? "Approved"
-                            : "Rejected"}
+                            ? tr("Approved")
+                            : tr("Rejected")}
                 </Tag>
             )}
             {value.response && (
                 <Tag color={colors[value.response.state]}>
-                    Response: {stateLabel[value.response.state]}
+                    {tr("Response:")} {stateLabel[value.response.state]}
                 </Tag>
             )}
             {value.resolution && (
                 <Tag color={colors[value.resolution.state]}>
-                    Resolution: {stateLabel[value.resolution.state]}
+                    {tr("Resolution:")} {stateLabel[value.resolution.state]}
                 </Tag>
             )}
         </div>
     );
 }
 function Clock({ label, value }: { label: string; value: SlaClock }) {
+    const { t: tr } = useLocale();
     return (
         <div className="request-clock">
             <div>
                 <strong>{label}</strong>
                 <Tag color={colors[value.state]}>{stateLabel[value.state]}</Tag>
             </div>
-            <span>Due {nice(value.dueAt)}</span>
-            {value.finishedAt && <span>Finished {nice(value.finishedAt)}</span>}
+            <span>
+                {tr("Due")} {nice(value.dueAt)}
+            </span>
+            {value.finishedAt && (
+                <span>
+                    {tr("Finished")} {nice(value.finishedAt)}
+                </span>
+            )}
         </div>
     );
 }
@@ -80,6 +93,7 @@ export function RequestGovernancePanel({
     data: RequestDetail;
     changed: (r: RequestDetail) => void;
 }) {
+    const { t: tr } = useLocale();
     const g = data.governance;
     const [comment, setComment] = useState("");
     const [busy, setBusy] = useState(false);
@@ -133,7 +147,7 @@ export function RequestGovernancePanel({
             {g.approvalState !== "none" && (
                 <>
                     <div className="request-section-head">
-                        <h3>Approvals</h3>
+                        <h3>{tr("Approvals")}</h3>
                         <GovernanceBadges value={{ ...g, response: null, resolution: null }} />
                     </div>
                     {g.steps.map((step, i) => (
@@ -152,10 +166,10 @@ export function RequestGovernancePanel({
                                 >
                                     {step.decision ??
                                         (i === index && g.approvalState === "pending"
-                                            ? "Awaiting decision"
+                                            ? tr("Awaiting decision")
                                             : g.approvalState === "rejected"
-                                              ? "Not reached"
-                                              : "Waiting")}
+                                              ? tr("Not reached")
+                                              : tr("Waiting"))}
                                 </Tag>
                                 {step.decidedAt && <small>{nice(step.decidedAt)}</small>}
                                 {step.comment && <p>{step.comment}</p>}
@@ -165,8 +179,8 @@ export function RequestGovernancePanel({
                     {g.canDecide && (
                         <div className="request-decision">
                             <Input.TextArea
-                                aria-label="Decision comment"
-                                placeholder="Add a comment (required for rejection)"
+                                aria-label={tr("Decision comment")}
+                                placeholder={tr("Add a comment (required for rejection)")}
                                 rows={3}
                                 maxLength={1000}
                                 value={comment}
@@ -175,20 +189,20 @@ export function RequestGovernancePanel({
                             />
                             <Space wrap>
                                 <Popconfirm
-                                    title="Approve this request?"
+                                    title={tr("Approve this request?")}
                                     onConfirm={() => decide("approved")}
                                 >
                                     <Button type="primary" loading={busy}>
-                                        Approve
+                                        {tr("Approve")}
                                     </Button>
                                 </Popconfirm>
                                 <Popconfirm
-                                    title="Reject this request?"
+                                    title={tr("Reject this request?")}
                                     description="The request cannot leave Open. A new submission is required."
                                     onConfirm={() => decide("rejected")}
                                 >
                                     <Button danger disabled={!comment.trim()} loading={busy}>
-                                        Reject
+                                        {tr("Reject")}
                                     </Button>
                                 </Popconfirm>
                             </Space>
@@ -196,12 +210,12 @@ export function RequestGovernancePanel({
                     )}
                     {g.canReassign && (
                         <div className="request-decision">
-                            <strong>Replace current approver</strong>
+                            <strong>{tr("Replace current approver")}</strong>
                             <p className="request-muted">
                                 The ticket owner must share the ticket with the new approver first.
                             </p>
                             <Select
-                                aria-label="Replacement approver"
+                                aria-label={tr("Replacement approver")}
                                 showSearch
                                 optionFilterProp="label"
                                 value={replacement}
@@ -210,14 +224,14 @@ export function RequestGovernancePanel({
                                     .filter((m) => !g.steps.some((s) => s.userId === m.id))
                                     .map((m) => ({ value: m.id, label: m.fullName }))}
                                 onChange={setReplacement}
-                                placeholder="Choose replacement"
+                                placeholder={tr("Choose replacement")}
                             />
                             <Button
                                 disabled={!replacement}
                                 loading={busy}
                                 onClick={() => void reassign()}
                             >
-                                Replace approver
+                                {tr("Replace approver")}
                             </Button>
                         </div>
                     )}
@@ -225,12 +239,14 @@ export function RequestGovernancePanel({
             )}
             {(g.response || g.resolution) && (
                 <>
-                    <h3>Service level targets</h3>
-                    {g.response && <Clock label="First review" value={g.response} />}
-                    {g.resolution && <Clock label="First completion" value={g.resolution} />}
+                    <h3>{tr("Service level targets")}</h3>
+                    {g.response && <Clock label={tr("First review")} value={g.response} />}
+                    {g.resolution && <Clock label={tr("First completion")} value={g.resolution} />}
                     <p className="request-muted">
-                        {g.policy.sla?.calendar ? "Working hours calendar" : "24/7 calendar"} ·
-                        first review and first completion are retained if reopened.
+                        {g.policy.sla?.calendar
+                            ? tr("Working hours calendar")
+                            : tr("24/7 calendar")}{" "}
+                        · first review and first completion are retained if reopened.
                     </p>
                 </>
             )}

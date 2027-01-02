@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { useEffect, useState } from "react";
 import { Alert, Button, Form, Input, Modal, Select, Tag } from "antd";
 import {
@@ -53,6 +54,7 @@ export function InventoryEditor({
     close: () => void;
     saved: (r: InventoryDetail) => void;
 }) {
+    const { t: tr } = useLocale();
     const [form] = Form.useForm<InventoryFields & { code: string }>();
     const [busy, setBusy] = useState(false),
         [error, setError] = useState("");
@@ -105,7 +107,7 @@ export function InventoryEditor({
             cancelButtonProps={{ disabled: busy }}
             onOk={() => form.submit()}
             confirmLoading={busy}
-            okText={record ? "Save changes" : "Create " + kind}
+            okText={record ? tr("Save changes") : "Create " + kind}
             destroyOnHidden
             width={680}
         >
@@ -121,7 +123,7 @@ export function InventoryEditor({
                 <div className="inv-grid">
                     <Form.Item
                         name="code"
-                        label="Inventory code"
+                        label={tr("Inventory code")}
                         rules={[
                             {
                                 required: true,
@@ -134,19 +136,23 @@ export function InventoryEditor({
                     </Form.Item>
                     <Form.Item
                         name="name"
-                        label="Name"
+                        label={tr("Name")}
                         rules={[{ required: true, whitespace: true }]}
                     >
                         <Input maxLength={200} />
                     </Form.Item>
-                    <Form.Item name="category" label="Category" rules={[{ required: true }]}>
+                    <Form.Item name="category" label={tr("Category")} rules={[{ required: true }]}>
                         <Select
                             options={(kind === "asset" ? ASSET_CATEGORIES : SERVICE_CATEGORIES).map(
                                 (v) => ({ value: v, label: label(v) }),
                             )}
                         />
                     </Form.Item>
-                    <Form.Item name="criticality" label="Criticality" rules={[{ required: true }]}>
+                    <Form.Item
+                        name="criticality"
+                        label={tr("Criticality")}
+                        rules={[{ required: true }]}
+                    >
                         <Select
                             options={INVENTORY_CRITICALITIES.map((v) => ({
                                 value: v,
@@ -156,7 +162,7 @@ export function InventoryEditor({
                     </Form.Item>
                     <Form.Item
                         name="ownerId"
-                        label="Owner / custodian"
+                        label={tr("Owner / custodian")}
                         rules={[{ required: true }]}
                     >
                         <Select
@@ -168,31 +174,34 @@ export function InventoryEditor({
                     </Form.Item>
                     <Form.Item
                         name="location"
-                        label={kind === "asset" ? "Location" : "Environment / location"}
+                        label={kind === "asset" ? tr("Location") : tr("Environment / location")}
                     >
                         <Input maxLength={200} />
                     </Form.Item>
                     {kind === "asset" && (
                         <>
-                            <Form.Item name="vendor" label="Vendor">
+                            <Form.Item name="vendor" label={tr("Vendor")}>
                                 <Input maxLength={120} />
                             </Form.Item>
-                            <Form.Item name="model" label="Model / product">
+                            <Form.Item name="model" label={tr("Model / product")}>
                                 <Input maxLength={120} />
                             </Form.Item>
-                            <Form.Item name="serial" label="Serial / reference (not a license key)">
+                            <Form.Item
+                                name="serial"
+                                label={tr("Serial / reference (not a license key)")}
+                            >
                                 <Input maxLength={120} />
                             </Form.Item>
-                            <Form.Item name="warrantyUntil" label="Warranty expires">
+                            <Form.Item name="warrantyUntil" label={tr("Warranty expires")}>
                                 <Input type="date" min="1900-01-01" max="9999-12-31" />
                             </Form.Item>
                         </>
                     )}
-                    <Form.Item name="maintenanceDue" label="Next maintenance">
+                    <Form.Item name="maintenanceDue" label={tr("Next maintenance")}>
                         <Input type="date" min="1900-01-01" max="9999-12-31" />
                     </Form.Item>
                 </div>
-                <Form.Item name="description" label="Description">
+                <Form.Item name="description" label={tr("Description")}>
                     <Input.TextArea rows={3} maxLength={4000} showCount />
                 </Form.Item>
                 <Alert
@@ -217,6 +226,7 @@ export function InventoryPicker({
     disabled?: boolean;
     onPick: (v: InventoryOption) => void;
 }) {
+    const { t: tr } = useLocale();
     const [q, setQ] = useState(""),
         [rows, setRows] = useState<InventoryOption[]>([]),
         [error, setError] = useState(""),
@@ -285,7 +295,7 @@ export function InventoryPicker({
                     }
                 }}
             >
-                Link
+                {tr("Link")}
             </Button>
             {error && <Alert type="error" message={error} />}
         </div>

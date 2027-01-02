@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { LinkOutlined, ShareAltOutlined, DeleteOutlined } from "@ant-design/icons";
 import { Alert, Button, Modal, Select, Space, Tag, Typography } from "antd";
 import type { ManagedMember, ResourceShare, SharePermission } from "@ticket/shared";
@@ -15,11 +16,12 @@ export function ShareButton({
     id: string;
     spaceId: string;
 }) {
+    const { t: tr } = useLocale();
     const [open, setOpen] = useState(false);
     return (
         <>
             <Button icon={<ShareAltOutlined />} onClick={() => setOpen(true)}>
-                Share
+                {tr("Share")}
             </Button>
             {open && (
                 <ShareDialog kind={kind} id={id} spaceId={spaceId} onClose={() => setOpen(false)} />
@@ -38,6 +40,7 @@ function ShareDialog({
     spaceId: string;
     onClose: () => void;
 }) {
+    const { t: tr } = useLocale();
     const base = "/resources/" + kind + "/" + id + "/shares",
         { account } = useAuth();
     const [state, setState] = useState<State | null>(null),
@@ -86,17 +89,17 @@ function ShareDialog({
     return (
         <Modal
             open
-            title="Share access"
+            title={tr("Share access")}
             onCancel={onClose}
-            footer={<Button onClick={onClose}>Done</Button>}
+            footer={<Button onClick={onClose}>{tr("Done")}</Button>}
             width={520}
         >
             {error && <Alert type="error" title={error} showIcon />}
             <Space direction="vertical" style={{ width: "100%" }} size="middle">
                 <Typography.Text>
-                    Access:{" "}
+                    {tr("Access:")}{" "}
                     <Tag color={state?.visibility === "shared" ? "blue" : "default"}>
-                        {state?.visibility ?? "Loading"}
+                        {state?.visibility ?? tr("Loading")}
                     </Tag>
                 </Typography.Text>
                 <Typography.Text type="secondary">
@@ -105,8 +108,8 @@ function ShareDialog({
                 </Typography.Text>
                 <Space.Compact style={{ display: "flex" }}>
                     <Select
-                        aria-label="Share with member"
-                        placeholder="Choose member"
+                        aria-label={tr("Share with member")}
+                        placeholder={tr("Choose member")}
                         value={target}
                         onChange={(v) => {
                             setTarget(v);
@@ -118,7 +121,7 @@ function ShareDialog({
                         options={members.map((m) => ({ value: m.id, label: m.fullName }))}
                     />
                     <Select<SharePermission>
-                        aria-label="Share permission"
+                        aria-label={tr("Share permission")}
                         value={permission}
                         onChange={setPermission}
                         options={perms}
@@ -130,7 +133,7 @@ function ShareDialog({
                         disabled={!target || !state}
                         onClick={() => void run(base, "POST", { userId: target, permission })}
                     >
-                        Share
+                        {tr("Share")}
                     </Button>
                 </Space.Compact>
                 {state?.shares.map((s) => (
@@ -162,14 +165,14 @@ function ShareDialog({
                             }
                         }}
                     >
-                        {copy ? "Link copied" : "Copy link"}
+                        {copy ? tr("Link copied") : tr("Copy link")}
                     </Button>
                     <Button
                         danger
                         disabled={!state || state.visibility === "private" || busy}
                         onClick={() => void run(base, "DELETE")}
                     >
-                        Make private
+                        {tr("Make private")}
                     </Button>
                 </Space>
             </Space>

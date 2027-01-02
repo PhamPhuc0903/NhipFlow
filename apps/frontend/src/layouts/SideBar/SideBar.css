@@ -358,3 +358,10 @@
         min-height: 40px;
     }
 }
+
+html[lang="vi"] .navigation-section-heading button {
+    white-space: normal;
+}
+html[lang="vi"] .navigation__name {
+    min-width: 0;
+}

@@ -1,3 +1,5 @@
+import { displayStage } from "../../i18n/Locale";
+import { useLocale } from "../../i18n/LocaleContext";
 import {
     CalendarOutlined,
     ClockCircleOutlined,
@@ -31,10 +33,13 @@ export function ScheduleDayDrawer({
     onAddEvent: () => void;
     onEditEvent: (event: PersonalEvent) => void;
 }) {
+    const { t: tr, language } = useLocale();
     const key = day.format("YYYY-MM-DD");
     return (
         <Drawer
-            title={day.format("dddd, MMMM D, YYYY")}
+            title={day
+                .locale(language)
+                .format(language === "vi" ? "dddd, D MMMM, YYYY" : "dddd, MMMM D, YYYY")}
             open
             onClose={onClose}
             size={420}
@@ -43,10 +48,10 @@ export function ScheduleDayDrawer({
                 <Button
                     type="primary"
                     icon={<PlusOutlined />}
-                    aria-label="Add ticket"
+                    aria-label={tr("Add ticket")}
                     onClick={onAdd}
                 >
-                    Add ticket
+                    {tr("Add ticket")}
                 </Button>
             }
         >
@@ -57,14 +62,14 @@ export function ScheduleDayDrawer({
             ) : (
                 <>
                     <Button onClick={onAddEvent} style={{ marginBottom: 12 }}>
-                        Add event
+                        {tr("Add event")}
                     </Button>
                     <p className="schedule-day-count">
                         {events.some((e) => e.event)
                             ? `${events.filter((e) => !e.event).length} tickets · ${events.filter((e) => e.event).length} events`
                             : `${events.length} ${events.length === 1 ? "ticket" : "tickets"}`}
                     </p>
-                    {!events.length && <Empty description="No tickets scheduled" />}
+                    {!events.length && <Empty description={tr("No tickets scheduled")} />}
                     <div className="schedule-day-list">
                         {events.map((event) => {
                             if (event.event)
@@ -76,10 +81,10 @@ export function ScheduleDayDrawer({
                                         onClick={() => onEditEvent(event.event!)}
                                     >
                                         <strong>{event.title}</strong>
-                                        <Tag color="purple">Personal event</Tag>
+                                        <Tag color="purple">{tr("Personal event")}</Tag>
                                         <span>
                                             {event.event.allDay
-                                                ? "All day"
+                                                ? tr("All day")
                                                 : event.event.startTime +
                                                   " – " +
                                                   event.event.endTime}
@@ -120,10 +125,26 @@ export function ScheduleDayDrawer({
                                         <CalendarOutlined aria-hidden />
                                         <span>
                                             {startDate &&
-                                                `Start: ${dayjs(startDate).format("MMM D, YYYY")}`}
+                                                tr("Start: {date}", {
+                                                    date: dayjs(startDate)
+                                                        .locale(language)
+                                                        .format(
+                                                            language === "vi"
+                                                                ? "D MMMM, YYYY"
+                                                                : "MMM D, YYYY",
+                                                        ),
+                                                })}
                                             {startDate && dueDate && " · "}
                                             {dueDate &&
-                                                `Due: ${dayjs(dueDate).format("MMM D, YYYY")}`}
+                                                tr("Due: {date}", {
+                                                    date: dayjs(dueDate)
+                                                        .locale(language)
+                                                        .format(
+                                                            language === "vi"
+                                                                ? "D MMMM, YYYY"
+                                                                : "MMM D, YYYY",
+                                                        ),
+                                                })}
                                         </span>
                                     </div>
                                     {estimate != null && (
@@ -143,7 +164,12 @@ export function ScheduleDayDrawer({
                                                     ),
                                                 }}
                                             />{" "}
-                                            {stage.label}
+                                            {event.extendedProps.workflowStage
+                                                ? displayStage(
+                                                      event.extendedProps.workflowStage,
+                                                      tr,
+                                                  )
+                                                : tr(stage.label)}
                                         </Tag>
                                         <Tag
                                             color={

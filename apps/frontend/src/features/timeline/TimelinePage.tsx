@@ -1,3 +1,5 @@
+import { displayStage } from "../../i18n/Locale";
+import { useLocale } from "../../i18n/LocaleContext";
 import { useLiveRevision } from "../realtime/LiveStore";
 import {
     CalendarOutlined,
@@ -46,7 +48,7 @@ type Row = { ticket: Ticket; span: Span };
 const ROW_HEIGHT = 56,
     HEADER_HEIGHT = 66,
     PAGE_SIZE = 50;
-const fmt = (d: string) => dayjs(d).format("MMM D, YYYY");
+const fmt = (d: string) => dayjs(d).format(dayjs.locale() === "vi" ? "DD/MM/YYYY" : "MMM D, YYYY");
 function DatesModal({
     ticket,
     onClose,
@@ -56,6 +58,7 @@ function DatesModal({
     onClose: () => void;
     onSaved: () => void;
 }) {
+    const { t: tr } = useLocale();
     const [start, setStart] = useState(ticket.startDate ?? ""),
         [end, setEnd] = useState(ticket.endDate ?? ""),
         [busy, setBusy] = useState(false),
@@ -63,12 +66,12 @@ function DatesModal({
     const invalid = !!start && !!end && start > end;
     return (
         <Modal
-            title="Schedule ticket"
+            title={tr("Schedule ticket")}
             open
             onCancel={busy ? undefined : onClose}
             closable={!busy}
             maskClosable={!busy}
-            okText="Save dates"
+            okText={tr("Save dates")}
             confirmLoading={busy}
             okButtonProps={{ disabled: invalid || !ticket.canEdit }}
             onOk={async () => {
@@ -91,20 +94,20 @@ function DatesModal({
             {error && <Alert type="error" showIcon title={error} />}
             <div className="timeline-date-form">
                 <label>
-                    Start date
+                    {tr("Start date")}
                     <Input
                         type="date"
-                        aria-label="Timeline start date"
+                        aria-label={tr("Timeline start date")}
                         value={start}
                         disabled={busy}
                         onChange={(e) => setStart(e.target.value)}
                     />
                 </label>
                 <label>
-                    Due date
+                    {tr("Due date")}
                     <Input
                         type="date"
-                        aria-label="Timeline due date"
+                        aria-label={tr("Timeline due date")}
                         value={end}
                         disabled={busy}
                         onChange={(e) => setEnd(e.target.value)}
@@ -112,7 +115,11 @@ function DatesModal({
                 </label>
             </div>
             {invalid && (
-                <Alert showIcon type="error" title="Start must be on or before the due date." />
+                <Alert
+                    showIcon
+                    type="error"
+                    title={tr("Start must be on or before the due date.")}
+                />
             )}
             <p className="timeline-muted">
                 One date displays as a milestone. Clear both to unschedule.
@@ -137,6 +144,7 @@ function TimelineChart({
     showLinks: boolean;
     onEdit: (t: Ticket) => void;
 }) {
+    const { t: tr } = useLocale();
     const width = days <= 14 ? 52 : days <= 35 ? 31 : 19;
     const chartWidth = width * days,
         dates = Array.from({ length: days }, (_, i) => calendarDay(calendarIndex(first) + i));
@@ -164,7 +172,11 @@ function TimelineChart({
           })
         : [];
     return (
-        <div className="timeline-scroller" tabIndex={0} aria-label="Scrollable Gantt timeline">
+        <div
+            className="timeline-scroller"
+            tabIndex={0}
+            aria-label={tr("Scrollable Gantt timeline")}
+        >
             <div
                 className="timeline-grid"
                 style={
@@ -177,7 +189,7 @@ function TimelineChart({
                 }
             >
                 <div className="timeline-label timeline-label-head">
-                    Ticket <span>{rows.length}</span>
+                    {tr("Ticket")} <span>{rows.length}</span>
                 </div>
                 <div className="timeline-header">
                     <div className="timeline-months">
@@ -231,7 +243,7 @@ function TimelineChart({
                                 </span>
                             </div>
                             {t.canEdit && (
-                                <Tooltip title="Edit dates">
+                                <Tooltip title={tr("Edit dates")}>
                                     <Button
                                         size="small"
                                         type="text"
@@ -336,6 +348,7 @@ function TimelineChart({
     );
 }
 function TimelineView({ space }: { space?: string }) {
+    const { t: tr } = useLocale();
     const [data, setData] = useState<TimelineData | null>(null),
         [error, setError] = useState(""),
         [revision, setRevision] = useState(0);
@@ -409,7 +422,7 @@ function TimelineView({ space }: { space?: string }) {
                 <Space wrap size={6}>
                     <Button
                         icon={<LeftOutlined />}
-                        aria-label="Previous timeline range"
+                        aria-label={tr("Previous timeline range")}
                         onClick={() => shift(-1)}
                     />
                     <Button
@@ -418,19 +431,20 @@ function TimelineView({ space }: { space?: string }) {
                             resetPage();
                         }}
                     >
-                        Today
+                        {tr("Today")}
                     </Button>
                     <Button
                         icon={<RightOutlined />}
-                        aria-label="Next timeline range"
+                        aria-label={tr("Next timeline range")}
                         onClick={() => shift(1)}
                     />
                     <strong className="timeline-range">
-                        {dayjs(from).format("MMM D")} – {fmt(to)}
+                        {dayjs(from).format(dayjs.locale() === "vi" ? "D MMM" : "MMM D")} –{" "}
+                        {fmt(to)}
                     </strong>
                     <Input
                         type="date"
-                        aria-label="Jump to timeline date"
+                        aria-label={tr("Jump to timeline date")}
                         min="1000-01-01"
                         max="9999-09-30"
                         value={from}
@@ -441,12 +455,12 @@ function TimelineView({ space }: { space?: string }) {
                 </Space>
                 <Space size={6} wrap>
                     <Select
-                        aria-label="Timeline zoom"
+                        aria-label={tr("Timeline zoom")}
                         value={days}
                         options={[
-                            { value: 14, label: "2 weeks" },
-                            { value: 35, label: "5 weeks" },
-                            { value: 84, label: "12 weeks" },
+                            { value: 14, label: tr("2 weeks") },
+                            { value: 35, label: tr("5 weeks") },
+                            { value: 84, label: tr("12 weeks") },
                         ]}
                         onChange={(value) => {
                             setDays(value);
@@ -455,7 +469,7 @@ function TimelineView({ space }: { space?: string }) {
                     />
                     <Button
                         icon={<ReloadOutlined />}
-                        aria-label="Refresh timeline"
+                        aria-label={tr("Refresh timeline")}
                         onClick={() => setRevision((n) => n + 1)}
                     />
                 </Space>
@@ -464,8 +478,8 @@ function TimelineView({ space }: { space?: string }) {
                 <Input
                     allowClear
                     prefix={<SearchOutlined />}
-                    aria-label="Search timeline tickets"
-                    placeholder="Search tickets"
+                    aria-label={tr("Search timeline tickets")}
+                    placeholder={tr("Search tickets")}
                     value={query}
                     onChange={(e) => {
                         setQuery(e.target.value);
@@ -473,10 +487,10 @@ function TimelineView({ space }: { space?: string }) {
                     }}
                 />
                 <Select
-                    aria-label="Timeline status"
+                    aria-label={tr("Timeline status")}
                     value={status}
                     options={[
-                        { value: "all", label: "All statuses" },
+                        { value: "all", label: tr("All statuses") },
                         ...STATUSES.map((value) => ({
                             value,
                             label: boardStatuses.find((s) => s.value === value)?.label ?? value,
@@ -494,10 +508,10 @@ function TimelineView({ space }: { space?: string }) {
                         resetPage();
                     }}
                 >
-                    Assigned to me
+                    {tr("Assigned to me")}
                 </Checkbox>
                 <Checkbox checked={showLinks} onChange={(e) => setShowLinks(e.target.checked)}>
-                    Dependencies
+                    {tr("Dependencies")}
                 </Checkbox>
             </div>
             {error && <Alert showIcon type="error" title={error} />}
@@ -508,7 +522,7 @@ function TimelineView({ space }: { space?: string }) {
                         <strong>{rows.length} in range</strong>
                         <span>
                             {filtered.length - rows.length - unscheduled.length} outside range ·{" "}
-                            {unscheduled.length} unscheduled
+                            {unscheduled.length} {tr("unscheduled")}
                         </span>
                         <span className="timeline-legend">
                             <i /> Today · ◆ Milestone
@@ -528,7 +542,7 @@ function TimelineView({ space }: { space?: string }) {
                         <div className="timeline-empty">
                             <Empty
                                 image={Empty.PRESENTED_IMAGE_SIMPLE}
-                                description="No scheduled tickets in this date range"
+                                description={tr("No scheduled tickets in this date range")}
                             />
                         </div>
                     )}
@@ -543,7 +557,7 @@ function TimelineView({ space }: { space?: string }) {
                     )}
                     <section className="timeline-unscheduled">
                         <h2>
-                            Unscheduled <span>{unscheduled.length}</span>
+                            {tr("Unscheduled")} <span>{unscheduled.length}</span>
                         </h2>
                         {unscheduled.length ? (
                             <div className="timeline-unscheduled-list">
@@ -553,11 +567,7 @@ function TimelineView({ space }: { space?: string }) {
                                             <Link to={"/tasks/tickets/" + t.id}>{t.title}</Link>
                                             <small>{t.workspaceName}</small>
                                         </div>
-                                        <Tag>
-                                            {t.workflowStage?.label ??
-                                                boardStatuses.find((s) => s.value === t.status)
-                                                    ?.label}
-                                        </Tag>
+                                        <Tag>{displayStage(t.workflowStage, tr, t.status)}</Tag>
                                         {t.canEdit && (
                                             <Button
                                                 size="small"
@@ -565,7 +575,7 @@ function TimelineView({ space }: { space?: string }) {
                                                 aria-label={"Schedule " + t.title}
                                                 onClick={() => setEditor(t)}
                                             >
-                                                Schedule
+                                                {tr("Schedule")}
                                             </Button>
                                         )}
                                     </div>
@@ -604,6 +614,7 @@ function TimelineView({ space }: { space?: string }) {
     );
 }
 export default function TimelinePage() {
+    const { t: tr } = useLocale();
     const { workspaces, error } = useWorkspaces(),
         [params, setParams] = useSearchParams();
     const space = params.get("space") ?? "all";
@@ -612,17 +623,17 @@ export default function TimelinePage() {
         <div className="tm-feature-page timeline-page">
             <div className="tm-page-heading">
                 <div>
-                    <h1>Timeline</h1>
+                    <h1>{tr("Timeline")}</h1>
                     <p className="tm-page-subtitle">
-                        Plan ticket dates and visualize dependencies across your projects.
+                        {tr("Plan ticket dates and visualize dependencies across your projects.")}
                     </p>
                 </div>
                 <Select
-                    aria-label="Timeline space"
+                    aria-label={tr("Timeline space")}
                     className="timeline-space"
                     value={space}
                     options={[
-                        { value: "all", label: "All spaces" },
+                        { value: "all", label: tr("All spaces") },
                         ...(workspaces ?? []).map((s) => ({ value: s.id, label: s.name })),
                     ]}
                     onChange={(value) => setParams(value === "all" ? {} : { space: value })}
@@ -632,7 +643,7 @@ export default function TimelinePage() {
             {valid ? (
                 <TimelineView key={space} space={space === "all" ? undefined : space} />
             ) : workspaces ? (
-                <Empty description="Space unavailable. Choose another Space." />
+                <Empty description={tr("Space unavailable. Choose another Space.")} />
             ) : (
                 <Spin />
             )}

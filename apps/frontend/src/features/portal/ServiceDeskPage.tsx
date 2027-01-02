@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import {
     Alert,
     Button,
@@ -39,6 +40,7 @@ function ArticleEditor({
     done: () => void;
     close: () => void;
 }) {
+    const { t: tr } = useLocale();
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
     async function save(values: ArticleInput) {
@@ -56,7 +58,7 @@ function ArticleEditor({
     return (
         <Modal
             open
-            title={article ? "Edit article" : "New help article"}
+            title={article ? tr("Edit article") : tr("New help article")}
             footer={null}
             onCancel={busy ? undefined : close}
             closable={!busy}
@@ -70,36 +72,41 @@ function ArticleEditor({
             >
                 <Form.Item
                     name="title"
-                    label="Title"
+                    label={tr("Title")}
                     rules={[{ required: true, whitespace: true }]}
                 >
                     <Input maxLength={160} />
                 </Form.Item>
                 <Form.Item
                     name="category"
-                    label="Category"
+                    label={tr("Category")}
                     rules={[{ required: true, whitespace: true }]}
                 >
                     <Input maxLength={80} />
                 </Form.Item>
                 <Form.Item
                     name="body"
-                    label="Article content"
+                    label={tr("Article content")}
                     rules={[{ required: true, whitespace: true }]}
                 >
                     <Input.TextArea rows={8} maxLength={12000} showCount />
                 </Form.Item>
-                <Form.Item name="published" label="Publish to customers" valuePropName="checked">
+                <Form.Item
+                    name="published"
+                    label={tr("Publish to customers")}
+                    valuePropName="checked"
+                >
                     <Switch />
                 </Form.Item>
                 <Button type="primary" loading={busy} htmlType="submit" block>
-                    Save article
+                    {tr("Save article")}
                 </Button>
             </Form>
         </Modal>
     );
 }
 function Desk({ space, initialTab }: { space: TaskWorkspace; initialTab: string }) {
+    const { t: tr } = useLocale();
     const [data, setData] = useState<PortalAdmin | null>(null);
     const [error, setError] = useState("");
     const [tick, setTick] = useState(0);
@@ -132,7 +139,7 @@ function Desk({ space, initialTab }: { space: TaskWorkspace; initialTab: string 
             await fn();
             after?.();
             setTick((n) => n + 1);
-            message.success("Saved");
+            message.success(tr("Saved"));
         } catch (e) {
             message.error(ticketError(e));
         } finally {
@@ -144,17 +151,19 @@ function Desk({ space, initialTab }: { space: TaskWorkspace; initialTab: string 
         <div className="portal-admin">
             <div className="portal-admin-head">
                 <div>
-                    <h1>Service desk</h1>
+                    <h1>{tr("Service desk")}</h1>
                     <p>
-                        Manage customer access, publish services and monitor customer satisfaction.
+                        {tr(
+                            "Manage customer access, publish services and monitor customer satisfaction.",
+                        )}
                     </p>
                 </div>
                 <Space wrap>
                     <Link to={"/portal?space=" + space.id}>
-                        <Button>Customer portal</Button>
+                        <Button>{tr("Customer portal")}</Button>
                     </Link>
                     <Button icon={<ReloadOutlined />} onClick={() => setTick((n) => n + 1)}>
-                        Refresh
+                        {tr("Refresh")}
                     </Button>
                 </Space>
             </div>
@@ -195,8 +204,10 @@ function Desk({ space, initialTab }: { space: TaskWorkspace; initialTab: string 
                     />
                     {tab === "Catalog" ? (
                         <Card
-                            title="Published services"
-                            extra={<Link to={"/requests?space=" + space.id}>Manage forms</Link>}
+                            title={tr("Published services")}
+                            extra={
+                                <Link to={"/requests?space=" + space.id}>{tr("Manage forms")}</Link>
+                            }
                         >
                             <Alert
                                 type="info"
@@ -207,11 +218,11 @@ function Desk({ space, initialTab }: { space: TaskWorkspace; initialTab: string 
                                 <div className="portal-admin-row" key={f.id}>
                                     <div>
                                         <strong>{f.name}</strong>
-                                        <p>{f.enabled ? "Accepting requests" : "Closed"}</p>
+                                        <p>{f.enabled ? tr("Accepting requests") : tr("Closed")}</p>
                                     </div>
                                     <Space>
                                         <Tag color={f.published ? "green" : "default"}>
-                                            {f.published ? "Published" : "Not published"}
+                                            {f.published ? tr("Published") : tr("Not published")}
                                         </Tag>
                                         <Switch
                                             aria-label={"Publish " + f.name}
@@ -227,11 +238,11 @@ function Desk({ space, initialTab }: { space: TaskWorkspace; initialTab: string 
                                 </div>
                             ))}
                             {!data.forms.length && (
-                                <Empty description="Create a request form first" />
+                                <Empty description={tr("Create a request form first")} />
                             )}
                         </Card>
                     ) : tab === "Customers" ? (
-                        <Card title="Customer access">
+                        <Card title={tr("Customer access")}>
                             <Alert
                                 type="info"
                                 showIcon
@@ -239,8 +250,8 @@ function Desk({ space, initialTab }: { space: TaskWorkspace; initialTab: string 
                             />
                             <div className="portal-invite">
                                 <Input
-                                    aria-label="Customer username or email"
-                                    placeholder="Registered username or email"
+                                    aria-label={tr("Customer username or email")}
+                                    placeholder={tr("Registered username or email")}
                                     value={handle}
                                     onChange={(e) => setHandle(e.target.value)}
                                 />
@@ -256,7 +267,7 @@ function Desk({ space, initialTab }: { space: TaskWorkspace; initialTab: string 
                                         )
                                     }
                                 >
-                                    Grant access
+                                    {tr("Grant access")}
                                 </Button>
                             </div>
                             {data.customers.map((c) => (
@@ -267,11 +278,11 @@ function Desk({ space, initialTab }: { space: TaskWorkspace; initialTab: string 
                                     </div>
                                     <Space>
                                         <Tag color={c.enabled ? "green" : "default"}>
-                                            {c.enabled ? "Active" : "Revoked"}
+                                            {c.enabled ? tr("Active") : tr("Revoked")}
                                         </Tag>
                                         {c.enabled ? (
                                             <Popconfirm
-                                                title="Revoke portal access?"
+                                                title={tr("Revoke portal access?")}
                                                 description="They will no longer see this service desk or its requests."
                                                 onConfirm={() =>
                                                     run(() =>
@@ -280,7 +291,7 @@ function Desk({ space, initialTab }: { space: TaskWorkspace; initialTab: string 
                                                 }
                                             >
                                                 <Button danger disabled={busy}>
-                                                    Revoke
+                                                    {tr("Revoke")}
                                                 </Button>
                                             </Popconfirm>
                                         ) : (
@@ -292,13 +303,15 @@ function Desk({ space, initialTab }: { space: TaskWorkspace; initialTab: string 
                                                     )
                                                 }
                                             >
-                                                Restore
+                                                {tr("Restore")}
                                             </Button>
                                         )}
                                     </Space>
                                 </div>
                             ))}
-                            {!data.customers.length && <Empty description="No customers added" />}
+                            {!data.customers.length && (
+                                <Empty description={tr("No customers added")} />
+                            )}
                         </Card>
                     ) : tab === "Operations" ? (
                         <ServiceOperationsPanel space={space.id} forms={data.forms} />
@@ -308,14 +321,14 @@ function Desk({ space, initialTab }: { space: TaskWorkspace; initialTab: string 
                         <CommunicationAdmin space={space.id} />
                     ) : (
                         <Card
-                            title="Knowledge base"
+                            title={tr("Knowledge base")}
                             extra={
                                 <Button
                                     type="primary"
                                     icon={<PlusOutlined />}
                                     onClick={() => setEditing("new")}
                                 >
-                                    New article
+                                    {tr("New article")}
                                 </Button>
                             }
                         >
@@ -327,14 +340,14 @@ function Desk({ space, initialTab }: { space: TaskWorkspace; initialTab: string 
                                     </div>
                                     <Space>
                                         <Tag color={a.published ? "green" : "default"}>
-                                            {a.published ? "Published" : "Draft"}
+                                            {a.published ? tr("Published") : tr("Draft")}
                                         </Tag>
-                                        <Button onClick={() => setEditing(a)}>Edit</Button>
+                                        <Button onClick={() => setEditing(a)}>{tr("Edit")}</Button>
                                     </Space>
                                 </div>
                             ))}
                             {!data.articles.length && (
-                                <Empty description="Write your first help article" />
+                                <Empty description={tr("Write your first help article")} />
                             )}
                         </Card>
                     )}
@@ -355,6 +368,7 @@ function Desk({ space, initialTab }: { space: TaskWorkspace; initialTab: string 
     );
 }
 export default function ServiceDeskPage() {
+    const { t: tr } = useLocale();
     const { workspaces, error } = useWorkspaces();
     const [params, setParams] = useSearchParams();
     const id = params.get("space");
@@ -365,8 +379,8 @@ export default function ServiceDeskPage() {
         <section className="portal-admin-page">
             <div className="portal-space-selector">
                 <Select
-                    aria-label="Manage service desk space"
-                    placeholder="Select Space"
+                    aria-label={tr("Manage service desk space")}
+                    placeholder={tr("Select Space")}
                     value={space?.id}
                     options={options.map((w) => ({ label: w.name, value: w.id }))}
                     onChange={(v) =>
@@ -386,7 +400,7 @@ export default function ServiceDeskPage() {
             ) : (
                 <Card>
                     <Empty description="Only Space owners and administrators can manage service desks" />
-                    <Link to="/portal">Open customer portal</Link>
+                    <Link to="/portal">{tr("Open customer portal")}</Link>
                 </Card>
             )}
         </section>

@@ -1,3 +1,5 @@
+import { displayStage } from "../../i18n/Locale";
+import { useLocale } from "../../i18n/LocaleContext";
 import {
     allowsMove,
     DEFAULT_SPACE_WORKFLOW,
@@ -11,13 +13,14 @@ import { stageRequirement } from "../tasks/WorkspaceView";
 import { boardStatuses, getStatusColor } from "./TicketStatuses";
 
 export function StatusDot({ status }: { status: Status }) {
+    const { t: tr } = useLocale();
     const item = boardStatuses.find((s) => s.value === status)!;
     return (
         <span
             className="ticket-status-dot"
             style={{ background: item.color }}
-            aria-label={item.label}
-            title={item.label}
+            aria-label={tr(item.label)}
+            title={tr(item.label)}
         />
     );
 }
@@ -31,9 +34,10 @@ export function TicketStatus({
     onChange?: (status: Status) => void;
     disabled?: boolean;
 }) {
+    const { t: tr } = useLocale();
     return (
         <Select<Status>
-            aria-label="Status"
+            aria-label={tr("Status")}
             size="small"
             value={value}
             onChange={onChange}
@@ -43,7 +47,7 @@ export function TicketStatus({
                 label: (
                     <span className="ticket-status-option">
                         <StatusDot status={s.value} />
-                        {s.label}
+                        {tr(s.label)}
                     </span>
                 ),
             }))}
@@ -62,11 +66,12 @@ export function WorkflowTicketStatus({
     disabled?: boolean;
     onChange: (stageId: string) => void;
 }) {
+    const { t: tr } = useLocale();
     const current =
         ticket.workflowStage ?? workflow.stages.find((s) => s.category === ticket.status);
     return (
         <Select<string>
-            aria-label="Status"
+            aria-label={tr("Status")}
             size="small"
             value={current?.id}
             disabled={disabled}
@@ -77,14 +82,16 @@ export function WorkflowTicketStatus({
                     !!current &&
                     (!allowsMove(workflow, current.id, stage.id) ||
                         !!stageRequirement(ticket, stage)),
-                title: stageRequirement(ticket, stage),
+                title: stageRequirement(ticket, stage)
+                    ? tr(stageRequirement(ticket, stage)!)
+                    : undefined,
                 label: (
                     <span className="ticket-status-option">
                         <span
                             className="ticket-status-dot"
                             style={{ background: getStatusColor(stage.category, stage) }}
                         />
-                        {stage.label}
+                        {displayStage(stage, tr)}
                     </span>
                 ),
             }))}

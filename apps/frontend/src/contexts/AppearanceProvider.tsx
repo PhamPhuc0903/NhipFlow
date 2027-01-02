@@ -1,5 +1,8 @@
 import { useLayoutEffect, useState, type ReactNode } from "react";
 import { ConfigProvider } from "antd";
+import enUS from "antd/locale/en_US";
+import viVN from "antd/locale/vi_VN";
+import { useLocale } from "../i18n/LocaleContext";
 import { AppearanceContext, type Appearance } from "./AppearanceContext";
 import { getThemeConfig } from "../config/theme";
 import {
@@ -22,6 +25,7 @@ function initial(): Appearance {
 }
 
 export function AppearanceProvider({ children }: { children: ReactNode }) {
+    const { language } = useLocale();
     const [display, setDisplay] = useState(() => {
         try {
             return parseDisplayPreferences(localStorage.getItem(displayStorageKey));
@@ -73,6 +77,7 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
             }}
         >
             <ConfigProvider
+                locale={language === "vi" ? viVN : enUS}
                 theme={{
                     ...getThemeConfig(dark ? "dark" : "light", density),
                     cssVar: { key: "ticket-management" },

@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { PageErrorBoundary } from "../../components/PageErrorBoundary";
 import { TimerProvider } from "../../features/personal/TimerProvider";
 import { TimerDialog } from "../../features/personal/TimerControls";
@@ -27,6 +28,7 @@ export const MainLayout = () => {
 };
 
 function AccountLayout({ accountId }: { accountId: string }) {
+    const { t: tr } = useLocale();
     const { pathname } = useLocation();
     const mainRef = useRef<HTMLElement>(null);
     const focusedPath = useRef(pathname);
@@ -134,7 +136,7 @@ function AccountLayout({ accountId }: { accountId: string }) {
                                     mainRef.current?.focus();
                                 }}
                             >
-                                Skip to main content
+                                {tr("Skip to main content")}
                             </a>
                             {!isMobile && (
                                 <SideBar
@@ -169,7 +171,7 @@ function AccountLayout({ accountId }: { accountId: string }) {
                             </div>
 
                             <Drawer
-                                title="Workspace"
+                                title={tr("Workspace")}
                                 placement="left"
                                 size="min(90vw, 300px)"
                                 open={isMobile && drawerOpen}

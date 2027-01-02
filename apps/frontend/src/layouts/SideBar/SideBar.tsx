@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { Button, Tooltip } from "antd";
 import "./SideBar.css";
 import { LeftOutlined, RightOutlined, CheckSquareFilled } from "@ant-design/icons";
@@ -17,6 +18,7 @@ export const SideBar = ({
     preferences,
     onPreferencesChange,
 }: SideBarProps) => {
+    const { t: tr } = useLocale();
     const { account } = useAuth();
     const isTablet = useMediaQuery("(min-width: 768px) and (max-width: 1199px)");
 
@@ -34,19 +36,19 @@ export const SideBar = ({
                         <div className="workspace-info">
                             <p className="workspace-name">NhipFlow</p>
                             <p className="workspace-member" title={account?.fullName}>
-                                {account?.fullName ?? "Workspace"}
+                                {account?.fullName ?? tr("Workspace")}
                             </p>
                         </div>
                     )}
                 </div>
                 <Tooltip
-                    title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+                    title={collapsed ? tr("Expand sidebar") : tr("Collapse sidebar")}
                     placement="right"
                 >
                     <Button
                         type="text"
                         className="sidebar-collapse"
-                        aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+                        aria-label={collapsed ? tr("Expand sidebar") : tr("Collapse sidebar")}
                         aria-expanded={!collapsed}
                         onClick={onToggle}
                         icon={collapsed ? <RightOutlined /> : <LeftOutlined />}

@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { useEffect, useState } from "react";
 import {
     Alert,
@@ -48,6 +49,7 @@ export function AccountSecurityPanel({
     revision: number;
     onChanged: () => void;
 }) {
+    const { t: tr } = useLocale();
     const { account } = useAuth();
     const [data, setData] = useState<AccountSecurity>();
     const [error, setError] = useState("");
@@ -126,38 +128,43 @@ export function AccountSecurityPanel({
         <Card
             title={
                 <Space>
-                    <SafetyCertificateOutlined /> Account security
+                    <SafetyCertificateOutlined /> {tr("Account security")}
                 </Space>
             }
-            extra={<Button onClick={() => setRefresh((n) => n + 1)}>Refresh</Button>}
+            extra={<Button onClick={() => setRefresh((n) => n + 1)}>{tr("Refresh")}</Button>}
         >
             {error && <Alert type="error" title={error} showIcon />}
             <div className="security-section">
                 <div className="security-summary">
                     <div>
-                        <Typography.Text strong>Two-step verification</Typography.Text>
+                        <Typography.Text strong>{tr("Two-step verification")}</Typography.Text>
                         <Typography.Paragraph type="secondary">
-                            Protect new sign-ins with an authenticator app. Save your recovery codes
-                            offline.
+                            {tr(
+                                "Protect new sign-ins with an authenticator app. Save your recovery codes offline.",
+                            )}
                         </Typography.Paragraph>
                     </div>
                     {data && (
                         <Tag color={data.enabled ? "green" : "default"}>
-                            {data.enabled ? "Enabled" : "Not enabled"}
+                            {data.enabled ? tr("Enabled") : tr("Not enabled")}
                         </Tag>
                     )}
                 </div>
                 {!hasPassword && (
                     <Alert
                         type="info"
-                        title="Authenticator setup currently requires a local password. Google-only accounts use Google account security."
+                        title={tr(
+                            "Authenticator setup currently requires a local password. Google-only accounts use Google account security.",
+                        )}
                         showIcon
                     />
                 )}
                 {data && !data.configured && (
                     <Alert
                         type="warning"
-                        title="The server security encryption key is not configured. Contact the administrator."
+                        title={tr(
+                            "The server security encryption key is not configured. Contact the administrator.",
+                        )}
                         showIcon
                     />
                 )}
@@ -169,33 +176,33 @@ export function AccountSecurityPanel({
                                 disabled={!hasPassword || !data.configured}
                                 onClick={() => open("setup")}
                             >
-                                Set up authenticator
+                                {tr("Set up authenticator")}
                             </Button>
                         )}
                         {data.enabled && (
                             <>
                                 <Typography.Text>
-                                    {data.recoveryRemaining} recovery codes left
+                                    {data.recoveryRemaining} {tr("recovery codes left")}
                                 </Typography.Text>
                                 <Button
                                     disabled={!hasPassword}
                                     onClick={() => open("rotate-recovery")}
                                 >
-                                    Replace recovery codes
+                                    {tr("Replace recovery codes")}
                                 </Button>
                                 <Button
                                     danger
                                     disabled={!hasPassword}
                                     onClick={() => open("disable")}
                                 >
-                                    Disable
+                                    {tr("Disable")}
                                 </Button>
                             </>
                         )}
                     </Space>
                 )}
             </div>
-            <Typography.Title level={5}>Recent security activity</Typography.Title>
+            <Typography.Title level={5}>{tr("Recent security activity")}</Typography.Title>
             <List<SecurityEvent>
                 dataSource={data?.events ?? []}
                 loading={!data && !error}
@@ -208,7 +215,7 @@ export function AccountSecurityPanel({
                                 <Space wrap>
                                     {labels[event.action] ?? event.action}
                                     {event.action.endsWith("failed") && (
-                                        <Tag color="warning">Failed</Tag>
+                                        <Tag color="warning">{tr("Failed")}</Tag>
                                     )}
                                 </Space>
                             }
@@ -224,10 +231,10 @@ export function AccountSecurityPanel({
                 open={mode !== null}
                 title={
                     mode === "setup"
-                        ? "Set up authenticator"
+                        ? tr("Set up authenticator")
                         : mode === "disable"
-                          ? "Disable two-step verification"
-                          : "Replace recovery codes"
+                          ? tr("Disable two-step verification")
+                          : tr("Replace recovery codes")
                 }
                 footer={null}
                 onCancel={close}
@@ -239,12 +246,13 @@ export function AccountSecurityPanel({
                 {mode === "setup" && secret && (
                     <div className="security-qr">
                         <Typography.Paragraph>
-                            Scan with Google Authenticator, Microsoft Authenticator or another
-                            compatible app.
+                            {tr(
+                                "Scan with Google Authenticator, Microsoft Authenticator or another compatible app.",
+                            )}
                         </Typography.Paragraph>
                         <QRCode value={uri} size={174} bgColor="white" color="#15202b" />
                         <Typography.Text type="secondary">
-                            Or enter this setup key manually:
+                            {tr("Or enter this setup key manually:")}
                         </Typography.Text>
                         <Typography.Text code copyable>
                             {secret}
@@ -254,14 +262,16 @@ export function AccountSecurityPanel({
                 {mode === "disable" && (
                     <Alert
                         type="warning"
-                        title="This removes the additional sign-in check and invalidates all recovery codes."
+                        title={tr(
+                            "This removes the additional sign-in check and invalidates all recovery codes.",
+                        )}
                         showIcon
                     />
                 )}
                 {mode === "rotate-recovery" && (
                     <Alert
                         type="info"
-                        title="All previous recovery codes will stop working."
+                        title={tr("All previous recovery codes will stop working.")}
                         showIcon
                     />
                 )}
@@ -276,7 +286,7 @@ export function AccountSecurityPanel({
                     {(!secret || mode !== "setup") && (
                         <Form.Item
                             name="password"
-                            label="Current password"
+                            label={tr("Current password")}
                             rules={[{ required: true }]}
                         >
                             <Input.Password autoComplete="current-password" maxLength={128} />
@@ -287,8 +297,8 @@ export function AccountSecurityPanel({
                             name="code"
                             label={
                                 mode === "setup"
-                                    ? "Authenticator code"
-                                    : "Authenticator or recovery code"
+                                    ? tr("Authenticator code")
+                                    : tr("Authenticator or recovery code")
                             }
                             rules={[{ required: true }]}
                         >
@@ -303,28 +313,30 @@ export function AccountSecurityPanel({
                         block
                     >
                         {mode === "setup" && !secret
-                            ? "Continue"
+                            ? tr("Continue")
                             : mode === "disable"
-                              ? "Disable verification"
-                              : "Confirm"}
+                              ? tr("Disable verification")
+                              : tr("Confirm")}
                     </Button>
                 </Form>
             </Modal>
             <Modal
                 open={codes.length > 0}
-                title="Save your recovery codes"
+                title={tr("Save your recovery codes")}
                 closable={false}
                 maskClosable={false}
                 footer={
                     <Button type="primary" onClick={() => setCodes([])}>
-                        I have saved my codes
+                        {tr("I have saved my codes")}
                     </Button>
                 }
             >
                 <Alert
                     type="warning"
                     showIcon
-                    title="These codes are shown only once. Each can be used for one sign-in. Keep them in a secure place."
+                    title={tr(
+                        "These codes are shown only once. Each can be used for one sign-in. Keep them in a secure place.",
+                    )}
                 />
                 <div className="security-codes">
                     {codes.map((code) => (

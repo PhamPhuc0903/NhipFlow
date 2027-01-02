@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { Alert, Button, Form, Input, Modal, Select, Space, Tag } from "antd";
 import { useEffect, useState } from "react";
 import {
@@ -69,6 +70,7 @@ export function CaseEditor({
     close: () => void;
     saved: (r: CaseDetail) => void;
 }) {
+    const { t: tr } = useLocale();
     const [busy, setBusy] = useState(false),
         [error, setError] = useState("");
     async function save(values: CaseFields) {
@@ -120,7 +122,7 @@ export function CaseEditor({
             >
                 <Form.Item
                     name="title"
-                    label="Title"
+                    label={tr("Title")}
                     rules={[{ required: true, whitespace: true }]}
                 >
                     <Input
@@ -134,17 +136,17 @@ export function CaseEditor({
                 </Form.Item>
                 <Form.Item
                     name="summary"
-                    label={kind === "incident" ? "Impact / summary" : "Problem description"}
+                    label={kind === "incident" ? tr("Impact / summary") : tr("Problem description")}
                 >
                     <Input.TextArea rows={4} maxLength={4000} showCount />
                 </Form.Item>
                 <div className="inc-form-grid">
-                    <Form.Item name="severity" label="Severity" rules={[{ required: true }]}>
+                    <Form.Item name="severity" label={tr("Severity")} rules={[{ required: true }]}>
                         <Select options={severityOptions} />
                     </Form.Item>
                     <Form.Item
                         name="ownerId"
-                        label={kind === "incident" ? "Incident commander" : "Problem owner"}
+                        label={kind === "incident" ? tr("Incident commander") : tr("Problem owner")}
                         rules={[{ required: true }]}
                     >
                         <Select
@@ -157,20 +159,20 @@ export function CaseEditor({
                 </div>
                 {kind === "problem" && (
                     <>
-                        <Form.Item name="rootCause" label="Root cause">
+                        <Form.Item name="rootCause" label={tr("Root cause")}>
                             <Input.TextArea rows={3} maxLength={4000} />
                         </Form.Item>
-                        <Form.Item name="workaround" label="Workaround">
+                        <Form.Item name="workaround" label={tr("Workaround")}>
                             <Input.TextArea rows={3} maxLength={4000} />
                         </Form.Item>
                     </>
                 )}
                 <div className="inc-actions">
                     <Button onClick={close} disabled={busy}>
-                        Cancel
+                        {tr("Cancel")}
                     </Button>
                     <Button type="primary" htmlType="submit" loading={busy}>
-                        {record ? "Save changes" : "Create " + kind}
+                        {record ? tr("Save changes") : "Create " + kind}
                     </Button>
                 </div>
             </Form>
@@ -198,6 +200,7 @@ export function TransitionDialog({
     close: () => void;
     saved: (r: CaseDetail) => void;
 }) {
+    const { t: tr } = useLocale();
     const [busy, setBusy] = useState(false),
         [error, setError] = useState("");
     async function go(v: { status: CaseState; note: string }) {
@@ -216,13 +219,13 @@ export function TransitionDialog({
     return (
         <Modal
             open
-            title={record.status === "resolved" ? "Reopen " + record.kind : "Change status"}
+            title={record.status === "resolved" ? "Reopen " + record.kind : tr("Change status")}
             onCancel={busy ? undefined : close}
             closable={!busy}
             footer={null}
         >
             <Space>
-                Current status <StateTag value={record.status} />
+                {tr("Current status")} <StateTag value={record.status} />
             </Space>
             {record.status === "resolved" && record.publishedAt && (
                 <Alert
@@ -239,7 +242,7 @@ export function TransitionDialog({
                 disabled={busy}
                 initialValues={record.status === "resolved" ? { status: "investigating" } : {}}
             >
-                <Form.Item name="status" label="New status" rules={[{ required: true }]}>
+                <Form.Item name="status" label={tr("New status")} rules={[{ required: true }]}>
                     <Select
                         options={allowed(record.kind, record.status).map((s) => ({
                             value: s,
@@ -249,19 +252,19 @@ export function TransitionDialog({
                 </Form.Item>
                 <Form.Item
                     name="note"
-                    label="Reason / update"
+                    label={tr("Reason / update")}
                     rules={[{ required: true, whitespace: true }]}
                 >
                     <Input.TextArea
                         rows={4}
                         maxLength={2000}
-                        placeholder="Record what changed and why"
+                        placeholder={tr("Record what changed and why")}
                     />
                 </Form.Item>
                 <div className="inc-actions">
-                    <Button onClick={close}>Cancel</Button>
+                    <Button onClick={close}>{tr("Cancel")}</Button>
                     <Button type="primary" htmlType="submit" loading={busy}>
-                        Confirm transition
+                        {tr("Confirm transition")}
                     </Button>
                 </div>
             </Form>
@@ -279,6 +282,7 @@ export function LinkPicker({
     onPick: (id: string) => void;
     disabled?: boolean;
 }) {
+    const { t: tr } = useLocale();
     const [q, setQ] = useState(""),
         [options, setOptions] = useState<{ value: string; label: string }[]>([]),
         [loading, setLoading] = useState(false),
@@ -329,7 +333,7 @@ export function LinkPicker({
                 disabled={disabled}
                 style={{ width: "100%" }}
                 placeholder={"Search " + type + "…"}
-                notFoundContent={loading ? "Searching…" : "No matching records"}
+                notFoundContent={loading ? tr("Searching…") : "No matching records"}
             />
             {error && <Alert type="error" message={error} />}
         </>
@@ -350,6 +354,7 @@ export function FollowupDialog({
     close: () => void;
     saved: () => void;
 }) {
+    const { t: tr } = useLocale();
     const [key] = useState(() => crypto.randomUUID()),
         [busy, setBusy] = useState(false),
         [error, setError] = useState("");
@@ -373,7 +378,7 @@ export function FollowupDialog({
     return (
         <Modal
             open
-            title="Create follow-up ticket"
+            title={tr("Create follow-up ticket")}
             onCancel={busy ? undefined : close}
             closable={!busy}
             footer={null}
@@ -397,22 +402,22 @@ export function FollowupDialog({
             >
                 <Form.Item
                     name="title"
-                    label="Action title"
+                    label={tr("Action title")}
                     rules={[{ required: true, whitespace: true }]}
                 >
                     <Input maxLength={200} placeholder="e.g. Add connection pool alerting" />
                 </Form.Item>
-                <Form.Item name="description" label="Description">
+                <Form.Item name="description" label={tr("Description")}>
                     <Input.TextArea rows={3} maxLength={4000} />
                 </Form.Item>
-                <Form.Item name="assigneeId" label="Assignee" rules={[{ required: true }]}>
+                <Form.Item name="assigneeId" label={tr("Assignee")} rules={[{ required: true }]}>
                     <Select
                         options={memberOptions(members, record.ownerId, record.ownerName)}
                         showSearch
                         optionFilterProp="label"
                     />
                 </Form.Item>
-                <Form.Item name="priority" label="Priority" rules={[{ required: true }]}>
+                <Form.Item name="priority" label={tr("Priority")} rules={[{ required: true }]}>
                     <Select
                         options={["low", "normal", "high", "urgent"].map((s) => ({
                             value: s,
@@ -421,9 +426,9 @@ export function FollowupDialog({
                     />
                 </Form.Item>
                 <div className="inc-actions">
-                    <Button onClick={close}>Cancel</Button>
+                    <Button onClick={close}>{tr("Cancel")}</Button>
                     <Button type="primary" htmlType="submit" loading={busy}>
-                        Create ticket
+                        {tr("Create ticket")}
                     </Button>
                 </div>
             </Form>

@@ -11,6 +11,8 @@
                 let appearance = "system";
                 let density = "comfortable";
                 try {
+                    document.documentElement.lang =
+                        localStorage.getItem("tm-language-v1") === "vi" ? "vi" : "en";
                     appearance = localStorage.getItem("tm-appearance") || "system";
                     if (
                         JSON.parse(localStorage.getItem("tm-display-v1") || "null")?.density ===

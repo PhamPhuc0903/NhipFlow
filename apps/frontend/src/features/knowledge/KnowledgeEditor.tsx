@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { useState } from "react";
 import { Alert, Form, Input, Modal, Select, Typography } from "antd";
 import type { KnowledgeFields, KnowledgeAction } from "@ticket/shared";
@@ -13,6 +14,7 @@ export function KnowledgeEditor({
     save: (f: KnowledgeFields) => Promise<void>;
     close: () => void;
 }) {
+    const { t: tr } = useLocale();
     const [form] = Form.useForm<KnowledgeFields>();
     const [busy, setBusy] = useState(false),
         [error, setError] = useState("");
@@ -32,12 +34,12 @@ export function KnowledgeEditor({
         <Modal
             open
             width={760}
-            title={record ? "Edit draft" : "New knowledge article"}
+            title={record ? tr("Edit draft") : tr("New knowledge article")}
             onCancel={() => {
                 if (!busy) close();
             }}
             onOk={() => form.submit()}
-            okText="Save draft"
+            okText={tr("Save draft")}
             confirmLoading={busy}
             maskClosable={!busy}
         >
@@ -62,7 +64,7 @@ export function KnowledgeEditor({
             >
                 <Form.Item
                     name="title"
-                    label="Article title"
+                    label={tr("Article title")}
                     rules={[{ required: true, whitespace: true }]}
                 >
                     <Input maxLength={160} placeholder="e.g. Restore the production database" />
@@ -70,28 +72,28 @@ export function KnowledgeEditor({
                 <div className="inv-grid">
                     <Form.Item
                         name="category"
-                        label="Category"
+                        label={tr("Category")}
                         rules={[{ required: true, whitespace: true }]}
                     >
                         <Input maxLength={80} placeholder="Operations, Engineering, HR..." />
                     </Form.Item>
-                    <Form.Item name="kind" label="Article type" rules={[{ required: true }]}>
+                    <Form.Item name="kind" label={tr("Article type")} rules={[{ required: true }]}>
                         <Select options={kindChoices} />
                     </Form.Item>
-                    <Form.Item name="tags" label="Tags">
+                    <Form.Item name="tags" label={tr("Tags")}>
                         <Select
                             mode="tags"
                             maxCount={10}
                             tokenSeparators={[","]}
-                            placeholder="Type a tag, then Enter"
+                            placeholder={tr("Type a tag, then Enter")}
                             options={[]}
                         />
                     </Form.Item>
-                    <Form.Item name="reviewDate" label="Next review date">
+                    <Form.Item name="reviewDate" label={tr("Next review date")}>
                         <Input type="date" min="2000-01-01" max="2100-12-31" />
                     </Form.Item>
                 </div>
-                <Form.Item name="summary" label="Summary">
+                <Form.Item name="summary" label={tr("Summary")}>
                     <Input.TextArea
                         rows={2}
                         maxLength={500}
@@ -99,12 +101,12 @@ export function KnowledgeEditor({
                         placeholder="A short description for readers"
                     />
                 </Form.Item>
-                <Form.Item name="body" label="Article content">
+                <Form.Item name="body" label={tr("Article content")}>
                     <Input.TextArea
                         rows={11}
                         maxLength={12000}
                         showCount
-                        placeholder="Describe the procedure, steps or answer in plain text."
+                        placeholder={tr("Describe the procedure, steps or answer in plain text.")}
                     />
                 </Form.Item>
                 <Typography.Text type="secondary">
@@ -173,6 +175,7 @@ export function ActionDialog({
     save: (reason: string) => Promise<void>;
     close: () => void;
 }) {
+    const { t: tr } = useLocale();
     const [reason, setReason] = useState(""),
         [busy, setBusy] = useState(false),
         [error, setError] = useState("");
@@ -208,7 +211,9 @@ export function ActionDialog({
             <div className="kb-action-dialog">
                 <Typography.Paragraph>{m.description}</Typography.Paragraph>
                 {error && <Alert type="error" showIcon message={error} />}
-                <label htmlFor="kb-reason">Reason {m.required ? "(required)" : "(optional)"}</label>
+                <label htmlFor="kb-reason">
+                    {tr("Reason")} {m.required ? tr("(required)") : tr("(optional)")}
+                </label>
                 <Input.TextArea
                     id="kb-reason"
                     rows={3}

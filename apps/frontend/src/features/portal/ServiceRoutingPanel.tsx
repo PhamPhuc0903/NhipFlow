@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import {
     Alert,
     Button,
@@ -37,6 +38,7 @@ function RoutingEditor({
     members: ServiceRoutingSettings["members"];
     onSaved: () => void;
 }) {
+    const { t: tr } = useLocale();
     const [rule, setRule] = useState<ServiceRoutingRule>(form),
         [saving, setSaving] = useState(false),
         [error, setError] = useState("");
@@ -67,31 +69,35 @@ function RoutingEditor({
             title={form.name}
             extra={
                 <Tag color={form.published && form.enabled ? "green" : "default"}>
-                    {form.published && form.enabled ? "Published" : "Not accepting portal requests"}
+                    {form.published && form.enabled
+                        ? tr("Published")
+                        : tr("Not accepting portal requests")}
                 </Tag>
             }
         >
             <Form layout="vertical" className="ops-config" onFinish={() => void save()}>
-                <Form.Item label="Reviewer selection">
+                <Form.Item label={tr("Reviewer selection")}>
                     <Radio.Group
                         value={rule.mode}
                         onChange={(e) => change({ mode: e.target.value })}
                     >
                         <Space direction="vertical">
                             <Radio value="fixed">
-                                Default reviewer · {form.defaultReviewerName}
+                                {tr("Default reviewer ·")} {form.defaultReviewerName}
                             </Radio>
-                            <Radio value="balanced">Least active requests per reviewer</Radio>
+                            <Radio value="balanced">
+                                {tr("Least active requests per reviewer")}
+                            </Radio>
                         </Space>
                     </Radio.Group>
                 </Form.Item>
                 {rule.mode === "balanced" && (
                     <Form.Item
-                        label="Eligible reviewers"
+                        label={tr("Eligible reviewers")}
                         extra="Choose up to 20 members. Approvers and customers are not eligible. If none remain eligible, requests go to the default reviewer."
                     >
                         <Select
-                            aria-label="Eligible reviewers"
+                            aria-label={tr("Eligible reviewers")}
                             mode="multiple"
                             maxCount={20}
                             value={rule.candidateIds}
@@ -108,7 +114,7 @@ function RoutingEditor({
                         {stale.length > 0 && (
                             <Alert
                                 type="warning"
-                                message="Remove unavailable reviewers before saving."
+                                message={tr("Remove unavailable reviewers before saving.")}
                                 action={
                                     <Button
                                         size="small"
@@ -120,7 +126,7 @@ function RoutingEditor({
                                             })
                                         }
                                     >
-                                        Remove
+                                        {tr("Remove")}
                                     </Button>
                                 }
                             />
@@ -129,17 +135,17 @@ function RoutingEditor({
                 )}
                 <div className="ops-config-separator" />
                 <Form.Item
-                    label="Second-level escalation"
+                    label={tr("Second-level escalation")}
                     extra="Send another in-app alert to the existing SLA escalation contact if a response or resolution remains overdue."
                 >
                     <Space>
                         <Switch
-                            aria-label="Enable second-level escalation"
+                            aria-label={tr("Enable second-level escalation")}
                             checked={rule.followupMinutes !== null}
                             disabled={!canFollowup && rule.followupMinutes === null}
                             onChange={(v) => change({ followupMinutes: v ? 60 : null })}
                         />
-                        <span>{contact?.name ?? "No active escalation contact"}</span>
+                        <span>{contact?.name ?? tr("No active escalation contact")}</span>
                     </Space>
                 </Form.Item>
                 {!canFollowup && (
@@ -148,18 +154,19 @@ function RoutingEditor({
                         message={
                             <>
                                 Set the SLA and escalation contact on the{" "}
-                                <Link to={"/requests?space=" + space}>request form</Link> first.
+                                <Link to={"/requests?space=" + space}>{tr("request form")}</Link>{" "}
+                                first.
                             </>
                         }
                     />
                 )}
                 {rule.followupMinutes !== null && (
                     <Form.Item
-                        label="Delay after SLA deadline"
+                        label={tr("Delay after SLA deadline")}
                         extra="Elapsed minutes, including non-working hours (15–1440)."
                     >
                         <InputNumber
-                            aria-label="Follow-up delay in minutes"
+                            aria-label={tr("Follow-up delay in minutes")}
                             min={15}
                             max={1440}
                             precision={0}
@@ -181,15 +188,18 @@ function RoutingEditor({
                             (rule.followupMinutes !== null && !canFollowup)
                         }
                     >
-                        Save routing rule
+                        {tr("Save routing rule")}
                     </Button>
-                    <Typography.Text type="secondary">Revision {form.revision}</Typography.Text>
+                    <Typography.Text type="secondary">
+                        {tr("Revision")} {form.revision}
+                    </Typography.Text>
                 </div>
             </Form>
         </Card>
     );
 }
 export function ServiceRoutingPanel({ space }: { space: string }) {
+    const { t: tr } = useLocale();
     const [data, setData] = useState<ServiceRoutingSettings | null>(null),
         [error, setError] = useState(""),
         [id, setId] = useState(""),
@@ -225,13 +235,13 @@ export function ServiceRoutingPanel({ space }: { space: string }) {
         <section className="ops-panel">
             <div className="ops-toolbar">
                 <div>
-                    <h2>Service routing</h2>
+                    <h2>{tr("Service routing")}</h2>
                     <Typography.Text type="secondary">
-                        Configure intake and escalation per service.
+                        {tr("Configure intake and escalation per service.")}
                     </Typography.Text>
                 </div>
                 <Button icon={<ReloadOutlined />} onClick={reload}>
-                    Reload
+                    {tr("Reload")}
                 </Button>
             </div>
             <Alert
@@ -244,11 +254,11 @@ export function ServiceRoutingPanel({ space }: { space: string }) {
             ) : !data ? (
                 <Skeleton active />
             ) : !form ? (
-                <Empty description="Create a request form first" />
+                <Empty description={tr("Create a request form first")} />
             ) : (
                 <>
                     <Select
-                        aria-label="Select service for routing"
+                        aria-label={tr("Select service for routing")}
                         value={id}
                         options={data.forms.map((f) => ({ value: f.formId, label: f.name }))}
                         onChange={setId}

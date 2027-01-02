@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { useEffect, useState } from "react";
 import { Alert, Button, Card, Empty, Select, Space, Tag, Typography } from "antd";
 import {
@@ -18,6 +19,7 @@ import "./Integrations.css";
 import dayjs from "dayjs";
 
 export function GithubTicketPanel({ ticket }: { ticket: Ticket }) {
+    const { t: tr } = useLocale();
     const base = "/tickets/" + ticket.id;
     const [data, setData] = useState<TicketIntegration>();
     const [repo, setRepo] = useState<string>();
@@ -53,15 +55,15 @@ export function GithubTicketPanel({ ticket }: { ticket: Ticket }) {
     const key = "TM-" + ticket.id;
     const branch = "feature/" + key;
     const groups = [
-        { title: "Branches", kinds: ["branch"], icon: <BranchesOutlined /> },
+        { title: tr("Branches"), kinds: ["branch"], icon: <BranchesOutlined /> },
         { title: "Commits", kinds: ["commit"], icon: <CodeOutlined /> },
         {
-            title: "Pull requests & reviews",
+            title: tr("Pull requests & reviews"),
             kinds: ["pull_request", "review"],
             icon: <PullRequestOutlined />,
         },
         {
-            title: "CI / CD checks",
+            title: tr("CI / CD checks"),
             kinds: ["check_run", "workflow_run"],
             icon: <CheckCircleOutlined />,
         },
@@ -87,13 +89,13 @@ export function GithubTicketPanel({ ticket }: { ticket: Ticket }) {
             title={
                 <Space>
                     <GithubOutlined />
-                    Development
+                    {tr("Development")}
                 </Space>
             }
         >
             {error && <Alert type="error" message={error} />}
             <GithubIssueTicketPanel key={ticket.id} ticket={ticket} />
-            <Typography.Text type="secondary">Ticket key</Typography.Text>
+            <Typography.Text type="secondary">{tr("Ticket key")}</Typography.Text>
             <Typography.Paragraph copyable className="integration-code">
                 {key}
             </Typography.Paragraph>
@@ -101,20 +103,20 @@ export function GithubTicketPanel({ ticket }: { ticket: Ticket }) {
                 <Space.Compact block>
                     <Select
                         value={repo}
-                        aria-label="Repository"
-                        placeholder="Link a repository"
+                        aria-label={tr("Repository")}
+                        placeholder={tr("Link a repository")}
                         onChange={setRepo}
                         options={available.map((r) => ({ value: r.id, label: r.repo }))}
                         style={{ flex: 1 }}
                     />
                     <Button
-                        aria-label="Link repository"
+                        aria-label={tr("Link repository")}
                         icon={<LinkOutlined />}
                         disabled={!repo}
                         loading={busy}
                         onClick={() => repo && change(repo, "PUT")}
                     >
-                        Link
+                        {tr("Link")}
                     </Button>
                 </Space.Compact>
             )}
@@ -126,7 +128,7 @@ export function GithubTicketPanel({ ticket }: { ticket: Ticket }) {
                             {r.repo}
                         </a>
                         {r.mode === "app" && <Tag>App</Tag>}
-                        {!r.enabled && <Tag>Disabled</Tag>}
+                        {!r.enabled && <Tag>{tr("Disabled")}</Tag>}
                     </Space>
                     {ticket.canEdit && (
                         <Button
@@ -135,17 +137,20 @@ export function GithubTicketPanel({ ticket }: { ticket: Ticket }) {
                             disabled={busy}
                             onClick={() => change(r.id, "DELETE")}
                         >
-                            Unlink
+                            {tr("Unlink")}
                         </Button>
                     )}
                 </div>
             ))}
             {!linked.length ? (
-                <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="No linked repositories" />
+                <Empty
+                    image={Empty.PRESENTED_IMAGE_SIMPLE}
+                    description={tr("No linked repositories")}
+                />
             ) : (
                 <div className="integration-dev-group">
                     <Typography.Text type="secondary">
-                        Create a branch in your repository
+                        {tr("Create a branch in your repository")}
                     </Typography.Text>
                     <Typography.Paragraph copyable code className="integration-code">
                         {"git switch -c " + branch}
@@ -171,7 +176,7 @@ export function GithubTicketPanel({ ticket }: { ticket: Ticket }) {
                                     rel="noreferrer"
                                     icon={<PullRequestOutlined />}
                                 >
-                                    Open PR in {r.repo}
+                                    {tr("Open PR in")} {r.repo}
                                 </Button>
                             </div>
                         ))}

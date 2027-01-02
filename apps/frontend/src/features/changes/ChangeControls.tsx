@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { useEffect, useState } from "react";
 import { Alert, Button, DatePicker, Form, Input, Modal, Select, Tag } from "antd";
 import dayjs, { type Dayjs } from "dayjs";
@@ -70,6 +71,7 @@ export function Editor({
     close: () => void;
     saved: (r: Detail) => void;
 }) {
+    const { t: tr } = useLocale();
     const [form] = Form.useForm<Values>(),
         [busy, setBusy] = useState(false),
         [error, setError] = useState("");
@@ -135,7 +137,7 @@ export function Editor({
             width={680}
             onCancel={close}
             onOk={() => form.submit()}
-            okText={record ? "Save draft" : "Create draft"}
+            okText={record ? tr("Save draft") : tr("Create draft")}
             confirmLoading={busy}
         >
             {error && <Alert type="error" showIcon message={error} />}
@@ -148,12 +150,12 @@ export function Editor({
             >
                 <Form.Item
                     name="title"
-                    label="Title"
+                    label={tr("Title")}
                     rules={[{ required: true, whitespace: true }]}
                 >
                     <Input maxLength={200} />
                 </Form.Item>
-                <Form.Item name="ownerId" label="Owner" rules={[{ required: true }]}>
+                <Form.Item name="ownerId" label={tr("Owner")} rules={[{ required: true }]}>
                     <Select
                         showSearch
                         optionFilterProp="label"
@@ -166,14 +168,18 @@ export function Editor({
                 {kind === "change" ? (
                     <>
                         <div className="inv-grid">
-                            <Form.Item name="type" label="Change type" rules={[{ required: true }]}>
+                            <Form.Item
+                                name="type"
+                                label={tr("Change type")}
+                                rules={[{ required: true }]}
+                            >
                                 <Select options={options(CHANGE_TYPES)} />
                             </Form.Item>
-                            <Form.Item name="risk" label="Risk" rules={[{ required: true }]}>
+                            <Form.Item name="risk" label={tr("Risk")} rules={[{ required: true }]}>
                                 <Select options={options(CHANGE_RISKS)} />
                             </Form.Item>
                         </div>
-                        <Form.Item name="window" label="Planned window (local time)">
+                        <Form.Item name="window" label={tr("Planned window (local time)")}>
                             <DatePicker.RangePicker
                                 showTime
                                 format="YYYY-MM-DD HH:mm"
@@ -202,25 +208,28 @@ export function Editor({
                     <>
                         <Form.Item
                             name="version"
-                            label="Version / tag"
+                            label={tr("Version / tag")}
                             rules={[{ required: true }]}
                         >
                             <Input placeholder="v1.2.0" maxLength={80} />
                         </Form.Item>
-                        <Form.Item name="repository" label="Connected GitHub repository (optional)">
+                        <Form.Item
+                            name="repository"
+                            label={tr("Connected GitHub repository (optional)")}
+                        >
                             <Input placeholder="owner/repository" maxLength={150} />
                         </Form.Item>
-                        <Form.Item name="commit" label="Full Git commit SHA">
+                        <Form.Item name="commit" label={tr("Full Git commit SHA")}>
                             <Input maxLength={40} />
                         </Form.Item>
-                        <Form.Item name="planned" label="Planned release (local time)">
+                        <Form.Item name="planned" label={tr("Planned release (local time)")}>
                             <DatePicker
                                 showTime
                                 format="YYYY-MM-DD HH:mm"
                                 style={{ width: "100%" }}
                             />
                         </Form.Item>
-                        <Form.Item name="notes" label="Release notes">
+                        <Form.Item name="notes" label={tr("Release notes")}>
                             <Input.TextArea rows={5} maxLength={8000} />
                         </Form.Item>
                         <Alert
@@ -247,6 +256,7 @@ export function RecordPicker({
     onPick: (id: string) => void;
     busy: boolean;
 }) {
+    const { t: tr } = useLocale();
     const [q, setQ] = useState(""),
         [items, setItems] = useState<InventoryOption[]>([]),
         [selected, setSelected] = useState<string>(),
@@ -332,7 +342,7 @@ export function RecordPicker({
                         }
                     }}
                 >
-                    Link
+                    {tr("Link")}
                 </Button>
             </div>
         </>
@@ -353,6 +363,7 @@ export function ConfirmAction({
     save: (v: { note: string; outcome?: string; runId?: string }) => void;
     busy: boolean;
 }) {
+    const { t: tr } = useLocale();
     const [form] = Form.useForm<{ note: string; outcome?: string; runId?: string }>();
     return (
         <Modal
@@ -361,13 +372,13 @@ export function ConfirmAction({
             onCancel={close}
             onOk={() => form.submit()}
             confirmLoading={busy}
-            okText="Confirm"
+            okText={tr("Confirm")}
         >
             {environment && (
                 <Alert
                     showIcon
                     type="warning"
-                    message="Manual deployment record"
+                    message={tr("Manual deployment record")}
                     description={
                         "Confirm the actual CI/CD result for " +
                         (release?.commit ?? "this commit") +
@@ -383,7 +394,7 @@ export function ConfirmAction({
                 className="inv-form"
             >
                 {environment && environment !== "rollback" && (
-                    <Form.Item name="outcome" label="Result">
+                    <Form.Item name="outcome" label={tr("Result")}>
                         <Select options={options(["success", "failure"])} />
                     </Form.Item>
                 )}
@@ -391,14 +402,14 @@ export function ConfirmAction({
                     <Form.Item
                         name="runId"
                         label="GitHub Actions run ID (optional)"
-                        rules={[{ pattern: /^\d{1,30}$/, message: "Enter numeric run ID" }]}
+                        rules={[{ pattern: /^\d{1,30}$/, message: tr("Enter numeric run ID") }]}
                     >
                         <Input maxLength={30} />
                     </Form.Item>
                 )}
                 <Form.Item
                     name="note"
-                    label="Reason / evidence"
+                    label={tr("Reason / evidence")}
                     rules={[{ required: true, whitespace: true }]}
                 >
                     <Input.TextArea rows={4} maxLength={2000} />

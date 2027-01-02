@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { Alert, Card, Empty, Spin, Tag } from "antd";
 import {
     ClockCircleOutlined,
@@ -12,6 +13,7 @@ import { ticketApi, ticketError } from "../tickets/TicketApi";
 import { pageApi } from "../pages/PageApi";
 type Item = { path: string; name: string; kind: "Ticket" | "Page" | "Space"; space: string };
 export default function RecentsPage() {
+    const { t: tr } = useLocale();
     const { recents } = useTicketTabs(),
         [rows, setRows] = useState<Item[] | null>(null),
         [error, setError] = useState("");
@@ -76,12 +78,14 @@ export default function RecentsPage() {
     return (
         <section className="tm-feature-page">
             <h1>
-                <ClockCircleOutlined /> Recents
+                <ClockCircleOutlined /> {tr("Recents")}
             </h1>
             {error && <Alert type="error" title={error} />}
             {!rows && !error && <Spin />}
             {rows?.length === 0 && (
-                <Empty description="Recently opened Spaces, tickets and pages will appear here." />
+                <Empty
+                    description={tr("Recently opened Spaces, tickets and pages will appear here.")}
+                />
             )}
             <div className="tm-recents">
                 {rows?.map((r) => (

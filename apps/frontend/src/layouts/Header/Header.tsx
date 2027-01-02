@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { useEffect, useRef, useState } from "react";
 import { CommandPalette } from "../../features/commands/CommandPalette";
 import { LiveStatus } from "../../features/realtime/LiveConnection";
@@ -34,6 +35,7 @@ type HeaderProps = {
 };
 
 export function Header({ avatarUrl, onMenuClick, search }: HeaderProps) {
+    const { t: tr, language, setLanguage } = useLocale();
     const { account, logout } = useAuth();
     const { dark, setAppearance, density, setDensity, singleKeyShortcuts } = useAppearance();
     const navigate = useNavigate();
@@ -84,20 +86,20 @@ export function Header({ avatarUrl, onMenuClick, search }: HeaderProps) {
                     className="header__menu"
                     icon={<MenuOutlined />}
                     onClick={onMenuClick}
-                    aria-label="Open menu"
+                    aria-label={tr("Open menu")}
                     aria-haspopup="dialog"
                 />
             )}
             <div className="header__context">
-                {pathname.startsWith("/spaces/") ? "Spaces" : "Workspace"}
+                {pathname.startsWith("/spaces/") ? tr("Spaces") : tr("Workspace")}
             </div>
             {search ? (
                 <div className="header__item">
                     <Input
                         className="header__search"
-                        aria-label="Search schedule"
+                        aria-label={tr("Search schedule")}
                         prefix={<SearchOutlined />}
-                        placeholder="Search schedule..."
+                        placeholder={tr("Search schedule...")}
                         value={search.query}
                         allowClear
                         onChange={(event) => search.onChange(event.target.value)}
@@ -109,10 +111,10 @@ export function Header({ avatarUrl, onMenuClick, search }: HeaderProps) {
                         type="button"
                         className="header__command"
                         onClick={() => setPaletteOpen(true)}
-                        aria-label="Search workspace (Ctrl K)"
+                        aria-label={tr("Search workspace (Ctrl K)")}
                     >
                         <SearchOutlined />
-                        <span>Search workspace...</span>
+                        <span>{tr("Search workspace...")}</span>
                         <kbd>Ctrl K</kbd>
                     </button>
                 </div>
@@ -122,45 +124,47 @@ export function Header({ avatarUrl, onMenuClick, search }: HeaderProps) {
             {paletteOpen && <CommandPalette onClose={() => setPaletteOpen(false)} />}
             {createOpen && <QuickCreate onClose={() => setCreateOpen(false)} />}
             <Modal
-                title="Keyboard shortcuts"
+                title={tr("Keyboard shortcuts")}
                 open={helpOpen}
-                footer={<Button onClick={() => setHelpOpen(false)}>Close</Button>}
+                footer={<Button onClick={() => setHelpOpen(false)}>{tr("Close")}</Button>}
                 onCancel={() => setHelpOpen(false)}
             >
                 <dl className="header-shortcuts">
-                    <dt>Workspace search</dt>
+                    <dt>{tr("Workspace search")}</dt>
                     <dd>
                         <kbd>Ctrl / ⌘</kbd> + <kbd>K</kbd>
                     </dd>
-                    <dt>Create ticket</dt>
+                    <dt>{tr("Create ticket")}</dt>
                     <dd>
                         <kbd>C</kbd>
                     </dd>
-                    <dt>My Work</dt>
+                    <dt>{tr("My Work")}</dt>
                     <dd>
-                        <kbd>G</kbd> then <kbd>M</kbd>
+                        <kbd>G</kbd> {tr("then")} <kbd>M</kbd>
                     </dd>
-                    <dt>Inbox</dt>
+                    <dt>{tr("Inbox")}</dt>
                     <dd>
-                        <kbd>G</kbd> then <kbd>I</kbd>
+                        <kbd>G</kbd> {tr("then")} <kbd>I</kbd>
                     </dd>
-                    <dt>Space chat</dt>
+                    <dt>{tr("Space chat")}</dt>
                     <dd>
-                        <kbd>G</kbd> then <kbd>C</kbd>
+                        <kbd>G</kbd> {tr("then")} <kbd>C</kbd>
                     </dd>
-                    <dt>Tasks</dt>
+                    <dt>{tr("Tasks")}</dt>
                     <dd>
-                        <kbd>G</kbd> then <kbd>T</kbd>
+                        <kbd>G</kbd> {tr("then")} <kbd>T</kbd>
                     </dd>
-                    <dt>Shortcut help</dt>
+                    <dt>{tr("Shortcut help")}</dt>
                     <dd>
                         <kbd>?</kbd>
                     </dd>
                 </dl>
                 <p className="personal-muted">
                     {singleKeyShortcuts
-                        ? "Single-key shortcuts are disabled while using controls or when a dialog is open."
-                        : "Single-key shortcuts are off. Workspace search remains available."}
+                        ? tr(
+                              "Single-key shortcuts are disabled while using controls or when a dialog is open.",
+                          )
+                        : tr("Single-key shortcuts are off. Workspace search remains available.")}
                 </p>
                 <Button
                     type="link"
@@ -169,7 +173,7 @@ export function Header({ avatarUrl, onMenuClick, search }: HeaderProps) {
                         navigate("/profile");
                     }}
                 >
-                    Manage shortcut preferences
+                    {tr("Manage shortcut preferences")}
                 </Button>
             </Modal>
             <div className="header__avatar">
@@ -177,17 +181,17 @@ export function Header({ avatarUrl, onMenuClick, search }: HeaderProps) {
                     <Button
                         type="text"
                         icon={<SearchOutlined />}
-                        aria-label="Search workspace (Ctrl K)"
+                        aria-label={tr("Search workspace (Ctrl K)")}
                         onClick={() => setPaletteOpen(true)}
                     />
                 )}
                 <LiveStatus />
-                <Tooltip title="Create ticket (C)">
+                <Tooltip title={tr("Create ticket (C)")}>
                     <Button
                         className="header-create-button"
                         type="primary"
                         icon={<PlusOutlined />}
-                        aria-label="Quick create ticket"
+                        aria-label={tr("Quick create ticket")}
                         onClick={() => setCreateOpen(true)}
                     />
                 </Tooltip>
@@ -195,8 +199,8 @@ export function Header({ avatarUrl, onMenuClick, search }: HeaderProps) {
                 <Button
                     type="text"
                     icon={<BellOutlined />}
-                    aria-label="Open notifications"
-                    title="Notifications"
+                    aria-label={tr("Open notifications")}
+                    title={tr("Notifications")}
                     onClick={() => navigate("/notifications")}
                 />
                 <Dropdown
@@ -206,24 +210,26 @@ export function Header({ avatarUrl, onMenuClick, search }: HeaderProps) {
                     onOpenChange={setAccountMenuOpen}
                     menu={{
                         items: [
-                            { key: "admin", label: "Manage Spaces" },
+                            { key: "admin", label: tr("Manage Spaces") },
                             { type: "divider" },
                             {
                                 key: "settings",
-                                label: "Account settings",
+                                label: tr("Account settings"),
                                 icon: <SettingOutlined />,
                             },
                             {
                                 key: "appearance",
-                                label: dark ? "Switch to light mode" : "Switch to dark mode",
+                                label: dark
+                                    ? tr("Switch to light mode")
+                                    : tr("Switch to dark mode"),
                                 icon: dark ? <SunOutlined /> : <MoonOutlined />,
                             },
                             {
                                 key: "density",
                                 label:
                                     density === "compact"
-                                        ? "Comfortable density"
-                                        : "Compact density",
+                                        ? tr("Comfortable density")
+                                        : tr("Compact density"),
                                 icon:
                                     density === "compact" ? (
                                         <ExpandOutlined />
@@ -232,15 +238,20 @@ export function Header({ avatarUrl, onMenuClick, search }: HeaderProps) {
                                     ),
                             },
                             {
+                                key: "language",
+                                label: language === "en" ? "Tiếng Việt" : "English",
+                            },
+                            {
                                 key: "shortcuts",
-                                label: "Keyboard shortcuts",
+                                label: tr("Keyboard shortcuts"),
                                 icon: <QuestionCircleOutlined />,
                             },
-                            { key: "logout", label: "Log out", icon: <LogoutOutlined /> },
+                            { key: "logout", label: tr("Log out"), icon: <LogoutOutlined /> },
                         ],
                         onClick: ({ key }) => {
                             setAccountMenuOpen(false);
-                            if (key === "admin") navigate("/spaces");
+                            if (key === "language") setLanguage(language === "en" ? "vi" : "en");
+                            else if (key === "admin") navigate("/spaces");
                             if (key === "settings") navigate("/profile");
                             if (key === "appearance") setAppearance(dark ? "light" : "dark");
                             if (key === "density")
@@ -248,9 +259,9 @@ export function Header({ avatarUrl, onMenuClick, search }: HeaderProps) {
                             if (key === "shortcuts") setHelpOpen(true);
                             if (key === "logout")
                                 modal.confirm({
-                                    title: "Log out?",
-                                    content: "You can sign in again at any time.",
-                                    okText: "Log out",
+                                    title: tr("Log out?"),
+                                    content: tr("You can sign in again at any time."),
+                                    okText: tr("Log out"),
                                     onOk: async () => {
                                         try {
                                             await logout();
@@ -266,7 +277,7 @@ export function Header({ avatarUrl, onMenuClick, search }: HeaderProps) {
                     <button
                         className="header__avatar-button"
                         type="button"
-                        aria-label="Account menu"
+                        aria-label={tr("Account menu")}
                         aria-haspopup="menu"
                         aria-expanded={accountMenuOpen}
                         title={account?.fullName}

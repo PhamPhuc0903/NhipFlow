@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { useLiveRevision } from "../realtime/LiveStore";
 import {
     CheckSquareOutlined,
@@ -36,6 +37,7 @@ function duration(minutes: number) {
     return Math.floor(minutes / 60) + "h " + (minutes % 60) + "m";
 }
 export function TicketExecutionPanel({ ticket }: { ticket: Ticket }) {
+    const { t: tr } = useLocale();
     const id = ticket.id;
     const { account } = useAuth();
     const [data, setData] = useState<TicketExecution | null>(null);
@@ -114,7 +116,7 @@ export function TicketExecutionPanel({ ticket }: { ticket: Ticket }) {
                     title={error}
                     action={
                         <Button size="small" onClick={() => setReload((n) => n + 1)}>
-                            Retry
+                            {tr("Retry")}
                         </Button>
                     }
                 />
@@ -127,10 +129,10 @@ export function TicketExecutionPanel({ ticket }: { ticket: Ticket }) {
                         <section className="execution-section">
                             <div className="execution-heading">
                                 <h2>
-                                    <CheckSquareOutlined /> Checklist
+                                    <CheckSquareOutlined /> {tr("Checklist")}
                                 </h2>
                                 <span>
-                                    {complete}/{checklist.length} complete
+                                    {complete}/{checklist.length} {tr("complete")}
                                 </span>
                             </div>
                             {checklist.length > 0 && (
@@ -163,13 +165,13 @@ export function TicketExecutionPanel({ ticket }: { ticket: Ticket }) {
                                                 size="small"
                                                 type="text"
                                                 icon={<EditOutlined />}
-                                                title="Rename item"
+                                                title={tr("Rename item")}
                                                 aria-label={"Rename " + item.title}
                                                 disabled={busy}
                                                 onClick={() => setRename(item)}
                                             />
                                             <Popconfirm
-                                                title="Remove checklist item?"
+                                                title={tr("Remove checklist item?")}
                                                 onConfirm={() =>
                                                     void run(() => agileApi.deleteItem(id, item.id))
                                                 }
@@ -189,7 +191,7 @@ export function TicketExecutionPanel({ ticket }: { ticket: Ticket }) {
                             ))}
                             {!checklist.length && (
                                 <p className="agile-help">
-                                    Break this ticket into actionable steps.
+                                    {tr("Break this ticket into actionable steps.")}
                                 </p>
                             )}
                             {ticket.canEdit && (
@@ -205,8 +207,8 @@ export function TicketExecutionPanel({ ticket }: { ticket: Ticket }) {
                                     }}
                                 >
                                     <Input
-                                        aria-label="New checklist item"
-                                        placeholder="Add a checklist item"
+                                        aria-label={tr("New checklist item")}
+                                        placeholder={tr("Add a checklist item")}
                                         value={newItem}
                                         maxLength={500}
                                         onChange={(e) => setNewItem(e.target.value)}
@@ -217,7 +219,7 @@ export function TicketExecutionPanel({ ticket }: { ticket: Ticket }) {
                                         icon={<PlusOutlined />}
                                         disabled={busy || !newItem.trim()}
                                     >
-                                        Add
+                                        {tr("Add")}
                                     </Button>
                                 </form>
                             )}
@@ -225,7 +227,7 @@ export function TicketExecutionPanel({ ticket }: { ticket: Ticket }) {
                         <section className="execution-section">
                             <div className="execution-heading">
                                 <h2>
-                                    <LinkOutlined /> Dependencies
+                                    <LinkOutlined /> {tr("Dependencies")}
                                 </h2>
                                 {ticket.canEdit && (
                                     <Button
@@ -237,7 +239,7 @@ export function TicketExecutionPanel({ ticket }: { ticket: Ticket }) {
                                             setSelecting(true);
                                         }}
                                     >
-                                        Add blocker
+                                        {tr("Add blocker")}
                                     </Button>
                                 )}
                             </div>
@@ -252,11 +254,13 @@ export function TicketExecutionPanel({ ticket }: { ticket: Ticket }) {
                                         " unfinished " +
                                         (waiting.length === 1 ? "ticket" : "tickets")
                                     }
-                                    description="Dependencies flag blocked work. Status changes remain available."
+                                    description={tr(
+                                        "Dependencies flag blocked work. Status changes remain available.",
+                                    )}
                                 />
                             )}
                             {blockers.length > 0 && (
-                                <strong className="execution-subtitle">Waiting on</strong>
+                                <strong className="execution-subtitle">{tr("Waiting on")}</strong>
                             )}
                             {blockers.map((b) => (
                                 <div className="execution-dependency" key={b.id}>
@@ -266,7 +270,7 @@ export function TicketExecutionPanel({ ticket }: { ticket: Ticket }) {
                                     </Tag>
                                     {ticket.canEdit && (
                                         <Popconfirm
-                                            title="Remove this dependency?"
+                                            title={tr("Remove this dependency?")}
                                             onConfirm={() =>
                                                 void run(() => agileApi.deleteDependency(id, b.id))
                                             }
@@ -283,7 +287,7 @@ export function TicketExecutionPanel({ ticket }: { ticket: Ticket }) {
                                 </div>
                             ))}
                             {blocking.length > 0 && (
-                                <strong className="execution-subtitle">Blocking</strong>
+                                <strong className="execution-subtitle">{tr("Blocking")}</strong>
                             )}
                             {blocking.map((b) => (
                                 <div className="execution-dependency" key={b.id}>
@@ -292,13 +296,13 @@ export function TicketExecutionPanel({ ticket }: { ticket: Ticket }) {
                                 </div>
                             ))}
                             {!blockers.length && !blocking.length && (
-                                <p className="agile-help">No visible dependencies.</p>
+                                <p className="agile-help">{tr("No visible dependencies.")}</p>
                             )}
                         </section>
                         <section className="execution-section">
                             <div className="execution-heading">
                                 <h2>
-                                    <ClockCircleOutlined /> Time tracking
+                                    <ClockCircleOutlined /> {tr("Time tracking")}
                                 </h2>
                                 {ticket.canMove && (
                                     <Button
@@ -313,23 +317,25 @@ export function TicketExecutionPanel({ ticket }: { ticket: Ticket }) {
                                             })
                                         }
                                     >
-                                        Log time
+                                        {tr("Log time")}
                                     </Button>
                                 )}
                             </div>
                             <div className="execution-time-stats">
                                 <div>
-                                    <small>Logged</small>
+                                    <small>{tr("Logged")}</small>
                                     <strong>{duration(logged)}</strong>
                                 </div>
                                 <div>
-                                    <small>Estimate</small>
-                                    <strong>{estimate ? duration(estimate) : "Not set"}</strong>
+                                    <small>{tr("Estimate")}</small>
+                                    <strong>{estimate ? duration(estimate) : tr("Not set")}</strong>
                                 </div>
                                 {estimate > 0 && (
                                     <div>
                                         <small>
-                                            {logged > estimate ? "Over estimate" : "Remaining"}
+                                            {logged > estimate
+                                                ? tr("Over estimate")
+                                                : tr("Remaining")}
                                         </small>
                                         <strong>{duration(Math.abs(estimate - logged))}</strong>
                                     </div>
@@ -347,14 +353,18 @@ export function TicketExecutionPanel({ ticket }: { ticket: Ticket }) {
                                     <div>
                                         <strong>{l.name}</strong>
                                         <small>
-                                            {dayjs(l.date).format("MMM D, YYYY")}
+                                            {dayjs(l.date).format(
+                                                dayjs.locale() === "vi"
+                                                    ? "DD/MM/YYYY"
+                                                    : "MMM D, YYYY",
+                                            )}
                                             {l.note && " · " + l.note}
                                         </small>
                                     </div>
                                     <strong>{duration(l.minutes)}</strong>
                                     {ticket.canMove && l.userId === account?.id && (
                                         <Popconfirm
-                                            title="Delete this time entry?"
+                                            title={tr("Delete this time entry?")}
                                             onConfirm={() =>
                                                 void run(() => agileApi.deleteLog(id, l.id))
                                             }
@@ -374,7 +384,7 @@ export function TicketExecutionPanel({ ticket }: { ticket: Ticket }) {
                             {!logs.length && (
                                 <Empty
                                     image={Empty.PRESENTED_IMAGE_SIMPLE}
-                                    description="No time logged yet"
+                                    description={tr("No time logged yet")}
                                 />
                             )}
                         </section>
@@ -382,7 +392,7 @@ export function TicketExecutionPanel({ ticket }: { ticket: Ticket }) {
                 )
             )}
             <Modal
-                title="Rename checklist item"
+                title={tr("Rename checklist item")}
                 open={Boolean(rename)}
                 onCancel={() => setRename(null)}
                 confirmLoading={busy}
@@ -398,7 +408,7 @@ export function TicketExecutionPanel({ ticket }: { ticket: Ticket }) {
                 }}
             >
                 <Input
-                    aria-label="Checklist item title"
+                    aria-label={tr("Checklist item title")}
                     value={rename?.title ?? ""}
                     maxLength={500}
                     onChange={(e) => setRename((old) => old && { ...old, title: e.target.value })}
@@ -406,11 +416,11 @@ export function TicketExecutionPanel({ ticket }: { ticket: Ticket }) {
                 {error && <Alert type="error" title={error} />}
             </Modal>
             <Modal
-                title="Add dependency"
+                title={tr("Add dependency")}
                 open={selecting}
                 onCancel={() => setSelecting(false)}
                 confirmLoading={busy}
-                okText="Add blocker"
+                okText={tr("Add blocker")}
                 okButtonProps={{ disabled: !blocker }}
                 onOk={async () => {
                     if (blocker && (await run(() => agileApi.addDependency(id, blocker))))
@@ -418,12 +428,12 @@ export function TicketExecutionPanel({ ticket }: { ticket: Ticket }) {
                 }}
             >
                 <div className="agile-form">
-                    <p>This ticket is waiting for the selected ticket in the same Space.</p>
+                    <p>{tr("This ticket is waiting for the selected ticket in the same Space.")}</p>
                     <Select
                         showSearch
                         optionFilterProp="label"
-                        aria-label="Blocking ticket"
-                        placeholder="Find a ticket"
+                        aria-label={tr("Blocking ticket")}
+                        placeholder={tr("Find a ticket")}
                         value={blocker}
                         options={options}
                         onChange={setBlocker}
@@ -432,11 +442,11 @@ export function TicketExecutionPanel({ ticket }: { ticket: Ticket }) {
                 </div>
             </Modal>
             <Modal
-                title="Log time"
+                title={tr("Log time")}
                 open={Boolean(log)}
                 onCancel={() => setLog(null)}
                 confirmLoading={busy}
-                okText="Save time"
+                okText={tr("Save time")}
                 okButtonProps={{
                     disabled: !log?.date || !log.minutes || log.minutes > 1440 || log.minutes < 1,
                 }}
@@ -452,19 +462,19 @@ export function TicketExecutionPanel({ ticket }: { ticket: Ticket }) {
                 {log && (
                     <div className="agile-form">
                         <label>
-                            Work date
+                            {tr("Work date")}
                             <Input
                                 type="date"
-                                aria-label="Work date"
+                                aria-label={tr("Work date")}
                                 value={log.date}
                                 max={dayjs().format("YYYY-MM-DD")}
                                 onChange={(e) => setLog({ ...log, date: e.target.value })}
                             />
                         </label>
                         <label>
-                            Minutes
+                            {tr("Minutes")}
                             <InputNumber
-                                aria-label="Minutes worked"
+                                aria-label={tr("Minutes worked")}
                                 value={log.minutes}
                                 min={1}
                                 max={1440}
@@ -473,9 +483,9 @@ export function TicketExecutionPanel({ ticket }: { ticket: Ticket }) {
                             />
                         </label>
                         <label>
-                            Note
+                            {tr("Note")}
                             <Input.TextArea
-                                aria-label="Work note"
+                                aria-label={tr("Work note")}
                                 value={log.note}
                                 maxLength={1000}
                                 rows={3}

@@ -1,3 +1,5 @@
+import dayjs from "dayjs";
+import { useLocale } from "../../i18n/LocaleContext";
 import {
     Alert,
     Button,
@@ -37,7 +39,8 @@ import {
 import { statusText } from "./IncidentLabels";
 import { ticketError } from "../tickets/TicketApi";
 
-const date = (s: string | null) => (s ? new Date(s).toLocaleString() : "—");
+const date = (s: string | null) =>
+    s ? new Date(s).toLocaleString(dayjs.locale() === "vi" ? "vi-VN" : "en-US") : "—";
 const blank = { impact: "", rootCause: "", resolution: "", lessons: "", prevention: "" };
 const postFields: [keyof CasePostmortem, string][] = [
     ["impact", "Customer / business impact"],
@@ -55,6 +58,7 @@ function Postmortem({
     save: (v: CasePostmortem, publish: boolean) => Promise<void>;
     busy: boolean;
 }) {
+    const { t: tr } = useLocale();
     const [form] = Form.useForm<CasePostmortem>();
     const writable = record.canWrite && !record.publishedAt;
     async function copy() {
@@ -77,15 +81,15 @@ function Postmortem({
     }
     return (
         <Card
-            title="Post-mortem"
+            title={tr("Post-mortem")}
             extra={
                 <Space wrap>
                     <Tag color={record.publishedAt ? "green" : "default"}>
-                        {record.publishedAt ? "Published" : "Draft"}
+                        {record.publishedAt ? tr("Published") : tr("Draft")}
                     </Tag>
                     {record.postmortem && (
                         <Button icon={<CopyOutlined />} onClick={() => void copy()}>
-                            Copy report
+                            {tr("Copy report")}
                         </Button>
                     )}
                 </Space>
@@ -131,10 +135,10 @@ function Postmortem({
                             loading={busy}
                             onClick={() => void save(form.getFieldsValue(), false)}
                         >
-                            Save draft
+                            {tr("Save draft")}
                         </Button>
                         <Popconfirm
-                            title="Publish this post-mortem?"
+                            title={tr("Publish this post-mortem?")}
                             description="The report will be read-only until the incident is reopened."
                             onConfirm={() => save(form.getFieldsValue(), true)}
                             disabled={record.status !== "resolved" || busy}
@@ -144,7 +148,7 @@ function Postmortem({
                                 disabled={record.status !== "resolved"}
                                 loading={busy}
                             >
-                                Publish report
+                                {tr("Publish report")}
                             </Button>
                         </Popconfirm>
                     </div>
@@ -170,6 +174,7 @@ export function IncidentDetail({
     back: () => void;
     open: (id: string, kind: "incident" | "problem") => void;
 }) {
+    const { t: tr } = useLocale();
     const [data, setData] = useState<CaseDetail | null>(null),
         [error, setError] = useState(""),
         [tick, setTick] = useState(0);
@@ -208,7 +213,7 @@ export function IncidentDetail({
         setError("");
         try {
             apply(await fn());
-            message.success("Saved");
+            message.success(tr("Saved"));
             return true;
         } catch (e) {
             setError(ticketError(e));
@@ -241,14 +246,14 @@ export function IncidentDetail({
         return (
             <>
                 <Button icon={<ArrowLeftOutlined />} onClick={back}>
-                    Back to records
+                    {tr("Back to records")}
                 </Button>
                 {error ? (
                     <Alert
                         type="error"
                         showIcon
                         message={error}
-                        action={<Button onClick={reload}>Retry</Button>}
+                        action={<Button onClick={reload}>{tr("Retry")}</Button>}
                     />
                 ) : (
                     <Skeleton active />
@@ -261,16 +266,16 @@ export function IncidentDetail({
         apply(r);
         close();
         setError("");
-        message.success("Saved");
+        message.success(tr("Saved"));
     };
     return (
         <section className="inc-detail">
             <div className="inc-detail-bar">
                 <Button icon={<ArrowLeftOutlined />} onClick={back}>
-                    All {record.kind}s
+                    {tr("All")} {record.kind}s
                 </Button>
                 <Button icon={<ReloadOutlined />} onClick={reload}>
-                    Reload
+                    {tr("Reload")}
                 </Button>
             </div>
             <Card className="inc-hero">
@@ -286,10 +291,10 @@ export function IncidentDetail({
                     {record.canWrite && (
                         <Space wrap>
                             <Button icon={<EditOutlined />} onClick={() => setDialog("edit")}>
-                                Edit
+                                {tr("Edit")}
                             </Button>
                             <Button type="primary" onClick={() => setDialog("status")}>
-                                {record.status === "resolved" ? "Reopen" : "Change status"}
+                                {record.status === "resolved" ? tr("Reopen") : tr("Change status")}
                             </Button>
                         </Space>
                     )}
@@ -301,7 +306,7 @@ export function IncidentDetail({
                         new URLSearchParams({ space, relatedType: "case", relatedId: record.id })
                     }
                 >
-                    Related assets & services
+                    {tr("Related assets & services")}
                 </Link>
                 <span> · </span>
                 <Link
@@ -310,19 +315,19 @@ export function IncidentDetail({
                         new URLSearchParams({ space, relatedType: "case", relatedId: record.id })
                     }
                 >
-                    Related changes
+                    {tr("Related changes")}
                 </Link>
                 <div className="inc-meta">
                     <div>
-                        <span>{record.kind === "incident" ? "Commander" : "Owner"}</span>
-                        <b>{record.ownerName ?? "Unassigned"}</b>
+                        <span>{record.kind === "incident" ? tr("Commander") : tr("Owner")}</span>
+                        <b>{record.ownerName ?? tr("Unassigned")}</b>
                     </div>
                     <div>
-                        <span>Recorded</span>
+                        <span>{tr("Recorded")}</span>
                         <b>{date(record.createdAt)}</b>
                     </div>
                     <div>
-                        <span>Resolved</span>
+                        <span>{tr("Resolved")}</span>
                         <b>{date(record.resolvedAt)}</b>
                     </div>
                 </div>
@@ -332,7 +337,7 @@ export function IncidentDetail({
                     type="error"
                     showIcon
                     message={error}
-                    action={<Button onClick={reload}>Reload</Button>}
+                    action={<Button onClick={reload}>{tr("Reload")}</Button>}
                 />
             )}
             <Segmented
@@ -349,22 +354,26 @@ export function IncidentDetail({
                 <>
                     <div className="inc-columns">
                         <Card
-                            title={record.kind === "incident" ? "Impact / summary" : "Description"}
+                            title={
+                                record.kind === "incident"
+                                    ? tr("Impact / summary")
+                                    : tr("Description")
+                            }
                         >
                             <div className="inc-prose">
-                                {record.summary || "No description recorded."}
+                                {record.summary || tr("No description recorded.")}
                             </div>
                         </Card>
                         {record.kind === "incident" ? (
                             <Card
-                                title="Related problem"
+                                title={tr("Related problem")}
                                 extra={
                                     record.problem && (
                                         <Button
                                             type="link"
                                             onClick={() => open(record.problem!.id, "problem")}
                                         >
-                                            Open problem
+                                            {tr("Open problem")}
                                         </Button>
                                     )
                                 }
@@ -374,7 +383,7 @@ export function IncidentDetail({
                                         <b>{record.problem.title}</b>
                                         {record.canWrite && (
                                             <Popconfirm
-                                                title="Remove problem link?"
+                                                title={tr("Remove problem link?")}
                                                 onConfirm={() =>
                                                     run(() =>
                                                         incidentApi.problem(
@@ -387,14 +396,14 @@ export function IncidentDetail({
                                                 }
                                             >
                                                 <Button type="link" danger>
-                                                    Remove link
+                                                    {tr("Remove link")}
                                                 </Button>
                                             </Popconfirm>
                                         )}
                                     </div>
                                 ) : (
                                     <Typography.Text type="secondary">
-                                        No underlying problem linked.
+                                        {tr("No underlying problem linked.")}
                                     </Typography.Text>
                                 )}
                                 {record.canWrite && (
@@ -418,20 +427,24 @@ export function IncidentDetail({
                                 )}
                             </Card>
                         ) : (
-                            <Card title="Root cause & workaround">
-                                <Typography.Text type="secondary">Root cause</Typography.Text>
+                            <Card title={tr("Root cause & workaround")}>
+                                <Typography.Text type="secondary">
+                                    {tr("Root cause")}
+                                </Typography.Text>
                                 <div className="inc-prose">
-                                    {record.rootCause || "Not identified yet."}
+                                    {record.rootCause || tr("Not identified yet.")}
                                 </div>
-                                <Typography.Text type="secondary">Workaround</Typography.Text>
+                                <Typography.Text type="secondary">
+                                    {tr("Workaround")}
+                                </Typography.Text>
                                 <div className="inc-prose">
-                                    {record.workaround || "No workaround recorded."}
+                                    {record.workaround || tr("No workaround recorded.")}
                                 </div>
                             </Card>
                         )}
                     </div>
                     {record.kind === "problem" && (
-                        <Card title="Related incidents">
+                        <Card title={tr("Related incidents")}>
                             {record.relatedIncidents.length ? (
                                 <Table
                                     size="small"
@@ -441,7 +454,7 @@ export function IncidentDetail({
                                     scroll={{ x: 450 }}
                                     columns={[
                                         {
-                                            title: "Incident",
+                                            title: tr("Incident"),
                                             dataIndex: "title",
                                             render: (t: string, r) => (
                                                 <Button
@@ -454,12 +467,12 @@ export function IncidentDetail({
                                             ),
                                         },
                                         {
-                                            title: "Severity",
+                                            title: tr("Severity"),
                                             dataIndex: "severity",
                                             render: (v) => <SeverityTag value={v} />,
                                         },
                                         {
-                                            title: "Status",
+                                            title: tr("Status"),
                                             dataIndex: "status",
                                             render: (v) => <StateTag value={v} />,
                                         },
@@ -468,7 +481,7 @@ export function IncidentDetail({
                             ) : (
                                 <Empty
                                     image={Empty.PRESENTED_IMAGE_SIMPLE}
-                                    description="No incidents linked to this problem"
+                                    description={tr("No incidents linked to this problem")}
                                 />
                             )}
                             {record.relatedIncidentsMore && (
@@ -481,16 +494,16 @@ export function IncidentDetail({
                 </>
             )}
             {tab === "Timeline" && (
-                <Card title="Activity timeline">
+                <Card title={tr("Activity timeline")}>
                     {record.canWrite && (
                         <div className="inc-note">
                             <Input.TextArea
-                                aria-label="Timeline update"
+                                aria-label={tr("Timeline update")}
                                 value={note}
                                 onChange={(e) => setNote(e.target.value)}
                                 rows={3}
                                 maxLength={4000}
-                                placeholder="Add an investigation or recovery update…"
+                                placeholder={tr("Add an investigation or recovery update…")}
                             />
                             <Button
                                 type="primary"
@@ -501,7 +514,7 @@ export function IncidentDetail({
                                         setNote("");
                                 }}
                             >
-                                Add update
+                                {tr("Add update")}
                             </Button>
                         </div>
                     )}
@@ -511,7 +524,7 @@ export function IncidentDetail({
                                 <div className="inc-event-dot" />
                                 <div>
                                     <Space wrap>
-                                        <b>{e.actorName ?? "Former member"}</b>
+                                        <b>{e.actorName ?? tr("Former member")}</b>
                                         <Tag>{statusText(e.kind)}</Tag>
                                         <Typography.Text type="secondary">
                                             {date(e.createdAt)}
@@ -524,14 +537,14 @@ export function IncidentDetail({
                     </div>
                     {more && (
                         <Button loading={loadingHistory} onClick={() => void older()}>
-                            Load older updates
+                            {tr("Load older updates")}
                         </Button>
                     )}
                 </Card>
             )}
             {tab === "Linked work" && (
                 <Card
-                    title="Linked tickets"
+                    title={tr("Linked tickets")}
                     extra={
                         record.canWrite && (
                             <Button
@@ -539,7 +552,7 @@ export function IncidentDetail({
                                 icon={<PlusOutlined />}
                                 onClick={() => setDialog("followup")}
                             >
-                                New follow-up
+                                {tr("New follow-up")}
                             </Button>
                         )
                     }
@@ -554,8 +567,8 @@ export function IncidentDetail({
                             <Segmented
                                 value={relation}
                                 options={[
-                                    { label: "Related", value: "related" },
-                                    { label: "Follow-up", value: "follow_up" },
+                                    { label: tr("Related"), value: "related" },
+                                    { label: tr("Follow-up"), value: "follow_up" },
                                 ]}
                                 onChange={setRelation}
                             />
@@ -579,29 +592,29 @@ export function IncidentDetail({
                             emptyText: (
                                 <Empty
                                     image={Empty.PRESENTED_IMAGE_SIMPLE}
-                                    description="No visible linked tickets"
+                                    description={tr("No visible linked tickets")}
                                 />
                             ),
                         }}
                         columns={[
                             {
-                                title: "Ticket",
+                                title: tr("Ticket"),
                                 dataIndex: "title",
                                 render: (title: string, r: CaseTicket) => (
                                     <Link to={"/tasks/tickets/" + r.id}>{title}</Link>
                                 ),
                             },
                             {
-                                title: "Relationship",
+                                title: tr("Relationship"),
                                 dataIndex: "relation",
                                 render: (v: string) => (
                                     <Tag color={v === "follow_up" ? "blue" : "default"}>
-                                        {v === "follow_up" ? "Follow-up" : "Related"}
+                                        {v === "follow_up" ? tr("Follow-up") : tr("Related")}
                                     </Tag>
                                 ),
                             },
                             {
-                                title: "Status",
+                                title: tr("Status"),
                                 dataIndex: "status",
                                 render: (v: string) => <StateTag value={v} />,
                             },
@@ -612,7 +625,7 @@ export function IncidentDetail({
                                           key: "action",
                                           render: (_: unknown, r: CaseTicket) => (
                                               <Popconfirm
-                                                  title="Unlink ticket?"
+                                                  title={tr("Unlink ticket?")}
                                                   description="The original ticket will not be deleted."
                                                   onConfirm={() =>
                                                       run(() => incidentApi.unlink(space, id, r.id))
@@ -624,7 +637,7 @@ export function IncidentDetail({
                                                       danger
                                                       icon={<LinkOutlined />}
                                                   >
-                                                      Unlink
+                                                      {tr("Unlink")}
                                                   </Button>
                                               </Popconfirm>
                                           ),

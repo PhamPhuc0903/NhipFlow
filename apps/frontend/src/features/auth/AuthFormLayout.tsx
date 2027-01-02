@@ -1,3 +1,5 @@
+import { LanguagePicker } from "../../i18n/LanguagePicker";
+import { useLocale } from "../../i18n/LocaleContext";
 import { Alert, Button, Tooltip, Typography } from "antd";
 import { CheckSquareFilled, GoogleOutlined } from "@ant-design/icons";
 import { useId, useState, type ReactNode } from "react";
@@ -12,6 +14,7 @@ interface AuthFormLayoutProps {
 }
 
 export function AuthFormLayout({ title, subtitle, children }: AuthFormLayoutProps) {
+    const { t: tr } = useLocale();
     const headingId = useId();
     const [params] = useSearchParams();
     const google = params.get("google");
@@ -21,6 +24,9 @@ export function AuthFormLayout({ title, subtitle, children }: AuthFormLayoutProp
     return (
         <main className="login-shell">
             <section className="login-section" aria-labelledby={headingId}>
+                <div className="login-language">
+                    <LanguagePicker compact />
+                </div>
                 <div className="login-brand">
                     <span className="workspace-image">
                         <CheckSquareFilled />
@@ -37,7 +43,9 @@ export function AuthFormLayout({ title, subtitle, children }: AuthFormLayoutProp
                     <Alert
                         type="info"
                         showIcon
-                        title="Sign in with the email address that received the invitation. If you use Google, reopen the invitation link after sign-in."
+                        title={tr(
+                            "Sign in with the email address that received the invitation. If you use Google, reopen the invitation link after sign-in.",
+                        )}
                     />
                 )}
                 {google && (
@@ -46,10 +54,14 @@ export function AuthFormLayout({ title, subtitle, children }: AuthFormLayoutProp
                         type={google === "cancelled" ? "info" : "warning"}
                         title={
                             google === "conflict"
-                                ? "An account already uses this email. Sign in with your password."
+                                ? tr(
+                                      "An account already uses this email. Sign in with your password.",
+                                  )
                                 : google === "cancelled"
-                                  ? "Google sign-in was cancelled."
-                                  : "Google sign-in could not be completed. Try again or use your password."
+                                  ? tr("Google sign-in was cancelled.")
+                                  : tr(
+                                        "Google sign-in could not be completed. Try again or use your password.",
+                                    )
                         }
                     />
                 )}
@@ -60,6 +72,7 @@ export function AuthFormLayout({ title, subtitle, children }: AuthFormLayoutProp
 }
 
 export function GoogleSignInButton() {
+    const { t: tr } = useLocale();
     const enabled = useGoogleEnabled();
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
@@ -76,7 +89,9 @@ export function GoogleSignInButton() {
     return (
         <>
             {error && <Alert type="error" showIcon title={error} />}
-            <Tooltip title={enabled === false ? "Google sign-in is not configured yet" : undefined}>
+            <Tooltip
+                title={enabled === false ? tr("Google sign-in is not configured yet") : undefined}
+            >
                 <span className="login-google">
                     <Button
                         icon={<GoogleOutlined />}
@@ -86,7 +101,7 @@ export function GoogleSignInButton() {
                         loading={busy || enabled === null}
                         onClick={() => void start()}
                     >
-                        Continue with Google
+                        {tr("Continue with Google")}
                     </Button>
                 </span>
             </Tooltip>

@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { Alert, Button, Input, InputNumber, Select, Space } from "antd";
 import type { CustomField, FieldValue } from "@ticket/shared";
 import { useEffect, useState } from "react";
@@ -15,6 +16,7 @@ export function CustomFieldFilter({
     space: string;
     onMatches: (result: MatchResult | null) => void;
 }) {
+    const { t: tr } = useLocale();
     const [fields, setFields] = useState<CustomField[]>([]),
         [id, setId] = useState<string>(),
         [op, setOp] = useState<Op>("equals"),
@@ -86,10 +88,10 @@ export function CustomFieldFilter({
     return (
         <div className="custom-filter">
             <div className="custom-filter-controls">
-                <strong>Custom field</strong>
+                <strong>{tr("Custom field")}</strong>
                 <Select
-                    aria-label="Filter custom field"
-                    placeholder={fields.length ? "Choose field" : "No custom fields"}
+                    aria-label={tr("Filter custom field")}
+                    placeholder={fields.length ? tr("Choose field") : tr("No custom fields")}
                     value={id}
                     options={fields.map((f) => ({ label: f.name, value: f.id }))}
                     onChange={(v) => {
@@ -101,22 +103,22 @@ export function CustomFieldFilter({
                 {field && (
                     <>
                         <Select
-                            aria-label="Custom field operator"
+                            aria-label={tr("Custom field operator")}
                             value={op}
                             options={[
-                                { value: "equals", label: "Equals" },
+                                { value: "equals", label: tr("Equals") },
                                 ...(field.type === "text"
-                                    ? [{ value: "contains", label: "Contains" }]
+                                    ? [{ value: "contains", label: tr("Contains") }]
                                     : []),
-                                { value: "empty", label: "Is unset" },
-                                { value: "set", label: "Is set" },
+                                { value: "empty", label: tr("Is unset") },
+                                { value: "set", label: tr("Is set") },
                             ]}
                             onChange={(v) => setOp(v)}
                         />
                         {(op === "equals" || op === "contains") &&
                             (field.type === "number" ? (
                                 <InputNumber
-                                    aria-label="Custom filter value"
+                                    aria-label={tr("Custom filter value")}
                                     value={typeof value === "number" ? value : null}
                                     min={-1e12}
                                     max={1e12}
@@ -124,28 +126,28 @@ export function CustomFieldFilter({
                                 />
                             ) : field.type === "checkbox" ? (
                                 <Select
-                                    aria-label="Custom filter value"
-                                    placeholder="Yes or No"
+                                    aria-label={tr("Custom filter value")}
+                                    placeholder={tr("Yes or No")}
                                     value={typeof value === "boolean" ? String(value) : undefined}
                                     options={[
-                                        { value: "true", label: "Yes" },
-                                        { value: "false", label: "No" },
+                                        { value: "true", label: tr("Yes") },
+                                        { value: "false", label: tr("No") },
                                     ]}
                                     onChange={(v) => setValue(v === "true")}
                                 />
                             ) : field.type === "select" ? (
                                 <Select
-                                    aria-label="Custom filter value"
-                                    placeholder="Choose option"
+                                    aria-label={tr("Custom filter value")}
+                                    placeholder={tr("Choose option")}
                                     value={typeof value === "string" ? value : undefined}
                                     options={field.options.map((o) => ({ value: o, label: o }))}
                                     onChange={setValue}
                                 />
                             ) : (
                                 <Input
-                                    aria-label="Custom filter value"
+                                    aria-label={tr("Custom filter value")}
                                     type={field.type === "date" ? "date" : "text"}
-                                    placeholder="Value"
+                                    placeholder={tr("Value")}
                                     maxLength={2000}
                                     value={typeof value === "string" ? value : ""}
                                     onChange={(e) => setValue(e.target.value || null)}
@@ -165,13 +167,15 @@ export function CustomFieldFilter({
                             }
                         }}
                     >
-                        Apply field filter
+                        {tr("Apply field filter")}
                     </Button>
                     <Button type="text" disabled={!applied && !id} onClick={reset}>
-                        Clear
+                        {tr("Clear")}
                     </Button>
                 </Space>
-                {applied && <span className="custom-filter-active">Field filter active</span>}
+                {applied && (
+                    <span className="custom-filter-active">{tr("Field filter active")}</span>
+                )}
             </div>
             {error && <Alert type="error" showIcon title={error} />}
         </div>

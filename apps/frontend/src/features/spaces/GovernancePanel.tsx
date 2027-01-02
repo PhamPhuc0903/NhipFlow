@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { useEffect, useState } from "react";
 import {
     Alert,
@@ -64,6 +65,7 @@ const titles: Record<string, string> = {
     audit_purged: "Old audit events purged",
 };
 export function GovernancePanel({ organizationId }: { organizationId: string }) {
+    const { t: tr } = useLocale();
     const [data, setData] = useState<Overview>();
     const [error, setError] = useState("");
     const [notice, setNotice] = useState("");
@@ -107,12 +109,12 @@ export function GovernancePanel({ organizationId }: { organizationId: string }) 
             size="small"
             title={
                 <Space>
-                    <SafetyCertificateOutlined /> Security & governance
+                    <SafetyCertificateOutlined /> {tr("Security & governance")}
                 </Space>
             }
             extra={
                 <Button size="small" onClick={() => setRefresh((n) => n + 1)}>
-                    Refresh
+                    {tr("Refresh")}
                 </Button>
             }
         >
@@ -121,18 +123,21 @@ export function GovernancePanel({ organizationId }: { organizationId: string }) 
             {data && (
                 <div className="governance-panel">
                     <div className="governance-summary">
-                        <Statistic title="Active members" value={data.counts.members} />
+                        <Statistic title={tr("Active members")} value={data.counts.members} />
                         <Statistic
-                            title="Authenticator enabled"
+                            title={tr("Authenticator enabled")}
                             value={data.counts.mfaEnabled}
                             suffix={"/ " + data.counts.members}
                         />
-                        <Statistic title="Unexpired API tokens listed" value={data.tokens.length} />
+                        <Statistic
+                            title={tr("Unexpired API tokens listed")}
+                            value={data.tokens.length}
+                        />
                     </div>
                     <Typography.Text type="secondary">
-                        Policies apply to managed Spaces only. Independent Spaces, Google and GitHub
-                        integrations are not affected. New member restrictions do not remove
-                        existing members.
+                        {tr(
+                            "Policies apply to managed Spaces only. Independent Spaces, Google and GitHub integrations are not affected. New member restrictions do not remove existing members.",
+                        )}
                     </Typography.Text>
                     <Form
                         name="organization-governance-policy"
@@ -152,16 +157,16 @@ export function GovernancePanel({ organizationId }: { organizationId: string }) 
                         }
                     >
                         <div className="governance-policy">
-                            <Form.Item name="apiMode" label="Public ticket API access">
+                            <Form.Item name="apiMode" label={tr("Public ticket API access")}>
                                 <Select
                                     options={[
-                                        { label: "Allow read & write", value: "allow" },
-                                        { label: "Read only", value: "read_only" },
-                                        { label: "Disabled", value: "disabled" },
+                                        { label: tr("Allow read & write"), value: "allow" },
+                                        { label: tr("Read only"), value: "read_only" },
+                                        { label: tr("Disabled"), value: "disabled" },
                                     ]}
                                 />
                             </Form.Item>
-                            <Form.Item name="tokenMaxDays" label="Maximum token age">
+                            <Form.Item name="tokenMaxDays" label={tr("Maximum token age")}>
                                 <Select
                                     options={[7, 30, 90].map((n) => ({
                                         label: n + " days",
@@ -171,12 +176,12 @@ export function GovernancePanel({ organizationId }: { organizationId: string }) 
                             </Form.Item>
                             <Form.Item
                                 name="allowedDomain"
-                                label="Allowed email domain (optional)"
+                                label={tr("Allowed email domain (optional)")}
                                 extra="Exact domain for new members, also requires verified email."
                             >
                                 <Input placeholder="example.com" maxLength={253} />
                             </Form.Item>
-                            <Form.Item name="retentionDays" label="Governance log retention">
+                            <Form.Item name="retentionDays" label={tr("Governance log retention")}>
                                 <Select
                                     options={[90, 180, 365].map((n) => ({
                                         label: n + " days",
@@ -186,7 +191,7 @@ export function GovernancePanel({ organizationId }: { organizationId: string }) 
                             </Form.Item>
                             <Form.Item
                                 name="verifiedEmailRequired"
-                                label="Require verified email for new members"
+                                label={tr("Require verified email for new members")}
                                 valuePropName="checked"
                             >
                                 <Switch />
@@ -194,7 +199,7 @@ export function GovernancePanel({ organizationId }: { organizationId: string }) 
                         </div>
                         {owner && (
                             <Button htmlType="submit" type="primary" loading={busy}>
-                                Save policy
+                                {tr("Save policy")}
                             </Button>
                         )}
                     </Form>
@@ -202,13 +207,13 @@ export function GovernancePanel({ organizationId }: { organizationId: string }) 
                         items={[
                             {
                                 key: "tokens",
-                                label: "API token inventory",
+                                label: tr("API token inventory"),
                                 children: (
                                     <>
                                         <Typography.Paragraph type="secondary">
-                                            Up to 200 unexpired tokens. Restricted tokens can become
-                                            usable again when policy is relaxed; revoke permanently
-                                            when necessary.
+                                            {tr(
+                                                "Up to 200 unexpired tokens. Restricted tokens can become usable again when policy is relaxed; revoke permanently when necessary.",
+                                            )}
                                         </Typography.Paragraph>
                                         <Table<Token>
                                             size="small"
@@ -218,7 +223,7 @@ export function GovernancePanel({ organizationId }: { organizationId: string }) 
                                             scroll={{ x: 650 }}
                                             columns={[
                                                 {
-                                                    title: "Token",
+                                                    title: tr("Token"),
                                                     dataIndex: "name",
                                                     render: (_, t) => (
                                                         <>
@@ -232,13 +237,13 @@ export function GovernancePanel({ organizationId }: { organizationId: string }) 
                                                     ),
                                                 },
                                                 {
-                                                    title: "Scope",
+                                                    title: tr("Scope"),
                                                     dataIndex: "scope",
                                                     render: (s) => <Tag>{s}</Tag>,
                                                 },
-                                                { title: "Expires", dataIndex: "expiresAt" },
+                                                { title: tr("Expires"), dataIndex: "expiresAt" },
                                                 {
-                                                    title: "Policy",
+                                                    title: tr("Policy"),
                                                     render: (_, t) => (
                                                         <Tag
                                                             color={
@@ -254,22 +259,24 @@ export function GovernancePanel({ organizationId }: { organizationId: string }) 
                                                         >
                                                             {data.policy.apiMode === "disabled" ||
                                                             !t.ageAllowed
-                                                                ? "Restricted"
+                                                                ? tr("Restricted")
                                                                 : data.policy.apiMode ===
                                                                         "read_only" &&
                                                                     t.scope === "write"
-                                                                  ? "Read only"
-                                                                  : "Allowed"}
+                                                                  ? tr("Read only")
+                                                                  : tr("Allowed")}
                                                         </Tag>
                                                     ),
                                                 },
                                                 ...(owner
                                                     ? [
                                                           {
-                                                              title: "Action",
+                                                              title: tr("Action"),
                                                               render: (_: unknown, t: Token) => (
                                                                   <Popconfirm
-                                                                      title="Permanently revoke this API token?"
+                                                                      title={tr(
+                                                                          "Permanently revoke this API token?",
+                                                                      )}
                                                                       onConfirm={() =>
                                                                           run(
                                                                               () =>
@@ -288,7 +295,7 @@ export function GovernancePanel({ organizationId }: { organizationId: string }) 
                                                                           size="small"
                                                                           disabled={busy}
                                                                       >
-                                                                          Revoke
+                                                                          {tr("Revoke")}
                                                                       </Button>
                                                                   </Popconfirm>
                                                               ),
@@ -302,12 +309,13 @@ export function GovernancePanel({ organizationId }: { organizationId: string }) 
                             },
                             {
                                 key: "audit",
-                                label: "Governance audit log",
+                                label: tr("Governance audit log"),
                                 children: (
                                     <>
                                         <Typography.Paragraph type="secondary">
-                                            Most recent 100 events. Retention is applied only when
-                                            the owner explicitly purges old events.
+                                            {tr(
+                                                "Most recent 100 events. Retention is applied only when the owner explicitly purges old events.",
+                                            )}
                                         </Typography.Paragraph>
                                         <Table<Audit>
                                             size="small"
@@ -329,16 +337,16 @@ export function GovernancePanel({ organizationId }: { organizationId: string }) 
                                             }}
                                             columns={[
                                                 {
-                                                    title: "Event",
+                                                    title: tr("Event"),
                                                     dataIndex: "action",
                                                     render: (a) => titles[a] ?? a,
                                                 },
                                                 {
-                                                    title: "Actor",
+                                                    title: tr("Actor"),
                                                     dataIndex: "actorName",
                                                     render: (n) => n ?? "Former member",
                                                 },
-                                                { title: "Date", dataIndex: "createdAt" },
+                                                { title: tr("Date"), dataIndex: "createdAt" },
                                             ]}
                                         />
                                         {owner && (
@@ -348,7 +356,9 @@ export function GovernancePanel({ organizationId }: { organizationId: string }) 
                                                     data.policy.retentionDays +
                                                     " days?"
                                                 }
-                                                description="Deletes up to 10,000 old events permanently."
+                                                description={tr(
+                                                    "Deletes up to 10,000 old events permanently.",
+                                                )}
                                                 onConfirm={() =>
                                                     run(
                                                         () =>
@@ -360,7 +370,7 @@ export function GovernancePanel({ organizationId }: { organizationId: string }) 
                                                 }
                                             >
                                                 <Button danger disabled={busy}>
-                                                    Purge old events
+                                                    {tr("Purge old events")}
                                                 </Button>
                                             </Popconfirm>
                                         )}

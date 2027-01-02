@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { useEffect, useState } from "react";
 import {
     Alert,
@@ -34,6 +35,7 @@ type Dialog =
     { kind: "capacity"; row: ResourceRow } | { kind: "allocation"; record?: ResourceAllocation };
 
 export function ResourcePlanner({ org }: { org: string }) {
+    const { t: tr } = useLocale();
     const [start, setStart] = useState(monday);
     const [data, setData] = useState<PortfolioResources | null>(null);
     const [error, setError] = useState("");
@@ -116,12 +118,16 @@ export function ResourcePlanner({ org }: { org: string }) {
             width: 140,
             render: (_, r) => (
                 <div className="pf-day">
-                    <span>Allocated {formatHours(sum(r.allocated))}</span>
-                    <span>Estimated {formatHours(sum(r.estimated))}</span>
+                    <span>
+                        {tr("Allocated")} {formatHours(sum(r.allocated))}
+                    </span>
+                    <span>
+                        {tr("Estimated")} {formatHours(sum(r.estimated))}
+                    </span>
                     <Typography.Text type="secondary">
-                        Capacity {formatHours(sum(r.capacity))}
+                        {tr("Capacity")} {formatHours(sum(r.capacity))}
                     </Typography.Text>
-                    {overbooked(r) && <Tag color="error">Over capacity</Tag>}
+                    {overbooked(r) && <Tag color="error">{tr("Over capacity")}</Tag>}
                 </div>
             ),
         },
@@ -151,7 +157,7 @@ export function ResourcePlanner({ org }: { org: string }) {
                     <Typography.Text type="secondary">
                         C {formatHours(r.capacity[i])}
                     </Typography.Text>
-                    {isOver(r, i) && <small>Over capacity</small>}
+                    {isOver(r, i) && <small>{tr("Over capacity")}</small>}
                 </div>
             ),
         })),
@@ -163,14 +169,14 @@ export function ResourcePlanner({ org }: { org: string }) {
                 <div className="inv-toolbar pf-period">
                     <Space wrap>
                         <Button
-                            aria-label="Previous week"
+                            aria-label={tr("Previous week")}
                             icon={<LeftOutlined />}
                             onClick={() =>
                                 changeWeek(dayjs(start).subtract(7, "day").format("YYYY-MM-DD"))
                             }
                         />
                         <Input
-                            aria-label="Week start"
+                            aria-label={tr("Week start")}
                             type="date"
                             value={start}
                             min="2000-01-01"
@@ -178,16 +184,16 @@ export function ResourcePlanner({ org }: { org: string }) {
                             onChange={(e) => changeWeek(e.target.value)}
                         />
                         <Button
-                            aria-label="Next week"
+                            aria-label={tr("Next week")}
                             icon={<RightOutlined />}
                             onClick={() =>
                                 changeWeek(dayjs(start).add(7, "day").format("YYYY-MM-DD"))
                             }
                         />
-                        <Button onClick={() => changeWeek(monday())}>This week</Button>
+                        <Button onClick={() => changeWeek(monday())}>{tr("This week")}</Button>
                         <Button
                             icon={<ReloadOutlined />}
-                            aria-label="Refresh resources"
+                            aria-label={tr("Refresh resources")}
                             onClick={refresh}
                         />
                     </Space>
@@ -202,7 +208,7 @@ export function ResourcePlanner({ org }: { org: string }) {
                     showIcon
                     type="error"
                     message={error}
-                    action={<Button onClick={refresh}>Retry</Button>}
+                    action={<Button onClick={refresh}>{tr("Retry")}</Button>}
                 />
             )}
             {!data && !error && <Skeleton active />}
@@ -236,7 +242,7 @@ export function ResourcePlanner({ org }: { org: string }) {
                         message="Numbers include only Spaces and tickets you can access. A = allocation, E = ticket estimate, C = capacity. Allocation and estimated effort are separate measures; weekends have zero capacity."
                     />
                     <Card
-                        title="Weekly resource plan"
+                        title={tr("Weekly resource plan")}
                         size="small"
                         extra={
                             data.spaces.some((s) => s.canManage) && (
@@ -245,7 +251,7 @@ export function ResourcePlanner({ org }: { org: string }) {
                                     icon={<PlusOutlined />}
                                     onClick={() => setDialog({ kind: "allocation" })}
                                 >
-                                    New allocation
+                                    {tr("New allocation")}
                                 </Button>
                             )
                         }
@@ -253,8 +259,8 @@ export function ResourcePlanner({ org }: { org: string }) {
                         <div className="inv-toolbar inv-list-toolbar">
                             <Input
                                 prefix={<SearchOutlined />}
-                                aria-label="Search members"
-                                placeholder="Search members"
+                                aria-label={tr("Search members")}
+                                placeholder={tr("Search members")}
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
                                 allowClear
@@ -263,7 +269,7 @@ export function ResourcePlanner({ org }: { org: string }) {
                                 checked={overOnly}
                                 onChange={(e) => setOverOnly(e.target.checked)}
                             >
-                                Over capacity only
+                                {tr("Over capacity only")}
                             </Checkbox>
                             <Typography.Text type="secondary">
                                 {formatHours(data.unassignedEstimated)} estimated effort without
@@ -280,7 +286,7 @@ export function ResourcePlanner({ org }: { org: string }) {
                             locale={{ emptyText: "No matching members" }}
                         />
                     </Card>
-                    <Card title="Project allocations" size="small">
+                    <Card title={tr("Project allocations")} size="small">
                         <Table<ResourceAllocation>
                             size="middle"
                             rowKey="id"
@@ -288,26 +294,26 @@ export function ResourcePlanner({ org }: { org: string }) {
                             scroll={{ x: 900 }}
                             pagination={{ pageSize: 10, showSizeChanger: false }}
                             columns={[
-                                { title: "Project", dataIndex: "spaceName", width: 180 },
-                                { title: "Member", dataIndex: "fullName" },
+                                { title: tr("Project"), dataIndex: "spaceName", width: 180 },
+                                { title: tr("Member"), dataIndex: "fullName" },
                                 {
-                                    title: "Date range",
+                                    title: tr("Date range"),
                                     render: (_, a) =>
                                         dateLabel(a.startDate) + " – " + dateLabel(a.endDate),
                                 },
                                 {
-                                    title: "Daily allocation",
+                                    title: tr("Daily allocation"),
                                     render: (_, a) => formatHours(a.dailyMinutes),
                                 },
                                 {
-                                    title: "Status",
+                                    title: tr("Status"),
                                     render: (_, a) => (
                                         <Tag color={a.active ? "success" : "default"}>
-                                            {a.active ? "Active" : "Inactive"}
+                                            {a.active ? tr("Active") : tr("Inactive")}
                                         </Tag>
                                     ),
                                 },
-                                { title: "Note", dataIndex: "note", ellipsis: true },
+                                { title: tr("Note"), dataIndex: "note", ellipsis: true },
                                 {
                                     title: "",
                                     render: (_, a) =>
@@ -324,11 +330,11 @@ export function ResourcePlanner({ org }: { org: string }) {
                                                             })
                                                         }
                                                     >
-                                                        Edit
+                                                        {tr("Edit")}
                                                     </Button>
                                                 )}
                                                 <Popconfirm
-                                                    title="Remove this allocation?"
+                                                    title={tr("Remove this allocation?")}
                                                     onConfirm={() => remove(a)}
                                                 >
                                                     <Button
@@ -337,7 +343,7 @@ export function ResourcePlanner({ org }: { org: string }) {
                                                         danger
                                                         disabled={busy}
                                                     >
-                                                        Remove
+                                                        {tr("Remove")}
                                                     </Button>
                                                 </Popconfirm>
                                             </Space>

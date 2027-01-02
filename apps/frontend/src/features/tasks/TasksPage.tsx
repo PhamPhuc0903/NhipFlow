@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { Alert, Button, Result, Spin } from "antd";
 import { Link, useParams } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
@@ -7,6 +8,7 @@ import { TicketBoard } from "./TicketBoard";
 import "./Tasks.css";
 
 export default function TasksPage() {
+    const { t: tr } = useLocale();
     const { account } = useAuth();
     const { spaceId } = useParams();
     const { workspaces, error, reload } = useWorkspaces();
@@ -17,9 +19,11 @@ export default function TasksPage() {
         <section className="tasks-page">
             <div className="tm-page-heading">
                 <div>
-                    <h1>{workspace?.name ?? (spaceId ? "Space" : "Tasks")}</h1>
+                    <h1>{workspace?.name ?? (spaceId ? tr("Space") : tr("Tasks"))}</h1>
                     <p className="tm-page-subtitle">
-                        {workspace ? "Tickets in this space" : "Manage tickets across your spaces"}
+                        {workspace
+                            ? tr("Tickets in this space")
+                            : tr("Manage tickets across your spaces")}
                     </p>
                 </div>
             </div>
@@ -29,7 +33,7 @@ export default function TasksPage() {
                     type="error"
                     showIcon
                     title={error}
-                    action={<Button onClick={reload}>Retry</Button>}
+                    action={<Button onClick={reload}>{tr("Retry")}</Button>}
                 />
             )}
             {!workspaces || error ? (
@@ -37,8 +41,8 @@ export default function TasksPage() {
             ) : unavailable ? (
                 <Result
                     status="404"
-                    title="Space not found"
-                    extra={<Link to="/spaces">Back to Spaces</Link>}
+                    title={tr("Space not found")}
+                    extra={<Link to="/spaces">{tr("Back to Spaces")}</Link>}
                 />
             ) : (
                 account && (

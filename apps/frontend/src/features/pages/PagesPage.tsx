@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { FileTextOutlined, PlusOutlined, SearchOutlined } from "@ant-design/icons";
 import { Alert, Button, Card, Input, Modal, Select, Space, Spin, Tag } from "antd";
 import type { NotePage } from "@ticket/shared";
@@ -9,6 +10,7 @@ import { ticketError } from "../tickets/TicketApi";
 import { EmptyState } from "../../components/EmptyState";
 import { pageApi } from "./PageApi";
 export default function PagesPage() {
+    const { t: tr } = useLocale();
     const { spaceId } = useParams(),
         { workspaces, error: spacesError } = useWorkspaces(),
         navigate = useNavigate();
@@ -48,12 +50,12 @@ export default function PagesPage() {
     );
     return (
         <section className="tm-feature-page">
-            <h1>{workspace?.name ?? "Pages"}</h1>
+            <h1>{workspace?.name ?? tr("Pages")}</h1>
             {workspace && <SpaceNavigation space={workspace} active="pages" />}
             <div className="tm-page-toolbar">
                 <Input
-                    aria-label="Search pages"
-                    placeholder="Search pages"
+                    aria-label={tr("Search pages")}
+                    placeholder={tr("Search pages")}
                     prefix={<SearchOutlined />}
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
@@ -65,7 +67,7 @@ export default function PagesPage() {
                     disabled={!writable.length}
                     onClick={openCreate}
                 >
-                    New page
+                    {tr("New page")}
                 </Button>
             </div>
             {error && <Alert type="error" showIcon title={error} />}
@@ -74,23 +76,25 @@ export default function PagesPage() {
             {!error && !spacesError && workspaces && filtered && !filtered.length && (
                 <EmptyState
                     icon={query.trim() ? <SearchOutlined /> : <FileTextOutlined />}
-                    title={query.trim() ? "No matching pages" : "No pages yet"}
+                    title={query.trim() ? tr("No matching pages") : tr("No pages yet")}
                     description={
                         query.trim()
-                            ? "Try a different page title or clear your search."
+                            ? tr("Try a different page title or clear your search.")
                             : writable.length
-                              ? "Keep meeting notes, decisions and project documentation in one place."
+                              ? tr(
+                                    "Keep meeting notes, decisions and project documentation in one place.",
+                                )
                               : "You need write access to a Space to create a note page."
                     }
                     actions={
                         query.trim() ? (
-                            <Button onClick={() => setQuery("")}>Clear search</Button>
+                            <Button onClick={() => setQuery("")}>{tr("Clear search")}</Button>
                         ) : writable.length ? (
                             <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
-                                Create a page
+                                {tr("Create a page")}
                             </Button>
                         ) : (
-                            <Link to="/spaces">Browse spaces</Link>
+                            <Link to="/spaces">{tr("Browse spaces")}</Link>
                         )
                     }
                 />
@@ -109,8 +113,8 @@ export default function PagesPage() {
             </div>
             <Modal
                 open={open}
-                title="Create note page"
-                okText="Create"
+                title={tr("Create note page")}
+                okText={tr("Create")}
                 confirmLoading={busy}
                 okButtonProps={{ disabled: !title.trim() || !chosen }}
                 onCancel={() => setOpen(false)}
@@ -130,17 +134,17 @@ export default function PagesPage() {
             >
                 <Space direction="vertical" style={{ width: "100%" }}>
                     {error && <Alert type="error" title={error} />}
-                    <label>Space</label>
+                    <label>{tr("Space")}</label>
                     <Select
-                        aria-label="Page space"
+                        aria-label={tr("Page space")}
                         value={chosen}
                         options={writable.map((s) => ({ value: s.id, label: s.name }))}
                         onChange={setChosen}
                         style={{ width: "100%" }}
                     />
-                    <label>Title</label>
+                    <label>{tr("Title")}</label>
                     <Input
-                        aria-label="Page title"
+                        aria-label={tr("Page title")}
                         value={title}
                         onChange={(e) => setTitle(e.target.value)}
                         maxLength={500}

@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { Alert, Input, Modal, Spin } from "antd";
 import type { InputRef } from "antd";
 import {
@@ -61,6 +62,7 @@ const hitCommand = (hit: SearchHit): Command => ({
 });
 
 export function CommandPalette({ onClose }: { onClose: () => void }) {
+    const { t: tr } = useLocale();
     const navigate = useNavigate();
     const input = useRef<InputRef>(null);
     const list = useRef<HTMLDivElement>(null);
@@ -76,20 +78,35 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
     const hits = result?.key === key ? result.hits : [];
     const error = result?.key === key ? result.error : undefined;
     const commands = [
-        ...shortcuts.filter(
-            (c) =>
-                !search ||
-                (c.title + " " + c.subtitle).toLowerCase().includes(search.toLowerCase()),
-        ),
-        ...hits.map(hitCommand),
+        ...shortcuts
+            .map((c) => ({
+                ...c,
+                title: tr(c.title),
+                subtitle: c.subtitle.startsWith("Open ")
+                    ? tr("Open {name}", { name: tr(c.title) })
+                    : tr(c.subtitle),
+                group: tr(c.group),
+                englishTitle: c.title,
+            }))
+            .filter(
+                (c) =>
+                    !search ||
+                    (c.title + " " + c.subtitle + " " + c.englishTitle)
+                        .toLocaleLowerCase()
+                        .includes(search.toLocaleLowerCase()),
+            ),
+        ...hits.map((hit) => {
+            const command = hitCommand(hit);
+            return { ...command, group: tr(command.group) };
+        }),
         ...(search && !loading
             ? [
                   {
                       id: "ticket-content",
-                      title: "Search all ticket content",
+                      title: tr("Search all ticket content"),
                       subtitle: search,
                       path: "/tasks?" + new URLSearchParams({ q: search }),
-                      group: "More",
+                      group: tr("More"),
                       kind: "navigation" as const,
                   },
               ]
@@ -130,7 +147,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
     return (
         <Modal
             open
-            title="Search workspace"
+            title={tr("Search workspace")}
             footer={null}
             onCancel={onClose}
             closable={false}
@@ -147,8 +164,8 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
                     prefix={<SearchOutlined />}
                     value={query}
                     maxLength={120}
-                    placeholder="Search tickets, pages, spaces or commands..."
-                    aria-label="Search workspace"
+                    placeholder={tr("Search tickets, pages, spaces or commands...")}
+                    aria-label={tr("Search workspace")}
                     role="combobox"
                     aria-autocomplete="list"
                     aria-expanded={true}
@@ -179,7 +196,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
                     type="button"
                     className="command-escape"
                     onClick={onClose}
-                    aria-label="Close search"
+                    aria-label={tr("Close search")}
                 >
                     Esc
                 </button>
@@ -189,7 +206,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
                 ref={list}
                 id="tm-command-results"
                 role="listbox"
-                aria-label="Search results"
+                aria-label={tr("Search results")}
                 aria-busy={loading}
             >
                 {commands.map((c, i) => (
@@ -233,7 +250,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
                 ))}
                 {loading && (
                     <div className="command-status" role="status">
-                        <Spin size="small" /> Searching…
+                        <Spin size="small" /> {tr("Searching…")}
                     </div>
                 )}
                 {error && (
@@ -242,23 +259,25 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
                         title={error}
                         action={
                             <button type="button" onClick={() => setRetry((n) => n + 1)}>
-                                Retry
+                                {tr("Retry")}
                             </button>
                         }
                     />
                 )}
                 {!loading && !error && search && commands.length === 1 && (
                     <div className="command-status" role="status">
-                        No matching titles. Try the full ticket search.
+                        {tr("No matching titles. Try the full ticket search.")}
                     </div>
                 )}
             </div>
             <div className="command-footer">
                 <span>
                     <kbd>↑</kbd>
-                    <kbd>↓</kbd> Navigate <kbd>Enter</kbd> Open
+                    <kbd>↓</kbd> {tr("Navigate")} <kbd>{tr("Enter")}</kbd> {tr("Open")}
                 </span>
-                <span>{search ? "Up to 12 results per type" : "Search or jump to a feature"}</span>
+                <span>
+                    {search ? tr("Up to 12 results per type") : tr("Search or jump to a feature")}
+                </span>
             </div>
         </Modal>
     );

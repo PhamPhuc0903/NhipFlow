@@ -1,3 +1,4 @@
+import { useLocale } from "../../i18n/LocaleContext";
 import { useEffect, useState } from "react";
 import { Alert, Button, Card, Empty, Segmented, Select, Skeleton, Typography } from "antd";
 import { Link, useSearchParams } from "react-router-dom";
@@ -9,6 +10,7 @@ import "../inventory/Inventory.css";
 import "./Portfolio.css";
 
 export default function PortfolioPage() {
+    const { t: tr } = useLocale();
     const [params, setParams] = useSearchParams();
     const [organizations, setOrganizations] = useState<Organization[] | null>(null);
     const [error, setError] = useState("");
@@ -43,9 +45,9 @@ export default function PortfolioPage() {
         <main className="tm-feature-page inventory-page portfolio-page">
             <div className="tm-page-heading">
                 <div>
-                    <Typography.Title level={2}>Portfolio &amp; resources</Typography.Title>
+                    <Typography.Title level={2}>{tr("Portfolio &amp; resources")}</Typography.Title>
                     <Typography.Text type="secondary">
-                        Track project outcomes and plan capacity across your organization.
+                        {tr("Track project outcomes and plan capacity across your organization.")}
                     </Typography.Text>
                 </div>
                 {org && (
@@ -53,7 +55,7 @@ export default function PortfolioPage() {
                         className="inv-space"
                         showSearch
                         optionFilterProp="label"
-                        aria-label="Organization"
+                        aria-label={tr("Organization")}
                         value={org.id}
                         onChange={(v) => navigate(v, view)}
                         options={organizations?.map((o) => ({ value: o.id, label: o.name }))}
@@ -65,15 +67,19 @@ export default function PortfolioPage() {
                     type="error"
                     showIcon
                     message={error}
-                    action={<Button onClick={() => setTick((v) => v + 1)}>Retry</Button>}
+                    action={<Button onClick={() => setTick((v) => v + 1)}>{tr("Retry")}</Button>}
                 />
             ) : !organizations ? (
                 <Skeleton active />
             ) : !org ? (
                 <Card>
-                    <Empty description="Create or join an organization to manage portfolios and capacity.">
+                    <Empty
+                        description={tr(
+                            "Create or join an organization to manage portfolios and capacity.",
+                        )}
+                    >
                         <Link to="/spaces">
-                            <Button type="primary">Open Spaces</Button>
+                            <Button type="primary">{tr("Open Spaces")}</Button>
                         </Link>
                     </Empty>
                 </Card>
@@ -84,8 +90,8 @@ export default function PortfolioPage() {
                         size="large"
                         value={view}
                         options={[
-                            { label: "Portfolios", value: "portfolios" },
-                            { label: "Resource planner", value: "resources" },
+                            { label: tr("Portfolios"), value: "portfolios" },
+                            { label: tr("Resource planner"), value: "resources" },
                         ]}
                         onChange={(v) => navigate(org.id, v)}
                     />
