@@ -86,3 +86,13 @@ Overview offers a dismissible, nonmodal setup guide after the Space and ticket A
 - The optional teammate step checks members of one accessible owner/admin Space. It reuses Space membership settings to add a registered account, not an email invitation. Viewers cannot create tickets or manage membership in a read-only Space. Completion of the optional step does not affect core progress.
 - Shared EmptyState presents a plain neutral surface, an actionable next step, and a short contextual explanation. Spaces, Tasks, Pages and Notifications distinguish missing data from search/filter misses and read-only access. Loading and API failures are not first-use empty states.
 - Run `npm run check:onboarding` for setup state and role rules. The quality job runs this with the other frontend checks and the migration wiring check validates its presence.
+
+## Phase 19 — Core workspace UX
+
+Overview metrics and stage counts link directly to filtered ticket lists, including the selected Space. Upcoming deadlines now mean the next seven days (inclusive), using the same shared rule as Tasks. Deadline labels distinguish today and overdue; completed tickets are not overdue.
+
+Tasks uses a semantic, horizontally scrollable List table instead of reusing Kanban cards as rows. Title, Space, description, tags, status, assignees, priority, due date, estimate, sprint, checklist and logged time remain available. Select tickets and inline status/assignee edits use the existing permission-aware API. Sort by title, priority or deadline from the list headings; the current URL remains shareable. Applied filter chips can be removed one at a time even when advanced filters are closed. Applying a saved view clears transient custom-field and stage filters that are not saved in its query. The global board continues to group by standard categories while Space boards use configured stages; jump-to-stage navigation and valid-drop checks now use the actual Space workflow. Server-side rules remain authoritative.
+
+Ticket Detail separates properties and description from Work, Custom fields, Attachments, Development & links, and History tabs. Panels mount on first visit and remain mounted while switching tabs. Saving and confirmed saved feedback use the existing asynchronous update flow. Comments are available via the visible Comments control; on compact screens they open on demand. No database schema, routes or credentials are changed.
+
+The workspace UX test runs via `npm run check:workspace-ux` on Node 22+ with explicit TypeScript stripping, and is registered in quality CI and the migration wiring check.

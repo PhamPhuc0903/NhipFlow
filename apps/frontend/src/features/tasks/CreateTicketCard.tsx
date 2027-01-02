@@ -19,6 +19,7 @@ export function CreateTicketCard({
     status,
     stage,
     workspaceId,
+    preferredSpaceId,
     workspaces,
     membersBySpace,
     busy,
@@ -28,6 +29,7 @@ export function CreateTicketCard({
     status: Status;
     stage?: WorkflowStage;
     workspaceId?: string;
+    preferredSpaceId?: string;
     workspaces: TaskWorkspace[];
     membersBySpace: Record<string, WorkspaceMember[]>;
     busy: boolean;
@@ -35,7 +37,9 @@ export function CreateTicketCard({
     onCancel: () => void;
 }) {
     const [chosenSpace, setChosenSpace] = useState(
-        workspaceId ?? (workspaces.length === 1 ? workspaces[0].id : ""),
+        workspaceId ??
+            workspaces.find((space) => space.id === preferredSpaceId)?.id ??
+            (workspaces.length === 1 ? workspaces[0].id : ""),
     );
     const selectedSpace = workspaces.find((space) => space.id === chosenSpace);
     const [title, setTitle] = useState("");

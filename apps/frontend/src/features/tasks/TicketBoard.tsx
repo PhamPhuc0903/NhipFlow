@@ -10,6 +10,7 @@ import {
     ReloadOutlined,
     CheckSquareOutlined,
     SlidersOutlined,
+    CloseOutlined,
 } from "@ant-design/icons";
 import { Alert, Button, Input, Segmented, Select, Spin } from "antd";
 import type {
@@ -40,6 +41,8 @@ import { ticketApi, ticketError } from "../tickets/TicketApi";
 import { TicketCard } from "../tickets/TicketCard";
 import { boardStatuses, getStatusColor } from "../tickets/TicketStatuses";
 import { spaceWorkflowApi } from "../spaceWorkflows/SpaceWorkflowApi";
+import { TicketTable, type TicketSelection } from "./TicketTable";
+import { activeViewFilters, boardDropStage } from "./WorkspaceView";
 import { CreateTicketCard } from "./CreateTicketCard";
 import { EmptyState } from "../../components/EmptyState";
 import "./Tasks.css";
@@ -139,14 +142,20 @@ export function TicketBoard({
     const [fieldReset, setFieldReset] = useState(0);
     const fieldSpace = workspaceId ?? (spaceFilter === "all" ? undefined : spaceFilter);
     if (fieldMatches && fieldMatches.space !== fieldSpace) setFieldMatches(null);
-    const clearFilters = () => {
+    const clearFilters = (keepSpace?: string) => {
         setFieldMatches(null);
         setStageFilter("all");
         setFieldReset((n) => n + 1);
         setSearchDraft({ source: urlQuery, value: "" });
         setSelected([]);
         setBulkResult(null);
-        setParams(new URLSearchParams(view === "list" ? { view: "list" } : {}), { replace: true });
+        setParams(
+            new URLSearchParams({
+                ...(view === "list" ? { view: "list" } : {}),
+                ...(!workspaceId && keepSpace ? { space: keepSpace } : {}),
+            }),
+            { replace: true },
+        );
     };
     const [creating, setCreating] = useState<string | null>(null);
     const [dragging, setDragging] = useState<string | null>(null);
@@ -257,7 +266,7 @@ export function TicketBoard({
                     );
                 }
             } else {
-                clearFilters();
+                clearFilters(saved.workspaceId === spaceFilter ? spaceFilter : undefined);
             }
         });
     }
@@ -329,6 +338,84 @@ export function TicketBoard({
     // A global board remains grouped by category across heterogeneous Space workflows.
     const boardStages = workflow?.stages ?? DEFAULT_SPACE_WORKFLOW.stages;
     const stageKey = (stage: WorkflowStage) => (workflow ? stage.id : stage.category);
+    const columnRefs = useRef<Record<string, HTMLElement | null>>({});
+    const detailPath = (t: Ticket) =>
+        workspaceId ? `/spaces/${workspaceId}/tickets/${t.id}` : `/tasks/tickets/${t.id}`;
+    const selectionFor = (t: Ticket): TicketSelection | undefined =>
+        selecting
+            ? {
+                  checked: selected.includes(t.id),
+                  disabled:
+                      (!t.canMove && !t.canEdit) ||
+                      (!selected.includes(t.id) && selected.length >= 100),
+                  toggle: (checked) =>
+                      setSelected((ids) =>
+                          checked
+                              ? [...new Set([...ids, t.id])].slice(0, 100)
+                              : ids.filter((id) => id !== t.id),
+                      ),
+              }
+            : undefined;
+    const chips = activeViewFilters(params, {
+        q: { name: "Search" },
+        scope: {
+            name: "Scope",
+            values: [
+                { value: "assigned", label: "Assigned to me" },
+                { value: "created", label: "Created by me" },
+            ],
+        },
+        priority: {
+            name: "Priority",
+            values: [
+                { value: "low", label: "Low" },
+                { value: "normal", label: "Normal" },
+                { value: "high", label: "High" },
+                { value: "urgent", label: "Urgent" },
+            ],
+        },
+        status: {
+            name: "Status",
+            values: [
+                { value: "active", label: "Active" },
+                ...boardStatuses.map((s) => ({ value: s.value, label: s.label })),
+            ],
+        },
+        due: {
+            name: "Deadline",
+            values: [
+                { value: "overdue", label: "Overdue" },
+                { value: "today", label: "Today" },
+                { value: "next7", label: "Next 7 days" },
+                { value: "none", label: "No due date" },
+            ],
+        },
+        sprint: {
+            name: "Sprint",
+            values: [{ value: "backlog", label: "Backlog" }, ...sprintOptions],
+        },
+        ...(!workspaceId ? { space: { name: "Space", values: spaceOptions } } : {}),
+        assignee: {
+            name: "Assignee",
+            values: [{ value: "unassigned", label: "Unassigned" }, ...assigneeOptions],
+        },
+        blocked: {
+            name: "Dependency",
+            values: [
+                { value: "yes", label: "Blocked" },
+                { value: "no", label: "Not blocked" },
+            ],
+        },
+        sort: {
+            name: "Sort",
+            values: [
+                { value: "oldest", label: "Oldest first" },
+                { value: "due", label: "Deadline first" },
+                { value: "priority", label: "Priority first" },
+                { value: "title", label: "Title A–Z" },
+            ],
+        },
+    });
     const renderCard = (t: Ticket) => (
         <TicketCard
             key={t.id}
@@ -336,26 +423,9 @@ export function TicketBoard({
             workflow={data?.workflows[t.workspaceId]}
             members={data?.members[t.workspaceId] ?? t.assigneeMembers}
             showSpace={!workspaceId}
-            detailPath={
-                workspaceId ? `/spaces/${workspaceId}/tickets/${t.id}` : `/tasks/tickets/${t.id}`
-            }
+            detailPath={detailPath(t)}
             busy={busy}
-            selection={
-                selecting
-                    ? {
-                          checked: selected.includes(t.id),
-                          disabled:
-                              (!t.canMove && !t.canEdit) ||
-                              (!selected.includes(t.id) && selected.length >= 100),
-                          toggle: (checked) =>
-                              setSelected((ids) =>
-                                  checked
-                                      ? [...new Set([...ids, t.id])].slice(0, 100)
-                                      : ids.filter((id) => id !== t.id),
-                              ),
-                      }
-                    : undefined
-            }
+            selection={selectionFor(t)}
             onUpdate={update}
             onDrag={(id) => {
                 setDragging(id);
@@ -370,6 +440,7 @@ export function TicketBoard({
                 stage={workflow ? stage : undefined}
                 workspaces={writableSpaces}
                 workspaceId={workspaceId}
+                preferredSpaceId={spaceFilter}
                 membersBySpace={data?.members ?? {}}
                 busy={busy}
                 onCreate={create}
@@ -546,7 +617,11 @@ export function TicketBoard({
                         More filters{advancedCount ? " (" + advancedCount + ")" : ""}
                     </Button>
                     {(filtered || sort !== "newest") && (
-                        <Button type="text" icon={<FilterOutlined />} onClick={clearFilters}>
+                        <Button
+                            type="text"
+                            icon={<FilterOutlined />}
+                            onClick={() => clearFilters()}
+                        >
                             Clear filters
                         </Button>
                     )}
@@ -597,6 +672,69 @@ export function TicketBoard({
                         />
                     </div>
                 )}
+                {(chips.length > 0 || stageFilter !== "all" || fieldMatches) && (
+                    <div className="tasks-active-filters" aria-label="Applied filters">
+                        {chips.map(({ key, label }) => (
+                            <Button
+                                key={key}
+                                size="small"
+                                className="task-filter-chip"
+                                icon={<CloseOutlined />}
+                                iconPosition="end"
+                                aria-label={"Remove " + label}
+                                title={label}
+                                onClick={() => {
+                                    if (key === "q") {
+                                        setQuery("");
+                                        setFilter("q", "", "");
+                                    } else if (key === "space") setSpaceFilter("all");
+                                    else
+                                        setFilter(
+                                            key,
+                                            key === "sort" ? "newest" : "all",
+                                            key === "sort" ? "newest" : "all",
+                                        );
+                                }}
+                            >
+                                {label}
+                            </Button>
+                        ))}
+                        {stageFilter !== "all" && (
+                            <Button
+                                size="small"
+                                className="task-filter-chip"
+                                icon={<CloseOutlined />}
+                                iconPosition="end"
+                                aria-label="Remove stage filter"
+                                onClick={() => {
+                                    setStageFilter("all");
+                                    setSelected([]);
+                                    setBulkResult(null);
+                                }}
+                            >
+                                Stage:{" "}
+                                {workflow?.stages.find((s) => s.id === stageFilter)?.label ??
+                                    "Unavailable"}
+                            </Button>
+                        )}
+                        {fieldMatches && (
+                            <Button
+                                size="small"
+                                className="task-filter-chip"
+                                icon={<CloseOutlined />}
+                                iconPosition="end"
+                                onClick={() => {
+                                    setFieldMatches(null);
+                                    setFieldReset((n) => n + 1);
+                                    setSelected([]);
+                                    setBulkResult(null);
+                                }}
+                            >
+                                Custom fields
+                            </Button>
+                        )}
+                    </div>
+                )}
                 <SavedViews
                     key={workspaceId ?? "global"}
                     workspaceId={workspaceId}
@@ -609,6 +747,9 @@ export function TicketBoard({
                         });
                         setParams(new URLSearchParams(query), { replace: true });
                         setAdvanced(null);
+                        setStageFilter("all");
+                        setFieldMatches(null);
+                        setFieldReset((n) => n + 1);
                         setSelected([]);
                         setBulkResult(null);
                     }}
@@ -662,7 +803,7 @@ export function TicketBoard({
                     }
                     actions={
                         filtered ? (
-                            <Button onClick={clearFilters}>Clear filters</Button>
+                            <Button onClick={() => clearFilters()}>Clear filters</Button>
                         ) : writable ? (
                             <Button
                                 type="primary"
@@ -686,125 +827,159 @@ export function TicketBoard({
                     <Spin className="tasks-loading" />
                 )
             ) : view === "board" ? (
-                <div
-                    style={{ "--kanban-columns": boardStages.length } as React.CSSProperties}
-                    className="kanban-board"
-                    aria-label={workspaceId ? "Space board" : "Task board"}
-                >
-                    {boardStages.map((stage) => {
-                        const { label } = stage;
-                        const color = getStatusColor(stage.category, stage);
-                        const value = stageKey(stage);
-                        const list = tickets.filter((t) =>
-                            workflow ? t.stageId === stage.id : t.status === stage.category,
-                        );
-                        const visibleCount = data.tickets.filter((t) =>
-                            workflow ? t.stageId === stage.id : t.status === stage.category,
-                        ).length;
-                        const dragged = tickets.find((t) => t.id === dragging);
-                        const dropAllowed =
-                            !workflow ||
-                            (dragged?.stageId && allowsMove(workflow, dragged.stageId, stage.id));
-                        return (
-                            <section
-                                key={value}
-                                aria-label={label}
-                                className={`kanban-column ${dragging && over === value ? "is-drop-target" : ""}`}
-                                onDragOver={(event) => {
-                                    if (dragging && !busy && dropAllowed) {
-                                        event.preventDefault();
-                                        event.dataTransfer.dropEffect = "move";
-                                        setOver(value);
-                                    }
-                                }}
-                                onDragLeave={(event) => {
-                                    if (
-                                        !event.currentTarget.contains(
-                                            event.relatedTarget as Node | null,
-                                        )
-                                    )
-                                        setOver(null);
-                                }}
-                                onDrop={(event) => {
-                                    event.preventDefault();
-                                    const id =
-                                        event.dataTransfer.getData("application/x-tm-ticket");
-                                    const ticket = tickets.find((t) => t.id === id);
-                                    setDragging(null);
-                                    setOver(null);
-                                    if (ticket?.canMove && !busy && dropAllowed)
-                                        update(
-                                            ticket,
-                                            workflow
-                                                ? { stageId: stage.id }
-                                                : { status: stage.category },
-                                        );
-                                }}
-                            >
-                                <div className="kanban-heading">
-                                    <span
-                                        className="ticket-status-dot"
-                                        style={{ background: color }}
-                                    />
-                                    <strong title={label}>{label}</strong>
-                                    <span className="kanban-count">{list.length}</span>
-                                    {stage.wipLimit !== null && (
-                                        <span
-                                            className={
-                                                visibleCount > stage.wipLimit
-                                                    ? "kanban-wip over-limit"
-                                                    : "kanban-wip"
-                                            }
-                                            title="Visible tickets / WIP limit"
-                                        >
-                                            {visibleCount}/{stage.wipLimit}
-                                        </span>
-                                    )}
-                                    <Button
-                                        type="text"
-                                        size="small"
-                                        icon={<PlusOutlined />}
-                                        aria-label={`Add ticket in ${label}`}
-                                        disabled={
-                                            !writable ||
-                                            busy ||
-                                            Boolean(
-                                                workflow?.transitions && stage.category !== "open",
+                <>
+                    <div className="kanban-view-tools">
+                        <Select<string>
+                            aria-label="Jump to stage"
+                            placeholder="Jump to stage"
+                            value={undefined}
+                            options={boardStages.map((stage) => ({
+                                value: stageKey(stage),
+                                label: stage.label,
+                            }))}
+                            onChange={(value) => {
+                                if (!value) return;
+                                const column = columnRefs.current[value];
+                                column?.scrollIntoView({
+                                    block: "nearest",
+                                    inline: "start",
+                                    behavior: "auto",
+                                });
+                                column?.focus({ preventScroll: true });
+                            }}
+                        />
+                    </div>
+                    <div
+                        style={{ "--kanban-columns": boardStages.length } as React.CSSProperties}
+                        className="kanban-board"
+                        aria-label={workspaceId ? "Space board" : "Task board"}
+                    >
+                        {boardStages.map((stage) => {
+                            const { label } = stage;
+                            const color = getStatusColor(stage.category, stage);
+                            const value = stageKey(stage);
+                            const list = tickets.filter((t) =>
+                                workflow ? t.stageId === stage.id : t.status === stage.category,
+                            );
+                            const visibleCount = data.tickets.filter((t) =>
+                                workflow ? t.stageId === stage.id : t.status === stage.category,
+                            ).length;
+                            const dragged = tickets.find((t) => t.id === dragging);
+                            const targetFor = (t: Ticket) =>
+                                boardDropStage(
+                                    t,
+                                    data.workflows[t.workspaceId],
+                                    stage.category,
+                                    workflow ? stage.id : undefined,
+                                    allowsMove,
+                                );
+                            const dropAllowed = !!dragged && !!targetFor(dragged);
+                            return (
+                                <section
+                                    key={value}
+                                    aria-label={label}
+                                    tabIndex={-1}
+                                    ref={(element) => {
+                                        columnRefs.current[value] = element;
+                                    }}
+                                    className={`kanban-column ${dragging && over === value && dropAllowed ? "is-drop-target" : ""}${dragging && !dropAllowed ? " is-drop-unavailable" : ""}`}
+                                    onDragOver={(event) => {
+                                        if (dragging && !busy && dropAllowed) {
+                                            event.preventDefault();
+                                            event.dataTransfer.dropEffect = "move";
+                                            setOver(value);
+                                        }
+                                    }}
+                                    onDragLeave={(event) => {
+                                        if (
+                                            !event.currentTarget.contains(
+                                                event.relatedTarget as Node | null,
                                             )
-                                        }
-                                        title={
-                                            workflow?.transitions && stage.category !== "open"
-                                                ? "New tickets start in an Open stage"
-                                                : undefined
-                                        }
-                                        onClick={() => setCreating(value)}
-                                    />
-                                </div>
-                                {renderCreate(stage)}
-                                {list.map(renderCard)}
-                                {!list.length && creating !== value && (
-                                    <div className="kanban-empty">
-                                        {filtered ? "No matching tickets" : "No tickets"}
+                                        )
+                                            setOver(null);
+                                    }}
+                                    onDrop={(event) => {
+                                        event.preventDefault();
+                                        const id =
+                                            event.dataTransfer.getData("application/x-tm-ticket");
+                                        const ticket = tickets.find((t) => t.id === id);
+                                        setDragging(null);
+                                        setOver(null);
+                                        const target = ticket && targetFor(ticket);
+                                        if (ticket && target && !busy && id === dragging)
+                                            update(ticket, { stageId: target.id });
+                                    }}
+                                >
+                                    <div className="kanban-heading">
+                                        <span
+                                            className="ticket-status-dot"
+                                            style={{ background: color }}
+                                        />
+                                        <strong title={label}>{label}</strong>
+                                        <span className="kanban-count">{list.length}</span>
+                                        {stage.wipLimit !== null && (
+                                            <span
+                                                className={
+                                                    visibleCount > stage.wipLimit
+                                                        ? "kanban-wip over-limit"
+                                                        : "kanban-wip"
+                                                }
+                                                title="Visible tickets / WIP limit"
+                                            >
+                                                {visibleCount}/{stage.wipLimit}
+                                            </span>
+                                        )}
+                                        <Button
+                                            type="text"
+                                            size="small"
+                                            icon={<PlusOutlined />}
+                                            aria-label={`Add ticket in ${label}`}
+                                            disabled={
+                                                !writable ||
+                                                busy ||
+                                                Boolean(
+                                                    workflow?.transitions &&
+                                                    stage.category !== "open",
+                                                )
+                                            }
+                                            title={
+                                                workflow?.transitions && stage.category !== "open"
+                                                    ? "New tickets start in an Open stage"
+                                                    : undefined
+                                            }
+                                            onClick={() => setCreating(value)}
+                                        />
                                     </div>
-                                )}
-                            </section>
-                        );
-                    })}
-                </div>
+                                    {renderCreate(stage)}
+                                    {list.map(renderCard)}
+                                    {!list.length && creating !== value && (
+                                        <div className="kanban-empty">
+                                            {filtered ? "No matching tickets" : "No tickets"}
+                                        </div>
+                                    )}
+                                </section>
+                            );
+                        })}
+                    </div>
+                </>
             ) : (
                 <div className="tasks-list">
-                    {!!tickets.length && (
-                        <div className="tasks-list-heading" aria-hidden="true">
-                            <span>Ticket</span>
-                            <span>Description</span>
-                            <span>Tags</span>
-                            <span>Assignees &amp; details</span>
-                            <span>Status</span>
-                        </div>
-                    )}
                     {creating &&
                         boardStages.filter((s) => stageKey(s) === creating).map(renderCreate)}
-                    {tickets.map(renderCard)}
+                    {!!tickets.length && (
+                        <TicketTable
+                            tickets={tickets}
+                            busy={busy}
+                            members={data.members}
+                            workflows={data.workflows}
+                            showSpace={!workspaceId}
+                            detailPath={detailPath}
+                            selectionFor={selectionFor}
+                            sort={sort}
+                            onSort={(value) => setFilter("sort", value, "newest")}
+                            onUpdate={update}
+                        />
+                    )}
                 </div>
             )}
         </>

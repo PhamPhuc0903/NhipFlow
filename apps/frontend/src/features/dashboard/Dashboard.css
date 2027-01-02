@@ -233,3 +233,47 @@
         justify-content: flex-start;
     }
 }
+
+.dashboard-metric-link {
+    min-width: 0;
+    height: 100%;
+    text-decoration: none;
+    border-radius: var(--tm-card-radius);
+}
+.dashboard-metric-link .dashboard-metric {
+    height: 100%;
+    transition: border-color 120ms;
+}
+.dashboard-metric-link:hover .dashboard-metric {
+    border-color: var(--tm-brand);
+}
+.dashboard-metric-copy {
+    flex: 1;
+    min-width: 0;
+}
+.dashboard-metric-arrow {
+    color: var(--tm-muted);
+    font-size: 14px;
+    flex-shrink: 0;
+}
+.dashboard-metric-link:hover .dashboard-metric-arrow {
+    color: var(--tm-brand);
+}
+.dashboard-progress-link {
+    padding: var(--tm-space-4);
+    color: var(--tm-ink);
+    border-radius: var(--tm-radius);
+    text-decoration: none;
+}
+.dashboard-progress-link:hover {
+    background: var(--tm-fill);
+    color: var(--tm-brand);
+}
+.dashboard-ticket .dashboard-due-today {
+    color: var(--tm-warning);
+}
+@media (max-width: 600px) {
+    .dashboard-metric-arrow {
+        display: none;
+    }
+}
