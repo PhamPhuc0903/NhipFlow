@@ -8,6 +8,7 @@ import {
     FolderOutlined,
     UnorderedListOutlined,
     SettingOutlined,
+    RocketOutlined,
 } from "@ant-design/icons";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -24,11 +25,40 @@ import { useAuth } from "../auth/AuthContext";
 import { useWorkspaces } from "../spaces/WorkspaceContext";
 import { request, ticketApi, ticketError } from "../tickets/TicketApi";
 import { boardStatuses, priorityColors, getPriorityAppearance } from "../tickets/TicketStatuses";
+import { GettingStarted } from "./GettingStarted";
+import {
+    parseSetupPreference,
+    setupStorageKey,
+    showSetupGuide,
+    type SetupPreference,
+} from "./Onboarding";
 import "./Dashboard.css";
 
 export default function DashboardPage() {
     const { account } = useAuth();
-    const { workspaces } = useWorkspaces();
+    return <DashboardContent key={account?.id ?? "guest"} />;
+}
+
+function DashboardContent() {
+    const { account } = useAuth();
+    const { workspaces, error: spacesError } = useWorkspaces();
+    const [setupPreference, setSetupPreference] = useState<SetupPreference>(() => {
+        try {
+            return account
+                ? parseSetupPreference(localStorage.getItem(setupStorageKey(account.id)))
+                : "auto";
+        } catch {
+            return "auto";
+        }
+    });
+    function updateSetupPreference(preference: SetupPreference) {
+        setSetupPreference(preference);
+        try {
+            if (account) localStorage.setItem(setupStorageKey(account.id), preference);
+        } catch {
+            // The guide still works if browser storage is unavailable.
+        }
+    }
     const [tickets, setTickets] = useState<Ticket[] | null>(null);
     const [error, setError] = useState("");
     const [attempt, setAttempt] = useState(0);
@@ -89,6 +119,8 @@ export default function DashboardPage() {
             });
         return () => c.abort();
     }, [attempt, live]);
+    const setupReady = !!account && !!workspaces && !!tickets && !error && !spacesError;
+    const guideVisible = showSetupGuide(setupPreference, setupReady, tickets?.length ?? 0);
     const rows = (tickets ?? []).filter(
         (ticket) => selectedSpace === "all" || ticket.workspaceId === selectedSpace,
     );
@@ -401,6 +433,14 @@ export default function DashboardPage() {
                     </p>
                 </div>
                 <Space wrap className="dashboard-controls">
+                    {setupReady && !guideVisible && (
+                        <Button
+                            icon={<RocketOutlined />}
+                            onClick={() => updateSetupPreference("open")}
+                        >
+                            Setup guide
+                        </Button>
+                    )}
                     <Select
                         aria-label="Dashboard space"
                         value={selectedSpace}
@@ -457,6 +497,16 @@ export default function DashboardPage() {
                             Retry
                         </Button>
                     }
+                />
+            )}
+            {guideVisible && workspaces && tickets && account && (
+                <GettingStarted
+                    spaces={workspaces}
+                    ticketCount={tickets.length}
+                    accountId={account.id}
+                    onKeepOpen={() => updateSetupPreference("open")}
+                    onDismiss={() => updateSetupPreference("dismissed")}
+                    onTicketCreated={() => setAttempt((n) => n + 1)}
                 />
             )}
             {!tickets ? (

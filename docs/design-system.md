@@ -77,3 +77,12 @@ The desktop shell and mobile drawer use the same navigation catalog and preferen
 - The surface remains neutral; only selected destinations, pinned stars and actionable focus use the brand accent. Mobile navigation uses the same hierarchy in a drawer with 44px touch targets.
 
 Run `npm run check:navigation` to verify route grouping, deep-link matching, preference validation and isolation, favorites, and missing Space visibility. The quality job runs this check separately from Docker integration tests, and `node scripts/CheckMigrationWiring.mjs` validates the CI wiring.
+
+## Phase 18 — Onboarding and empty states
+
+Overview offers a dismissible, nonmodal setup guide after the Space and ticket API results load successfully. The two core milestones are based on real accessible Spaces and tickets, not simulated interactions. A user with existing tickets is not prompted automatically; Setup guide in the Overview toolbar reopens the guide. Dismissal and an explicitly opened guide persist per account on the current browser. The guide never blocks navigation, creates demo rows, or grants extra permissions.
+
+- Create an independent Space and a ticket through the existing forms. The ticket form opens the actual ticket after saving.
+- The optional teammate step checks members of one accessible owner/admin Space. It reuses Space membership settings to add a registered account, not an email invitation. Viewers cannot create tickets or manage membership in a read-only Space. Completion of the optional step does not affect core progress.
+- Shared EmptyState presents a plain neutral surface, an actionable next step, and a short contextual explanation. Spaces, Tasks, Pages and Notifications distinguish missing data from search/filter misses and read-only access. Loading and API failures are not first-use empty states.
+- Run `npm run check:onboarding` for setup state and role rules. The quality job runs this with the other frontend checks and the migration wiring check validates its presence.

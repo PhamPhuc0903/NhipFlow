@@ -1,0 +1,47 @@
+.tm-empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--tm-space-8);
+    padding: var(--tm-space-32) var(--tm-space-16);
+    border: 1px solid var(--tm-border);
+    border-radius: var(--tm-card-radius);
+    background: var(--tm-surface);
+    color: var(--tm-ink);
+    text-align: center;
+    min-width: 0;
+}
+.tm-empty-icon {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: var(--tm-card-radius);
+    background: var(--tm-fill);
+    color: var(--tm-muted);
+    font-size: 23px;
+    margin-bottom: var(--tm-space-4);
+}
+.tm-empty-state h2 {
+    font-size: 16px;
+    font-weight: 650;
+    margin: 0;
+}
+.tm-empty-state p {
+    max-width: 46ch;
+    color: var(--tm-muted);
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+.tm-empty-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--tm-space-8);
+    margin-top: var(--tm-space-8);
+}
+@media (max-width: 600px) {
+    .tm-empty-actions .ant-btn {
+        min-height: var(--tm-touch-height);
+    }
+}

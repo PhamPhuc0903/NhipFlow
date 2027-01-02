@@ -7,12 +7,14 @@ import { useWorkspaces } from "./WorkspaceContext";
 
 export function NewSpaceButton({
     label = "New space",
+    type = "default",
     onCreated,
     disabled,
     organizationId,
     organizationName,
 }: {
     label?: string;
+    type?: "default" | "primary";
     disabled?: boolean;
     organizationId?: string;
     organizationName?: string;
@@ -46,6 +48,7 @@ export function NewSpaceButton({
     return (
         <>
             <Button
+                type={type}
                 icon={<PlusOutlined />}
                 aria-label={label}
                 disabled={disabled}
