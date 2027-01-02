@@ -116,7 +116,7 @@ export function TicketComments({
         })),
     ].sort((a, b) => a.time.localeCompare(b.time) || a.id.localeCompare(b.id));
     return (
-        <aside className="detail-comments" aria-label="Comments">
+        <aside id="ticket-comments" className="detail-comments" aria-label="Comments" tabIndex={-1}>
             <header className="detail-comments-header">
                 <strong>Comments</strong>
                 <span className="detail-count">{thread?.comments.length ?? 0}</span>

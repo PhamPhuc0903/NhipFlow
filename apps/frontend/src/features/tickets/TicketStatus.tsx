@@ -7,6 +7,7 @@ import {
 } from "@ticket/shared";
 import { Select } from "antd";
 
+import { stageRequirement } from "../tasks/WorkspaceView";
 import { boardStatuses, getStatusColor } from "./TicketStatuses";
 
 export function StatusDot({ status }: { status: Status }) {
@@ -72,7 +73,11 @@ export function WorkflowTicketStatus({
             onChange={onChange}
             options={workflow.stages.map((stage) => ({
                 value: stage.id,
-                disabled: !!current && !allowsMove(workflow, current.id, stage.id),
+                disabled:
+                    !!current &&
+                    (!allowsMove(workflow, current.id, stage.id) ||
+                        !!stageRequirement(ticket, stage)),
+                title: stageRequirement(ticket, stage),
                 label: (
                     <span className="ticket-status-option">
                         <span

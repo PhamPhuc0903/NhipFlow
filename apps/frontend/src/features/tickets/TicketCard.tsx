@@ -11,6 +11,7 @@ import { Button, Checkbox, Tag, Tooltip } from "antd";
 import type { SpaceWorkflow, Ticket, UpdateTicketInput, WorkspaceMember } from "@ticket/shared";
 import dayjs from "dayjs";
 import { Link } from "react-router-dom";
+import { deadlineState } from "../tasks/WorkspaceView";
 import { AssigneeSelect } from "./AssigneeSelect";
 import { getStatusColor } from "./TicketStatuses";
 import { StatusDot, WorkflowTicketStatus } from "./TicketStatus";
@@ -37,11 +38,8 @@ export function TicketCard({
     onUpdate: (ticket: Ticket, patch: UpdateTicketInput) => void;
     onDrag: (id: string | null) => void;
 }) {
-    const overdue = Boolean(
-        ticket.endDate &&
-        ticket.status !== "completed" &&
-        dayjs(ticket.endDate).isBefore(dayjs(), "day"),
-    );
+    const deadline = deadlineState(ticket, dayjs().format("YYYY-MM-DD"));
+    const overdue = deadline === "overdue";
     return (
         <article
             className={`ticket-card${selection?.checked ? " ticket-selected" : ""}`}
@@ -95,9 +93,14 @@ export function TicketCard({
             {ticket.description && <p className="ticket-description">{ticket.description}</p>}
             {!!ticket.tags.length && (
                 <div className="tm-tag-list">
-                    {ticket.tags.map((t) => (
+                    {ticket.tags.slice(0, 3).map((t) => (
                         <Tag key={t}>{t}</Tag>
                     ))}
+                    {ticket.tags.length > 3 && (
+                        <Tooltip title={ticket.tags.slice(3).join(", ")}>
+                            <Tag>+{ticket.tags.length - 3}</Tag>
+                        </Tooltip>
+                    )}
                 </div>
             )}
             {(ticket.sprintName ||
@@ -156,10 +159,12 @@ export function TicketCard({
                     {ticket.endDate && (
                         <Tooltip title={`Due ${ticket.endDate}${overdue ? " · Overdue" : ""}`}>
                             <span
-                                className={`ticket-muted ticket-due ${overdue ? "overdue" : ""}`}
+                                className={`ticket-muted ticket-due ${deadline}`}
                                 aria-label={`Due ${ticket.endDate}${overdue ? " · Overdue" : ""}`}
                             >
-                                <CalendarOutlined /> {dayjs(ticket.endDate).format("MMM D")}
+                                <CalendarOutlined />{" "}
+                                {overdue ? "Overdue · " : deadline === "today" ? "Today · " : ""}
+                                {dayjs(ticket.endDate).format("MMM D")}
                             </span>
                         </Tooltip>
                     )}

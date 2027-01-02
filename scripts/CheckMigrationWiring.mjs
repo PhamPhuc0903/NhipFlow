@@ -31,6 +31,7 @@ const localTests = new Map([
     ["TestDesignTokens.mjs", "npm run check:design"],
     ["TestNavigationPreferences.mjs", "npm run check:navigation"],
     ["TestOnboarding.mjs", "npm run check:onboarding"],
+    ["TestWorkspaceUX.mjs", "npm run check:workspace-ux"],
 ]);
 const packageScripts = JSON.parse(read("package.json")).scripts;
 assert.equal(
@@ -47,6 +48,11 @@ assert.equal(
     packageScripts["check:onboarding"],
     "node --experimental-strip-types --test scripts/TestOnboarding.mjs",
     "check:onboarding must run setup guide tests",
+);
+assert.equal(
+    packageScripts["check:workspace-ux"],
+    "node --experimental-strip-types --test scripts/TestWorkspaceUX.mjs",
+    "check:workspace-ux must run workspace interaction tests",
 );
 const qualityCommands = [...quality.matchAll(/^[ \t]+run:[ \t]*(.+)$/gm)].map((m) => m[1].trim());
 for (const [name, command] of localTests) {
