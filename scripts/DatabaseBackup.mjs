@@ -4,7 +4,9 @@ import { mkdir, open, readFile, rm } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { dirname, resolve } from "node:path";
+import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
+import { recoveryPlan } from "./RecoveryChecks.mjs";
 
 function docker(args, options = {}) {
     const child = spawn("docker", args, { stdio: ["ignore", "pipe", "inherit"], ...options });
@@ -174,47 +176,53 @@ async function restore(file) {
             child.kill();
             throw error;
         }
-        // A restored clone must never reuse old authentication sessions.
-        await command([
-            "exec",
-            name,
-            "sh",
-            "-ec",
-            execRoot +
-                " noteapp -e " +
-                "'UPDATE user_sessions SET revoked_at=NOW(3) WHERE revoked_at IS NULL; UPDATE auth_tokens SET used_at=NOW(3) WHERE used_at IS NULL; SELECT COUNT(*) AS tickets FROM tickets; SELECT COUNT(*) AS users FROM users; SELECT can_view_ticket(NULL,NULL) AS access_check;'",
-        ]);
-        // Older dumps do not have these tables. Disable external credentials only when present.
-        const check =
-            "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name=";
-        for (const [table, mutation] of [
-            [
-                "tm_api_tokens",
-                "UPDATE tm_api_tokens SET revoked_at=NOW(3) WHERE revoked_at IS NULL",
-            ],
-            ["github_integrations", "UPDATE github_integrations SET enabled=FALSE"],
-        ]) {
-            await command([
-                "exec",
-                name,
-                "sh",
-                "-ec",
-                "count=$(" +
-                    execRoot +
-                    ' noteapp -Nse "' +
-                    check +
-                    "'" +
-                    table +
-                    '\'"); if [ "$count" = 1 ]; then ' +
-                    execRoot +
-                    " noteapp -e '" +
-                    mutation +
-                    "'; fi",
-            ]);
+        // Run only on the disconnected recovery clone. Keep credentials and
+        // pending deliveries inert while retaining business data and enrolled MFA.
+        async function query(sql, collect = false) {
+            const { child, done } = docker(
+                ["exec", "-i", name, "sh", "-ec", execRoot + " noteapp -N -B"],
+                {
+                    stdio: ["pipe", collect ? "pipe" : "inherit", "inherit"],
+                },
+            );
+            const result = collect
+                ? (async () => {
+                      let output = "";
+                      for await (const chunk of child.stdout) output += chunk.toString();
+                      return output.trim().split("\n").filter(Boolean);
+                  })()
+                : Promise.resolve([]);
+            try {
+                const input = pipeline(Readable.from([sql + ";\n"]), child.stdin);
+                const [, rows] = await Promise.all([done, result, input]);
+                return rows;
+            } catch (error) {
+                child.kill();
+                throw error;
+            }
         }
+        const tables = new Set(
+            await query(
+                "SELECT table_name FROM information_schema.tables WHERE table_schema=DATABASE()",
+                true,
+            ),
+        );
+        const features = new Set(
+            tables.has("tm_schema_features")
+                ? await query("SELECT feature FROM tm_schema_features", true)
+                : [],
+        );
+        const { statements, checks, verify } = recoveryPlan(tables, features);
+        await query(checks.join(";\n"));
+        await query(["START TRANSACTION", ...statements, "COMMIT"].join(";\n"));
+        const counts = await query(verify.map(({ sql }) => sql).join(";\n"), true);
+        if (counts.length !== verify.length || counts.some((value) => value !== "0"))
+            throw new Error(
+                "Recovery clone still has active credentials or pending deliveries/jobs",
+            );
         console.log("Verified recovery clone: " + name);
         console.log(
-            "No ports or network are exposed. Event scheduler is off; old sessions, reset tokens and external integrations were disabled.",
+            "No ports or network are exposed. Event scheduler is off; sessions, temporary tokens, pending deliveries, recurring schedules and external connections were disabled in the clone.",
         );
         console.log(
             "Inspect: docker exec -it " +

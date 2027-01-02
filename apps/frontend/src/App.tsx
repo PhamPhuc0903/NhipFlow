@@ -320,10 +320,10 @@ function App() {
                                 <Result
                                     status="404"
                                     title="404"
-                                    subTitle="Trang này không tồn tại."
+                                    subTitle="This page does not exist or is no longer available."
                                     extra={
-                                        <Button type="primary" href="/schedule">
-                                            Quay lại lịch
+                                        <Button type="primary" href="/dashboard">
+                                            Back to overview
                                         </Button>
                                     }
                                 />

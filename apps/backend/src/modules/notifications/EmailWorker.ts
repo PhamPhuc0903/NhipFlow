@@ -1,3 +1,4 @@
+import { startPeriodic, runtime } from "../operations/Runtime";
 import { deliverPortalEmail } from "../portal/PortalEmailWorker";
 import { mailConfigured, sendMail } from "../mail/MailService";
 import pool from "../../../../../lib/database.js";
@@ -77,37 +78,22 @@ export async function enqueuePriorityDueNotifications() {
         ELSE COALESCE(p.due_soon_hours,24) END,NOW(3))`);
 }
 export function startEmailWorker() {
-    let scanning = false;
-    const scan = async () => {
-        if (scanning) return;
-        scanning = true;
-        try {
-            await enqueuePriorityDueNotifications();
-        } catch {
-            console.error("Reminder scan failed");
-        } finally {
-            scanning = false;
-        }
-    };
-    const reminders = setInterval(() => void scan(), 60000);
-    reminders.unref();
-    void scan();
+    startPeriodic("priority-reminders", 60000, async () => {
+        await enqueuePriorityDueNotifications();
+    });
     if (!mailConfigured() || process.env.EMAIL_WORKER_ENABLED === "false") return;
-    let busy = false;
-    const timer = setInterval(async () => {
-        if (busy) return;
-        busy = true;
-        try {
+    startPeriodic(
+        "email-outbox",
+        5000,
+        async () => {
             for (let i = 0; i < 5; i++) {
+                if (runtime.draining) break;
                 const internal = await deliverOneEmail();
+                if (runtime.draining) break;
                 const portal = await deliverPortalEmail();
                 if (!internal && !portal) break;
             }
-        } catch {
-            console.error("Notification email worker could not process outbox");
-        } finally {
-            busy = false;
-        }
-    }, 5000);
-    timer.unref();
+        },
+        false,
+    );
 }

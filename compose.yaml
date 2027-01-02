@@ -114,6 +114,7 @@ services:
             mail:
                 condition: service_started
         init: true
+        stop_grace_period: 25s
         healthcheck:
             test:
                 - CMD
