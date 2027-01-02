@@ -1,0 +1,67 @@
+# NhipFlow Design System — Phase 16
+
+Target release: v1.1.0 (User Experience Update). This phase establishes the shared visual foundation without changing the data model, permissions, workflows, or deployment process.
+
+## Design direction
+
+Adapted from the team's EeasyShopping UI Design Guideline v1.0 (09/10/2026): semantic tokens, one brand across all roles, 60–30–10 visual hierarchy, Light/Dark/System and accessible states. NhipFlow keeps its own blue identity instead of inheriting the ecommerce teal or sale/voucher semantics.
+
+| Visual role  | Target share | Light     | Dark      | Use                                                           |
+| ------------ | ------------ | --------- | --------- | ------------------------------------------------------------- |
+| Canvas       | ~60%         | `#f8fafc` | `#0b1220` | Main workspace, page background, negative space               |
+| Surface      | ~30%         | `#ffffff` | `#172236` | Cards, sidebar, header, forms, panels                         |
+| Brand/accent | Up to ~10%   | `#3457ba` | `#a4b8ff` | Primary CTA, active navigation, selected control, link, focus |
+
+This is a visual hierarchy heuristic, not a fixed pixel quota. A dense data table, dialog, or focused form may legitimately devote more area to surfaces. Never color a large section just to reach 10%. Text, borders, charts and functional statuses are not counted as branding.
+
+## Token architecture
+
+- Single source: `apps/frontend/src/config/designTokens.json`.
+- `config/theme.ts` maps the same palette into Ant Design.
+- `design-tokens.css` is generated from JSON for first paint and custom components.
+- CSS roles include `--tm-canvas`, `--tm-surface`, `--tm-ink`, `--tm-muted`, `--tm-brand`, `--tm-on-brand`, `--tm-accent`, `--tm-focus`, `--tm-border`, and `--tm-control-border`.
+- `theme-colors.css` retains compatibility for older feature styles; new UI must not add color-name or hexadecimal aliases. Migrate feature-specific legacy tokens during the following page-level UX passes.
+- To modify a palette, update both theme entries in JSON, run `node scripts/SyncDesignTokens.mjs`, and run `npm run check:design`. The quality CI job rejects desynchronized CSS and failed contrast assertions.
+
+### Typography and spacing
+
+Inter Variable (SIL OFL 1.1) is self-hosted in the frontend with its license served at `/licenses/Inter-OFL.txt`, 100–900 weights, Latin and Vietnamese glyph coverage. No runtime font CDN request is needed. A system font remains the fallback.
+
+Use 14px for dense productivity UI, 13px metadata, 26px page headings (22px on small screens), and 16px section/card headers. Spacing scale: 4 / 8 / 12 / 16 / 24 / 32px. Shared radius: 8px controls, 12px cards. Standard controls remain 36px for desktop information density; use the 44px large/auth control size for touch-oriented primary actions. Full mobile navigation and density options are later phases.
+
+### Semantic colors
+
+| Role    | Light     | Dark      | Usage                                   |
+| ------- | --------- | --------- | --------------------------------------- |
+| Neutral | `#59677a` | `#a5b3c7` | Open, low priority                      |
+| Info    | `#245d9b` | `#93c5fd` | In progress, normal priority            |
+| Done    | `#0f766e` | `#5eead4` | Work finished, pending final completion |
+| Review  | `#6941b5` | `#c4b5fd` | In review                               |
+| Success | `#16794c` | `#6ee7a5` | Completed, successful operation         |
+| Warning | `#995600` | `#fbbf24` | High priority, attention                |
+| Danger  | `#b42332` | `#fda4af` | Urgent, errors, destructive actions     |
+
+Each role has a matching subtle background. Use text and icons together with color; standard workflow categories and priorities share their palette between board, ticket, report, schedule and timeline. Custom workflow stage colors remain saved and are rendered as configured, with contrast-aware text where they form a filled badge/bar. The workflow editor continues to use actual stored hex values.
+
+## Theme and interaction
+
+System is the default if there is no saved preference. Manual Light or Dark overrides it. The HTML bootstrap applies the preference before React renders; the AppearanceProvider follows system changes and persists choices in local storage. Primary solid controls use white text in Light and dark navy text in Dark. Focus rings use the semantic focus color. Destructive actions must remain distinct from brand actions.
+
+Avoid large tinted hero blocks, excessive shadows, and ornamental gradients. Use named tokens rather than raw colors for the refreshed shell, authentication, dashboard, task cards and customer portal. Data visualization and custom user-defined colors can remain exceptions where their purpose warrants it.
+
+## Acceptance checklist
+
+- Run format, lint, TypeScript, production build, and design token/contrast checks.
+- Test Light, Dark, System, persisted preference after reload, first paint, and keyboard focus.
+- Verify primary buttons (including header Create), navigation selection, error/warning/success information, input boundaries, board cards and portal surfaces.
+- Test desktop and mobile; preserve access to existing functionality and custom workflow colors.
+- Verify Vietnamese glyphs and wrapping before the bilingual release. Automated token-pair tests are not a complete WCAG audit; page-level checks continue through later phases.
+
+## Next phases
+
+17. Navigation grouping, favorites and responsive shell.
+18. Onboarding and empty states.
+19. Dashboard, Kanban, Ticket Detail and data-table interaction polish.
+20. Accessibility, mobile and density settings.
+21. English/Vietnamese internationalization.
+22. UI regression, performance audit and release.

@@ -7,7 +7,7 @@ import {
 } from "@ticket/shared";
 import { Select } from "antd";
 
-import { boardStatuses } from "./TicketStatuses";
+import { boardStatuses, getStatusColor } from "./TicketStatuses";
 
 export function StatusDot({ status }: { status: Status }) {
     const item = boardStatuses.find((s) => s.value === status)!;
@@ -75,7 +75,10 @@ export function WorkflowTicketStatus({
                 disabled: !!current && !allowsMove(workflow, current.id, stage.id),
                 label: (
                     <span className="ticket-status-option">
-                        <span className="ticket-status-dot" style={{ background: stage.color }} />
+                        <span
+                            className="ticket-status-dot"
+                            style={{ background: getStatusColor(stage.category, stage) }}
+                        />
                         {stage.label}
                     </span>
                 ),

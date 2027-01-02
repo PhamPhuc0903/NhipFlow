@@ -11,7 +11,7 @@ function initial(): Appearance {
     } catch {
         /* Browser storage may be unavailable. */
     }
-    return "light";
+    return "system";
 }
 
 export function AppearanceProvider({ children }: { children: ReactNode }) {
