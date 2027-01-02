@@ -68,6 +68,9 @@ jobs:
             - name: Check onboarding and empty states
               run: npm run check:onboarding
 
+            - name: Check workspace interaction rules
+              run: npm run check:workspace-ux
+
             - name: Run ESLint
               run: npm run lint
 

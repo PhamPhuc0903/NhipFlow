@@ -29,6 +29,7 @@ import {
     Space,
     Spin,
     Tag,
+    Tabs,
     Tooltip,
 } from "antd";
 import type {
@@ -53,6 +54,7 @@ import { priorities, getStatusAppearance } from "./TicketStatuses";
 import { DEFAULT_SPACE_WORKFLOW, allowsMove } from "@ticket/shared";
 import { spaceWorkflowApi } from "../spaceWorkflows/SpaceWorkflowApi";
 import { ShareButton } from "../resources/ShareButton";
+import { stageRequirement } from "../tasks/WorkspaceView";
 import { useTicketTabs } from "./TicketTabContext";
 import "../tasks/Tasks.css";
 import "./TicketDetail.css";
@@ -165,7 +167,10 @@ function DateEditor({
 function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceMember[] }) {
     const [current, setCurrent] = useState(ticket);
     const [source, setSource] = useState(ticket);
-    const [commentsOpen, setCommentsOpen] = useState(true);
+    const [commentsOpen, setCommentsOpen] = useState(
+        () => !window.matchMedia("(max-width: 900px)").matches,
+    );
+    const [saved, setSaved] = useState(false);
     const [pending, setPending] = useState(0);
     if (source !== ticket && pending === 0) {
         setSource(ticket);
@@ -182,15 +187,18 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
 
     function save(patch: UpdateTicketInput): Promise<boolean> {
         setError("");
+        setSaved(false);
         setPending((n) => n + 1);
         const task = queue.current.then(async () => {
             try {
                 const saved = await ticketApi.update(current.id, patch);
                 setCurrent(saved);
+                setSaved(true);
                 setRevision((n) => n + 1);
                 return true;
             } catch (err) {
                 setError(ticketError(err));
+                setSaved(false);
                 return false;
             } finally {
                 setPending((n) => n - 1);
@@ -235,6 +243,19 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
         (!workflow || allowsMove(workflow, stage.id, id));
     const next = stages.slice(stageIndex + 1).find((s) => allowed(s.id));
     const complete = stages.find((s) => s.category === "completed" && allowed(s.id));
+    const nextRequirement = next ? stageRequirement(current, next) : undefined;
+    const completeRequirement = complete ? stageRequirement(current, complete) : undefined;
+    const backPath = path.split("/tickets/")[0] + (path.startsWith("/schedule/") ? search : "");
+    function openComments() {
+        setCommentsOpen(true);
+        requestAnimationFrame(() => {
+            const panel = document.getElementById("ticket-comments");
+            if (window.matchMedia("(max-width: 900px)").matches) {
+                panel?.scrollIntoView({ block: "start", behavior: "auto" });
+            }
+            panel?.focus({ preventScroll: true });
+        });
+    }
     const priority = priorities.find((p) => p.value === current.priority)!;
     const disabled = !current.canMove || pending > 0;
     const statusDisabled = disabled || !workflow;
@@ -247,9 +268,17 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
             <div className="detail-main">
                 {holder}
                 <div className="detail-location">
-                    <span>{current.workspaceName}</span>
+                    <Link to={backPath || "/tasks"}>
+                        {path.startsWith("/schedule/")
+                            ? "Schedule"
+                            : path.startsWith("/spaces/")
+                              ? current.workspaceName
+                              : "Tasks"}
+                    </Link>
                     <span aria-hidden="true">/</span>
-                    <span>Ticket details</span>
+                    <span>
+                        {path.startsWith("/spaces/") ? "Ticket details" : current.workspaceName}
+                    </span>
                 </div>
                 <div className="detail-title-row">
                     <InlineTicketField
@@ -269,15 +298,16 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
                                 : save({ title });
                         }}
                     />
-                    {!commentsOpen && (
-                        <Button
-                            icon={<MessageOutlined />}
-                            aria-label="Open comments"
-                            onClick={() => setCommentsOpen(true)}
-                        >
-                            Comments
-                        </Button>
-                    )}
+                    <Button
+                        icon={<MessageOutlined />}
+                        aria-label={commentsOpen ? "Go to comments" : "Open comments"}
+                        aria-expanded={commentsOpen}
+                        aria-controls="ticket-comments"
+                        id="ticket-comments-trigger"
+                        onClick={openComments}
+                    >
+                        Comments
+                    </Button>
                 </div>
                 {current.requestId && (
                     <Alert
@@ -309,45 +339,63 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
                         }
                     />
                 )}
-                <Space wrap className="tm-detail-actions">
-                    <FollowButton key={current.id} ticket={current} />
-                    {current.canDelete && (
-                        <ShareButton kind="tickets" id={current.id} spaceId={current.workspaceId} />
-                    )}
-                    {current.canDelete && (
-                        <Button
-                            danger
-                            icon={<DeleteOutlined />}
-                            disabled={pending > 0}
-                            onClick={() =>
-                                modal.confirm({
-                                    title: "Move ticket to Trash?",
-                                    content:
-                                        current.title +
-                                        " — You can restore this ticket from Data management.",
-                                    okButtonProps: { danger: true },
-                                    okText: "Move to Trash",
-                                    onOk: async () => {
-                                        try {
-                                            await ticketApi.remove(current.id);
-                                            navigate(
-                                                path.split("/tickets/")[0] +
-                                                    (path.startsWith("/schedule/") ? search : ""),
-                                                { replace: true },
-                                            );
-                                        } catch (e) {
-                                            setError(ticketError(e));
-                                        }
-                                    },
-                                })
-                            }
-                        >
-                            Delete ticket
-                        </Button>
-                    )}
-                </Space>
-                <div className="detail-save-state" role="status">
-                    {pending > 0 ? "Saving…" : !current.canMove ? <Tag>Read only</Tag> : null}
+                <div className="detail-actionbar">
+                    <Space wrap className="tm-detail-actions">
+                        <FollowButton key={current.id} ticket={current} />
+                        {current.canDelete && (
+                            <ShareButton
+                                kind="tickets"
+                                id={current.id}
+                                spaceId={current.workspaceId}
+                            />
+                        )}
+                        {current.canDelete && (
+                            <Button
+                                danger
+                                icon={<DeleteOutlined />}
+                                disabled={pending > 0}
+                                onClick={() =>
+                                    modal.confirm({
+                                        title: "Move ticket to Trash?",
+                                        content:
+                                            current.title +
+                                            " — You can restore this ticket from Data management.",
+                                        okButtonProps: { danger: true },
+                                        okText: "Move to Trash",
+                                        onOk: async () => {
+                                            try {
+                                                await ticketApi.remove(current.id);
+                                                navigate(
+                                                    path.split("/tickets/")[0] +
+                                                        (path.startsWith("/schedule/")
+                                                            ? search
+                                                            : ""),
+                                                    { replace: true },
+                                                );
+                                            } catch (e) {
+                                                setError(ticketError(e));
+                                            }
+                                        },
+                                    })
+                                }
+                            >
+                                Delete ticket
+                            </Button>
+                        )}
+                    </Space>
+                    <div className="detail-save-state" role="status">
+                        {pending > 0 ? (
+                            <>
+                                <Spin size="small" /> Saving…
+                            </>
+                        ) : !current.canEdit && !current.canMove ? (
+                            <Tag>Read only</Tag>
+                        ) : saved && !error ? (
+                            <span className="detail-saved">
+                                <CheckOutlined /> Saved
+                            </span>
+                        ) : null}
+                    </div>
                 </div>
                 {error && (
                     <Alert
@@ -358,215 +406,283 @@ function TicketEditor({ ticket, members }: { ticket: Ticket; members: WorkspaceM
                         onClose={() => setError("")}
                     />
                 )}
-                <div className="detail-fields">
-                    <Field label="Status" icon={<ClockCircleOutlined />}>
-                        <div className="detail-status-controls">
-                            <div
-                                className="detail-stage"
-                                style={getStatusAppearance(stage.category, stage)}
-                            >
-                                <Dropdown
-                                    trigger={["click"]}
-                                    disabled={statusDisabled}
-                                    menu={{
-                                        items: stages.map((s) => ({
-                                            key: s.id,
-                                            label: s.label,
-                                            disabled: !allowed(s.id),
-                                        })),
-                                        selectedKeys: [stage.id],
-                                        selectable: true,
-                                        onClick: ({ key }) => void save({ stageId: key }),
-                                    }}
+                <section className="detail-properties" aria-label="Ticket properties">
+                    <h2>Properties</h2>
+                    <div className="detail-fields">
+                        <Field label="Status" icon={<ClockCircleOutlined />}>
+                            <div className="detail-status-controls">
+                                <div
+                                    className="detail-stage"
+                                    style={getStatusAppearance(stage.category, stage)}
                                 >
-                                    <button
-                                        className="detail-stage-label"
-                                        type="button"
+                                    <Dropdown
+                                        trigger={["click"]}
                                         disabled={statusDisabled}
-                                        aria-label="Change status"
-                                        title={stage.label}
+                                        menu={{
+                                            items: stages.map((s) => ({
+                                                key: s.id,
+                                                label: s.label,
+                                                disabled:
+                                                    !allowed(s.id) ||
+                                                    !!stageRequirement(current, s),
+                                            })),
+                                            selectedKeys: [stage.id],
+                                            selectable: true,
+                                            onClick: ({ key }) => void save({ stageId: key }),
+                                        }}
                                     >
-                                        {stage.label.toUpperCase()}
-                                    </button>
-                                </Dropdown>
-                                <Tooltip
-                                    title={
-                                        next ? `Move to next stage: ${next.label}` : "Final stage"
-                                    }
-                                >
-                                    <button
-                                        className="detail-next"
-                                        type="button"
-                                        disabled={statusDisabled || !next}
-                                        aria-label="Move to next stage"
-                                        onClick={() => next && void save({ stageId: next.id })}
+                                        <button
+                                            className="detail-stage-label"
+                                            type="button"
+                                            disabled={statusDisabled}
+                                            aria-label="Change status"
+                                            title={stage.label}
+                                        >
+                                            {stage.label.toUpperCase()}
+                                        </button>
+                                    </Dropdown>
+                                    <Tooltip
+                                        title={
+                                            nextRequirement ??
+                                            (next
+                                                ? `Move to next stage: ${next.label}`
+                                                : "Final stage")
+                                        }
                                     >
-                                        <RightOutlined />
-                                    </button>
+                                        <button
+                                            className="detail-next"
+                                            type="button"
+                                            disabled={statusDisabled || !next || !!nextRequirement}
+                                            aria-label="Move to next stage"
+                                            onClick={() => next && void save({ stageId: next.id })}
+                                        >
+                                            <RightOutlined />
+                                        </button>
+                                    </Tooltip>
+                                </div>
+                                <Tooltip title={completeRequirement ?? "Mark completed"}>
+                                    <Button
+                                        icon={<CheckOutlined />}
+                                        size="small"
+                                        aria-label="Mark completed"
+                                        type={
+                                            current.status === "completed" ? "primary" : "default"
+                                        }
+                                        disabled={
+                                            statusDisabled ||
+                                            current.status === "completed" ||
+                                            !complete ||
+                                            !!completeRequirement
+                                        }
+                                        onClick={() =>
+                                            complete && void save({ stageId: complete.id })
+                                        }
+                                    />
                                 </Tooltip>
                             </div>
-                            <Tooltip title="Mark completed">
-                                <Button
-                                    icon={<CheckOutlined />}
-                                    size="small"
-                                    aria-label="Mark completed"
-                                    type={current.status === "completed" ? "primary" : "default"}
-                                    disabled={
-                                        statusDisabled ||
-                                        current.status === "completed" ||
-                                        !complete
-                                    }
-                                    onClick={() => complete && void save({ stageId: complete.id })}
-                                />
-                            </Tooltip>
-                        </div>
-                    </Field>
-                    <Field label="Assignees" icon={<UserOutlined />}>
-                        <AssigneeSelect
-                            members={selectedMembers}
-                            value={current.assignees}
-                            showSingleName
-                            disabled={!current.canEdit || pending > 0}
-                            onChange={(assignees) => void save({ assignees })}
-                        />
-                    </Field>
-                    <Field label="Estimate" icon={<HourglassOutlined />}>
-                        <InlineTicketField
-                            key={estimateText(current.estimate)}
-                            label="Estimate"
-                            value={estimateText(current.estimate)}
-                            placeholder="Set estimate"
-                            disabled={!current.canEdit}
-                            maxLength={18}
-                            onCommit={(value) => {
-                                try {
-                                    return save({ estimate: parseEstimate(value) });
-                                } catch (err) {
-                                    setError(ticketError(err));
-                                    return Promise.resolve(false);
-                                }
-                            }}
-                        />
-                    </Field>
-                    <Field label="Priority" icon={<FlagOutlined />}>
-                        <Dropdown
-                            trigger={["click"]}
-                            disabled={!current.canEdit || pending > 0}
-                            menu={{
-                                items: priorities.map((p) => ({
-                                    key: p.value,
-                                    label: (
-                                        <span className="detail-priority-item">
-                                            <FlagFilled style={{ color: p.color }} />
-                                            {p.label}
-                                        </span>
-                                    ),
-                                })),
-                                selectable: true,
-                                selectedKeys: [current.priority],
-                                onClick: ({ key }) => void save({ priority: key as Priority }),
-                            }}
-                        >
-                            <Button
-                                type="text"
-                                aria-label="Priority"
+                        </Field>
+                        <Field label="Assignees" icon={<UserOutlined />}>
+                            <AssigneeSelect
+                                members={selectedMembers}
+                                value={current.assignees}
+                                showSingleName
                                 disabled={!current.canEdit || pending > 0}
+                                onChange={(assignees) => void save({ assignees })}
+                            />
+                        </Field>
+                        <Field label="Estimate" icon={<HourglassOutlined />}>
+                            <InlineTicketField
+                                key={estimateText(current.estimate)}
+                                label="Estimate"
+                                value={estimateText(current.estimate)}
+                                placeholder="Set estimate"
+                                disabled={!current.canEdit}
+                                maxLength={18}
+                                onCommit={(value) => {
+                                    try {
+                                        return save({ estimate: parseEstimate(value) });
+                                    } catch (err) {
+                                        setError(ticketError(err));
+                                        return Promise.resolve(false);
+                                    }
+                                }}
+                            />
+                        </Field>
+                        <Field label="Priority" icon={<FlagOutlined />}>
+                            <Dropdown
+                                trigger={["click"]}
+                                disabled={!current.canEdit || pending > 0}
+                                menu={{
+                                    items: priorities.map((p) => ({
+                                        key: p.value,
+                                        label: (
+                                            <span className="detail-priority-item">
+                                                <FlagFilled style={{ color: p.color }} />
+                                                {p.label}
+                                            </span>
+                                        ),
+                                    })),
+                                    selectable: true,
+                                    selectedKeys: [current.priority],
+                                    onClick: ({ key }) => void save({ priority: key as Priority }),
+                                }}
                             >
-                                <FlagFilled style={{ color: priority.color }} />
-                                {priority.label}
-                            </Button>
-                        </Dropdown>
+                                <Button
+                                    type="text"
+                                    aria-label="Priority"
+                                    disabled={!current.canEdit || pending > 0}
+                                >
+                                    <FlagFilled style={{ color: priority.color }} />
+                                    {priority.label}
+                                </Button>
+                            </Dropdown>
+                        </Field>
+                        <Field label="Dates" icon={<CalendarOutlined />}>
+                            <DateEditor
+                                ticket={current}
+                                disabled={!current.canEdit || pending > 0}
+                                onSave={save}
+                            />
+                        </Field>
+                        <Field label="Space" icon={<FolderOutlined />}>
+                            <span className="detail-space-name">{current.workspaceName}</span>
+                        </Field>
+                    </div>
+                    <Field label="Tags" icon={<TagsOutlined />}>
+                        {current.canEdit ? (
+                            <Select
+                                mode="tags"
+                                aria-label="Ticket tags"
+                                placeholder="Add tags"
+                                value={current.tags}
+                                tokenSeparators={[","]}
+                                maxCount={12}
+                                style={{ width: "100%" }}
+                                disabled={pending > 0}
+                                onChange={(tags) => void save({ tags })}
+                            />
+                        ) : (
+                            <div className="tm-tag-list">
+                                {current.tags.map((t) => (
+                                    <Tag key={t}>{t}</Tag>
+                                ))}
+                            </div>
+                        )}
                     </Field>
-                    <Field label="Dates" icon={<CalendarOutlined />}>
-                        <DateEditor
-                            ticket={current}
-                            disabled={!current.canEdit || pending > 0}
-                            onSave={save}
-                        />
-                    </Field>
-                    <Field label="Space" icon={<FolderOutlined />}>
-                        <span className="detail-space-name">{current.workspaceName}</span>
-                    </Field>
-                </div>
-                <Field label="Tags" icon={<TagsOutlined />}>
-                    {current.canEdit ? (
-                        <Select
-                            mode="tags"
-                            aria-label="Ticket tags"
-                            placeholder="Add tags"
-                            value={current.tags}
-                            tokenSeparators={[","]}
-                            maxCount={12}
-                            style={{ width: "100%" }}
-                            disabled={pending > 0}
-                            onChange={(tags) => void save({ tags })}
-                        />
-                    ) : (
-                        <div className="tm-tag-list">
-                            {current.tags.map((t) => (
-                                <Tag key={t}>{t}</Tag>
-                            ))}
-                        </div>
-                    )}
-                </Field>
+                </section>
                 <div className="detail-description">
                     <h2>Description</h2>
                     <InlineTicketField
                         value={current.description ?? ""}
                         label="Description"
-                        placeholder="Description..."
+                        placeholder="Add context, requirements or acceptance criteria…"
                         multiline
                         maxLength={12000}
                         disabled={!current.canEdit}
                         onCommit={(value) => save({ description: value.trim() || null })}
                     />
                 </div>
-                <div>
-                    <Link
-                        to={
-                            "/inventory?" +
-                            new URLSearchParams({
-                                space: current.workspaceId,
-                                relatedType: "ticket",
-                                relatedId: current.id,
-                            })
-                        }
-                    >
-                        Related assets & services
-                    </Link>
-                    <span> · </span>
-                    <Link
-                        to={
-                            "/changes?" +
-                            new URLSearchParams({
-                                space: current.workspaceId,
-                                relatedType: "ticket",
-                                relatedId: current.id,
-                            })
-                        }
-                    >
-                        Related changes
-                    </Link>
-                    <span> · </span>
-                    <Link to={"/knowledge?space=" + current.workspaceId}>Find knowledge</Link>
-                </div>
-                <TicketCustomFields key={"fields-" + current.id} ticket={current} />
-                <TicketAttachments
-                    key={"attachments-" + current.id}
-                    ticketId={current.id}
-                    canEdit={current.canEdit}
+                <Tabs
+                    className="ticket-detail-tabs"
+                    defaultActiveKey="work"
+                    destroyOnHidden={false}
+                    items={[
+                        {
+                            key: "work",
+                            label: "Work",
+                            children: (
+                                <div className="detail-tab-content">
+                                    <TicketTimerPanel
+                                        key={"timer-" + current.id}
+                                        ticket={current}
+                                    />
+                                    <TicketExecutionPanel key={current.id} ticket={current} />
+                                </div>
+                            ),
+                        },
+                        {
+                            key: "fields",
+                            label: "Custom fields",
+                            children: (
+                                <TicketCustomFields key={"fields-" + current.id} ticket={current} />
+                            ),
+                        },
+                        {
+                            key: "files",
+                            label: "Attachments",
+                            children: (
+                                <TicketAttachments
+                                    key={"attachments-" + current.id}
+                                    ticketId={current.id}
+                                    canEdit={current.canEdit}
+                                />
+                            ),
+                        },
+                        {
+                            key: "development",
+                            label: "Development & links",
+                            children: (
+                                <div className="detail-tab-content">
+                                    <GithubTicketPanel
+                                        key={"github-" + current.id}
+                                        ticket={current}
+                                    />{" "}
+                                    <div className="detail-related-links">
+                                        <Link
+                                            to={
+                                                "/inventory?" +
+                                                new URLSearchParams({
+                                                    space: current.workspaceId,
+                                                    relatedType: "ticket",
+                                                    relatedId: current.id,
+                                                })
+                                            }
+                                        >
+                                            Related assets & services
+                                        </Link>
+                                        <Link
+                                            to={
+                                                "/changes?" +
+                                                new URLSearchParams({
+                                                    space: current.workspaceId,
+                                                    relatedType: "ticket",
+                                                    relatedId: current.id,
+                                                })
+                                            }
+                                        >
+                                            Related changes
+                                        </Link>
+                                        <Link to={"/knowledge?space=" + current.workspaceId}>
+                                            Find knowledge
+                                        </Link>
+                                    </div>
+                                </div>
+                            ),
+                        },
+                        {
+                            key: "history",
+                            label: "History",
+                            children: (
+                                <TicketHistoryPanel
+                                    key={"history-" + current.id}
+                                    ticketId={current.id}
+                                />
+                            ),
+                        },
+                    ]}
                 />
-                <GithubTicketPanel key={"github-" + current.id} ticket={current} />
-                <TicketTimerPanel key={"timer-" + current.id} ticket={current} />
-                <TicketExecutionPanel key={current.id} ticket={current} />
-                <TicketHistoryPanel key={"history-" + current.id} ticketId={current.id} />
             </div>
             {commentsOpen && (
                 <TicketComments
                     ticketId={current.id}
                     canComment={current.canComment}
                     revision={revision}
-                    onClose={() => setCommentsOpen(false)}
+                    onClose={() => {
+                        setCommentsOpen(false);
+                        requestAnimationFrame(() =>
+                            document.getElementById("ticket-comments-trigger")?.focus(),
+                        );
+                    }}
                 />
             )}
         </section>

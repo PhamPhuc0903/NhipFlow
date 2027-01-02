@@ -612,3 +612,269 @@
     color: var(--tm-fg-b42318);
     font-weight: 600;
 }
+
+/* Phase 19: common task controls, board navigation and a semantic List view. */
+.tasks-active-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--tm-space-8);
+}
+.task-filter-chip.ant-btn {
+    max-width: 100%;
+    background: var(--tm-accent);
+    border-color: var(--tm-border);
+    color: var(--tm-brand);
+    min-width: 0;
+    height: auto;
+    min-height: 28px;
+    white-space: normal;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+.task-filter-chip .ant-btn-icon {
+    flex-shrink: 0;
+}
+.kanban-view-tools {
+    display: flex;
+    justify-content: flex-end;
+}
+.kanban-view-tools .ant-select {
+    min-width: 155px;
+    max-width: 230px;
+}
+.kanban-board {
+    gap: var(--tm-space-12);
+    grid-template-columns: repeat(var(--kanban-columns, 5), minmax(224px, 1fr));
+    scroll-padding-inline: var(--tm-space-4);
+}
+.kanban-column {
+    background: var(--tm-fill);
+    border-radius: var(--tm-card-radius);
+    border-color: var(--tm-border);
+    gap: var(--tm-space-8);
+    padding: var(--tm-space-12);
+}
+.kanban-column:focus {
+    outline: 2px solid var(--tm-focus);
+    outline-offset: -2px;
+}
+.kanban-column.is-drop-unavailable .kanban-heading {
+    opacity: 0.65;
+}
+.kanban-heading {
+    min-height: 36px;
+    border-bottom: 1px solid var(--tm-border);
+    margin-bottom: var(--tm-space-4);
+    padding-bottom: var(--tm-space-8);
+}
+.kanban-count {
+    background: var(--tm-surface);
+    color: var(--tm-muted);
+    font-variant-numeric: tabular-nums;
+}
+.kanban-empty {
+    border-color: var(--tm-border);
+    color: var(--tm-muted);
+}
+.ticket-card:hover {
+    border-color: var(--tm-control-border);
+    box-shadow: var(--tm-shadow);
+}
+.ticket-card .ant-tag {
+    background-color: var(--tm-fill);
+    border-color: var(--tm-border);
+    color: var(--tm-muted);
+}
+.ticket-card-footer {
+    border-color: var(--tm-border);
+}
+.ticket-description {
+    margin: 0;
+    color: var(--tm-muted);
+}
+.ticket-muted,
+.ticket-space-label {
+    color: var(--tm-muted);
+}
+.ticket-table-container {
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+    border: 1px solid var(--tm-border);
+    border-radius: var(--tm-card-radius);
+    background: var(--tm-surface);
+}
+.ticket-table {
+    border-collapse: collapse;
+    width: 100%;
+    min-width: 900px;
+    table-layout: fixed;
+    color: var(--tm-ink);
+    text-align: left;
+}
+.ticket-table th,
+.ticket-table td {
+    padding: var(--tm-space-12);
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--tm-border);
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.ticket-table thead th {
+    background: var(--tm-fill);
+    font-size: var(--font-size-small);
+    color: var(--tm-muted);
+    font-weight: 600;
+    vertical-align: middle;
+}
+.ticket-table-sort {
+    border: 0;
+    background: transparent;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--tm-space-4);
+    padding: 0;
+    text-align: left;
+}
+.ticket-table-sort:hover,
+.ticket-table-sort[aria-pressed="true"] {
+    color: var(--tm-brand);
+}
+.ticket-table tbody th {
+    font-weight: 400;
+}
+.ticket-table tbody tr:last-child > * {
+    border-bottom: 0;
+}
+.ticket-table tbody tr:hover > * {
+    background: var(--tm-canvas);
+}
+.ticket-table tbody .ticket-table-selected > * {
+    background: var(--tm-accent);
+}
+.ticket-table-check-col {
+    width: 44px;
+}
+.ticket-table-title-col {
+    width: 30%;
+}
+.ticket-table-status-col {
+    width: 18%;
+}
+.ticket-table-assignee-col {
+    width: 16%;
+}
+.ticket-table-priority-col {
+    width: 11%;
+}
+.ticket-table-due-col {
+    width: 13%;
+}
+.ticket-table-work-col {
+    width: 12%;
+}
+.ticket-table .ant-select {
+    width: 100%;
+    min-width: 0;
+}
+.ticket-table .ticket-title {
+    display: block;
+}
+.ticket-table-space,
+.ticket-table-muted {
+    display: block;
+    color: var(--tm-muted);
+    font-size: var(--font-size-small);
+}
+.ticket-table .ticket-description {
+    -webkit-line-clamp: 1;
+    margin-top: var(--tm-space-4);
+}
+.ticket-table-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--tm-space-4);
+    margin-top: var(--tm-space-8);
+}
+.ticket-table-tags .ant-tag {
+    margin: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.ticket-table-status,
+.ticket-table-priority {
+    display: inline-flex;
+    gap: var(--tm-space-4);
+    align-items: center;
+    border-radius: var(--tm-radius);
+    padding: var(--tm-space-4) var(--tm-space-8);
+    font-weight: 550;
+    font-size: var(--font-size-small);
+}
+.ticket-table-priority {
+    text-transform: capitalize;
+}
+.ticket-table-deadline,
+.ticket-table-work {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--tm-space-4);
+    font-size: var(--font-size-small);
+    color: var(--tm-muted);
+}
+.ticket-table-deadline small {
+    width: 100%;
+}
+.ticket-table-deadline.overdue,
+.ticket-table-blocked {
+    color: var(--tm-danger);
+}
+.ticket-table-deadline.today {
+    color: var(--tm-warning);
+}
+.ticket-table-work {
+    flex-direction: column;
+    align-items: flex-start;
+}
+.ticket-table-work > span {
+    max-width: 100%;
+}
+.ticket-table .assignee-trigger {
+    max-width: 100%;
+}
+.ticket-table .detail-assignee-name {
+    max-width: 85px;
+}
+.ticket-table-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+@media (max-width: 767px) {
+    .kanban-board {
+        grid-template-columns: repeat(var(--kanban-columns, 5), 248px);
+        scroll-snap-type: x proximity;
+    }
+    .kanban-column {
+        scroll-snap-align: start;
+    }
+    .kanban-view-tools {
+        justify-content: flex-start;
+    }
+    .ticket-table-container {
+        overscroll-behavior-inline: contain;
+    }
+}
+
+.ticket-due.today {
+    color: var(--tm-warning);
+}

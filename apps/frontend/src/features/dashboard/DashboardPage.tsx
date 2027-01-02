@@ -15,6 +15,7 @@ import { Link } from "react-router-dom";
 import dayjs from "dayjs";
 import {
     defaultDashboardLayout,
+    dueSoon,
     PRIORITIES,
     type DashboardLayout,
     type DashboardWidget,
@@ -32,6 +33,7 @@ import {
     showSetupGuide,
     type SetupPreference,
 } from "./Onboarding";
+import { deadlineState, taskViewPath } from "../tasks/WorkspaceView";
 import "./Dashboard.css";
 
 export default function DashboardPage() {
@@ -94,12 +96,7 @@ function DashboardContent() {
     const selectedSpaces = workspaces?.filter(
         (space) => selectedSpace === "all" || space.id === selectedSpace,
     );
-    const taskPath = (filters: Record<string, string> = {}) =>
-        "/tasks?" +
-        new URLSearchParams({
-            ...filters,
-            ...(selectedSpace === "all" ? {} : { space: selectedSpace }),
-        });
+    const taskPath = (filters: Record<string, string> = {}) => taskViewPath(selectedSpace, filters);
 
     useEffect(() => {
         const c = new AbortController();
@@ -130,7 +127,7 @@ function DashboardContent() {
     const active = rows.filter((t) => t.status !== "completed");
     const overdue = active.filter((t) => t.endDate && t.endDate < today);
     const upcoming = active
-        .filter((t) => t.endDate && t.endDate >= today)
+        .filter((t) => dueSoon(t, today))
         .sort((a, b) => a.endDate!.localeCompare(b.endDate!))
         .slice(0, 6);
     const myOpen = mine
@@ -143,20 +140,29 @@ function DashboardContent() {
             value: rows.length,
             icon: <UnorderedListOutlined />,
             color: "blue",
+            path: taskPath({ view: "list" }),
         },
         {
             label: "In progress",
             value: rows.filter((t) => t.status === "in progress").length,
             icon: <ClockCircleOutlined />,
             color: "info",
+            path: taskPath({ status: "in progress", view: "list" }),
         },
         {
             label: "Completed",
             value: complete.length,
             icon: <CheckCircleOutlined />,
             color: "green",
+            path: taskPath({ status: "completed", view: "list" }),
         },
-        { label: "Overdue", value: overdue.length, icon: <CalendarOutlined />, color: "red" },
+        {
+            label: "Overdue",
+            value: overdue.length,
+            icon: <CalendarOutlined />,
+            color: "red",
+            path: taskPath({ due: "overdue", view: "list" }),
+        },
     ];
     function ticketRows(list: Ticket[], empty: string) {
         return list.length ? (
@@ -167,13 +173,27 @@ function DashboardContent() {
                             <strong>{t.title}</strong>
                             <small>
                                 {t.workspaceName} ·{" "}
-                                {boardStatuses.find((s) => s.value === t.status)?.label}
+                                {t.workflowStage?.label ??
+                                    boardStatuses.find((s) => s.value === t.status)?.label}
                             </small>
                         </span>
                         <span className="dashboard-ticket-right">
                             <Tag style={getPriorityAppearance(t.priority)}>{t.priority}</Tag>
                             {t.endDate && (
-                                <small className={t.endDate < today ? "dashboard-overdue" : ""}>
+                                <small
+                                    className={
+                                        deadlineState(t, today) === "overdue"
+                                            ? "dashboard-overdue"
+                                            : deadlineState(t, today) === "today"
+                                              ? "dashboard-due-today"
+                                              : ""
+                                    }
+                                >
+                                    {deadlineState(t, today) === "overdue"
+                                        ? "Overdue · "
+                                        : deadlineState(t, today) === "today"
+                                          ? "Today · "
+                                          : ""}
                                     {dayjs(t.endDate).format("MMM D")}
                                 </small>
                             )}
@@ -219,7 +239,12 @@ function DashboardContent() {
                             {boardStatuses.map((s) => {
                                 const count = rows.filter((t) => t.status === s.value).length;
                                 return (
-                                    <div key={s.value} className="dashboard-progress-row">
+                                    <Link
+                                        key={s.value}
+                                        className="dashboard-progress-row dashboard-progress-link"
+                                        to={taskPath({ status: s.value, view: "list" })}
+                                        aria-label={`${s.label}: ${count} ${count === 1 ? "ticket" : "tickets"}`}
+                                    >
                                         <span>
                                             <i style={{ background: s.color }} />
                                             {s.label}
@@ -231,7 +256,7 @@ function DashboardContent() {
                                             size="small"
                                         />
                                         <strong>{count}</strong>
-                                    </div>
+                                    </Link>
                                 );
                             })}
                         </Card>
@@ -241,16 +266,14 @@ function DashboardContent() {
                 return (
                     <div key={widget} className="dashboard-widget">
                         <Card
-                            title="Upcoming deadlines"
+                            title="Due in the next 7 days"
                             extra={
-                                <Link
-                                    to={taskPath({ status: "active", sort: "due", view: "list" })}
-                                >
-                                    All deadlines <ArrowRightOutlined />
+                                <Link to={taskPath({ due: "next7", sort: "due", view: "list" })}>
+                                    View deadlines <ArrowRightOutlined />
                                 </Link>
                             }
                         >
-                            {ticketRows(upcoming, "No upcoming deadlines")}
+                            {ticketRows(upcoming, "No deadlines in the next 7 days")}
                         </Card>
                     </div>
                 );
@@ -515,13 +538,26 @@ function DashboardContent() {
                 <>
                     <div className="dashboard-metrics">
                         {metric.map((m) => (
-                            <Card key={m.label} className="dashboard-metric">
-                                <div className={"dashboard-metric-icon " + m.color}>{m.icon}</div>
-                                <div>
-                                    <small>{m.label}</small>
-                                    <strong>{m.value}</strong>
-                                </div>
-                            </Card>
+                            <Link
+                                key={m.label}
+                                to={m.path}
+                                className="dashboard-metric-link"
+                                aria-label={`${m.label}: ${m.value} ${m.value === 1 ? "ticket" : "tickets"}`}
+                            >
+                                <Card className="dashboard-metric">
+                                    <div className={"dashboard-metric-icon " + m.color}>
+                                        {m.icon}
+                                    </div>
+                                    <div className="dashboard-metric-copy">
+                                        <small>{m.label}</small>
+                                        <strong>{m.value}</strong>
+                                    </div>
+                                    <ArrowRightOutlined
+                                        className="dashboard-metric-arrow"
+                                        aria-hidden="true"
+                                    />
+                                </Card>
+                            </Link>
                         ))}
                     </div>
                     <div className="dashboard-grid">
