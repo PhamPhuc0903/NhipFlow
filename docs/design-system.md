@@ -65,3 +65,15 @@ Avoid large tinted hero blocks, excessive shadows, and ornamental gradients. Use
 20. Accessibility, mobile and density settings.
 21. English/Vietnamese internationalization.
 22. UI regression, performance audit and release.
+
+## Phase 17 — Navigation and favorites
+
+The desktop shell and mobile drawer use the same navigation catalog and preferences. All 24 existing destinations remain available in the command palette and are organized into Workspace, Project management, Service management, Collaboration, and Configuration. Workspace and Project management start expanded; other groups can be opened as needed. Common workspace links remain one-click destinations on the collapsed rail, with grouped keyboard-accessible menus for other destinations.
+
+- The Favorites section supports pages and individual Spaces. Star a row to pin it, or star it again to remove it. On desktop the star is shown on hover/focus or when pinned; on touch it is always visible. The collapsed rail exposes existing favorites; expand it to edit favorites.
+- Compact sidebar mode, expanded groups, the Space tree and favorite paths are scoped to the signed-in account in versioned local browser storage. Preferences persist after refresh but are not synchronized between devices. No names, email addresses, or tokens are stored by this preference record.
+- Entering a destination opens its parent group and, for a Space route, the Space tree. A user can close a group again on the same route; a closed active group remains highlighted.
+- Space links are resolved only from the authorized Workspace API result. Existing backend membership and role checks remain authoritative; no new permissions are granted by Favorites. A missing or inaccessible Space is not displayed.
+- The surface remains neutral; only selected destinations, pinned stars and actionable focus use the brand accent. Mobile navigation uses the same hierarchy in a drawer with 44px touch targets.
+
+Run `npm run check:navigation` to verify route grouping, deep-link matching, preference validation and isolation, favorites, and missing Space visibility. The quality job runs this check separately from Docker integration tests, and `node scripts/CheckMigrationWiring.mjs` validates the CI wiring.
