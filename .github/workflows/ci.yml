@@ -65,6 +65,9 @@ jobs:
             - name: Check navigation and preferences
               run: npm run check:navigation
 
+            - name: Check onboarding and empty states
+              run: npm run check:onboarding
+
             - name: Run ESLint
               run: npm run lint
 

@@ -2,6 +2,7 @@ import { CustomFieldFilter, type MatchResult } from "../fields/CustomFieldFilter
 import { useLiveRevision } from "../realtime/LiveStore";
 import {
     AppstoreOutlined,
+    FolderOutlined,
     BarsOutlined,
     PlusOutlined,
     SearchOutlined,
@@ -10,7 +11,7 @@ import {
     CheckSquareOutlined,
     SlidersOutlined,
 } from "@ant-design/icons";
-import { Alert, Button, Empty, Input, Segmented, Select, Spin } from "antd";
+import { Alert, Button, Input, Segmented, Select, Spin } from "antd";
 import type {
     BulkTicketResult,
     CreateTicketInput,
@@ -32,7 +33,7 @@ import dayjs from "dayjs";
 import { SavedViews } from "./SavedViews";
 import { BulkToolbar } from "./BulkToolbar";
 import { useEffect, useState, useRef } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { agileApi } from "../agile/AgileApi";
 import { NewSpaceButton } from "../spaces/NewSpaceButton";
 import { ticketApi, ticketError } from "../tickets/TicketApi";
@@ -40,6 +41,7 @@ import { TicketCard } from "../tickets/TicketCard";
 import { boardStatuses, getStatusColor } from "../tickets/TicketStatuses";
 import { spaceWorkflowApi } from "../spaceWorkflows/SpaceWorkflowApi";
 import { CreateTicketCard } from "./CreateTicketCard";
+import { EmptyState } from "../../components/EmptyState";
 import "./Tasks.css";
 
 type Scope = "all" | "assigned" | "created";
@@ -374,6 +376,16 @@ export function TicketBoard({
                 onCancel={() => setCreating(null)}
             />
         );
+    if (data && !error && !workspaceId && !workspaces.length && !data.tickets.length) {
+        return (
+            <EmptyState
+                icon={<FolderOutlined />}
+                title="Create a Space to start tracking work"
+                description="Organize tickets by project, manage members and track progress in your first Space."
+                actions={<NewSpaceButton type="primary" label="Create a space" />}
+            />
+        );
+    }
     return (
         <>
             <div className="tasks-controls">
@@ -637,12 +649,39 @@ export function TicketBoard({
                     }
                 />
             )}
-            {data && !workspaceId && !workspaces.length && !tickets.length ? (
-                <Empty
-                    className="tasks-empty"
-                    description="Create a space to organize your tickets"
+            {data && !error && workspaces.length > 0 && !tickets.length && !creating && (
+                <EmptyState
+                    icon={filtered ? <SearchOutlined /> : <CheckSquareOutlined />}
+                    title={filtered ? "No tickets match this view" : "No tickets yet"}
+                    description={
+                        filtered
+                            ? "Try clearing filters to see more work."
+                            : writable
+                              ? "Create a ticket to track an actionable piece of work."
+                              : "You can view tickets here once a Space member adds them."
+                    }
+                    actions={
+                        filtered ? (
+                            <Button onClick={clearFilters}>Clear filters</Button>
+                        ) : writable ? (
+                            <Button
+                                type="primary"
+                                icon={<PlusOutlined />}
+                                disabled={busy}
+                                onClick={() => {
+                                    const stage = boardStages.find((s) => s.category === "open");
+                                    if (stage) setCreating(stageKey(stage));
+                                }}
+                            >
+                                Create a ticket
+                            </Button>
+                        ) : (
+                            <Link to="/spaces">View spaces</Link>
+                        )
+                    }
                 />
-            ) : !data ? (
+            )}
+            {!data ? (
                 error ? null : (
                     <Spin className="tasks-loading" />
                 )
@@ -765,11 +804,7 @@ export function TicketBoard({
                     )}
                     {creating &&
                         boardStages.filter((s) => stageKey(s) === creating).map(renderCreate)}
-                    {!tickets.length && !creating ? (
-                        <Empty description="No tickets match this view" />
-                    ) : (
-                        tickets.map(renderCard)
-                    )}
+                    {tickets.map(renderCard)}
                 </div>
             )}
         </>

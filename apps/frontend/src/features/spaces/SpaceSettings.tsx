@@ -26,14 +26,30 @@ const options = [
     { label: "Viewer", value: "viewer" },
     { label: "Admin", value: "admin" },
 ];
-export function SpaceSettings({ space }: { space: TaskWorkspace }) {
+export function SpaceSettings({
+    space,
+    label = "Members",
+    onClose,
+}: {
+    space: TaskWorkspace;
+    label?: string;
+    onClose?: () => void;
+}) {
     const [open, setOpen] = useState(false);
     return (
         <>
-            <Button aria-label="Members" icon={<TeamOutlined />} onClick={() => setOpen(true)}>
-                Members
+            <Button aria-label={label} icon={<TeamOutlined />} onClick={() => setOpen(true)}>
+                {label}
             </Button>
-            {open && <SettingsModal space={space} onClose={() => setOpen(false)} />}
+            {open && (
+                <SettingsModal
+                    space={space}
+                    onClose={() => {
+                        setOpen(false);
+                        onClose?.();
+                    }}
+                />
+            )}
         </>
     );
 }
