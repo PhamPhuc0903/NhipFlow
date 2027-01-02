@@ -1,15 +1,16 @@
 import { FileTextOutlined, PlusOutlined, SearchOutlined } from "@ant-design/icons";
-import { Alert, Button, Card, Empty, Input, Modal, Select, Space, Spin, Tag } from "antd";
+import { Alert, Button, Card, Input, Modal, Select, Space, Spin, Tag } from "antd";
 import type { NotePage } from "@ticket/shared";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useWorkspaces } from "../spaces/WorkspaceContext";
 import { SpaceNavigation } from "../spaces/SpaceNavigation";
 import { ticketError } from "../tickets/TicketApi";
+import { EmptyState } from "../../components/EmptyState";
 import { pageApi } from "./PageApi";
 export default function PagesPage() {
     const { spaceId } = useParams(),
-        { workspaces } = useWorkspaces(),
+        { workspaces, error: spacesError } = useWorkspaces(),
         navigate = useNavigate();
     const workspace = workspaces?.find((s) => s.id === spaceId);
     const [rows, setRows] = useState<NotePage[] | null>(null),
@@ -26,12 +27,22 @@ export default function PagesPage() {
         const c = new AbortController();
         pageApi
             .list(spaceId, c.signal)
-            .then(setRows)
+            .then((data) => {
+                if (!c.signal.aborted) {
+                    setRows(data);
+                    setError("");
+                }
+            })
             .catch((e) => {
                 if (!c.signal.aborted) setError(ticketError(e));
             });
         return () => c.abort();
     }, [spaceId]);
+    function openCreate() {
+        setTitle("");
+        setChosen(writable.length === 1 ? writable[0].id : undefined);
+        setOpen(true);
+    }
     const filtered = rows?.filter((p) =>
         (p.title + " " + p.spaceName).toLowerCase().includes(query.toLowerCase().trim()),
     );
@@ -52,18 +63,38 @@ export default function PagesPage() {
                     icon={<PlusOutlined />}
                     type="primary"
                     disabled={!writable.length}
-                    onClick={() => {
-                        setTitle("");
-                        setChosen(writable.length === 1 ? writable[0].id : undefined);
-                        setOpen(true);
-                    }}
+                    onClick={openCreate}
                 >
                     New page
                 </Button>
             </div>
             {error && <Alert type="error" showIcon title={error} />}
             {!rows && !error && <Spin />}
-            {filtered && !filtered.length && <Empty description="No pages yet" />}
+            {spacesError && <Alert type="error" showIcon title={spacesError} />}
+            {!error && !spacesError && workspaces && filtered && !filtered.length && (
+                <EmptyState
+                    icon={query.trim() ? <SearchOutlined /> : <FileTextOutlined />}
+                    title={query.trim() ? "No matching pages" : "No pages yet"}
+                    description={
+                        query.trim()
+                            ? "Try a different page title or clear your search."
+                            : writable.length
+                              ? "Keep meeting notes, decisions and project documentation in one place."
+                              : "You need write access to a Space to create a note page."
+                    }
+                    actions={
+                        query.trim() ? (
+                            <Button onClick={() => setQuery("")}>Clear search</Button>
+                        ) : writable.length ? (
+                            <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
+                                Create a page
+                            </Button>
+                        ) : (
+                            <Link to="/spaces">Browse spaces</Link>
+                        )
+                    }
+                />
+            )}
             <div className="tm-page-grid">
                 {filtered?.map((p) => (
                     <Link to={"/pages/" + p.id} key={p.id}>

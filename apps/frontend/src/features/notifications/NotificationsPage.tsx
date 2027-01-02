@@ -1,3 +1,5 @@
+import { BellOutlined, CheckCircleOutlined } from "@ant-design/icons";
+import { EmptyState } from "../../components/EmptyState";
 import { Alert, Button, Modal, Spin } from "antd";
 import { NOTIFICATION_FOLDERS, type NotificationItem } from "@ticket/shared";
 import dayjs from "dayjs";
@@ -146,20 +148,21 @@ export default function NotificationsPage() {
                     </div>
                 ))}
                 {current && !error && !current.items.length && (
-                    <div className="notice-empty">
-                        <h2>
-                            {active === "News"
+                    <EmptyState
+                        icon={active === "News" ? <CheckCircleOutlined /> : <BellOutlined />}
+                        title={
+                            active === "News"
                                 ? "You’re all caught up"
-                                : "No " + active.toLowerCase() + " notifications"}
-                        </h2>
-                        <p>
-                            {active === "News"
-                                ? "New notifications will appear here."
+                                : "No " + active.toLowerCase() + " notifications"
+                        }
+                        description={
+                            active === "News"
+                                ? "New notifications about your tickets and workspace will appear here."
                                 : active === "Deleted"
                                   ? "Notifications you delete will appear here."
-                                  : "Notifications you clear will appear here."}
-                        </p>
-                    </div>
+                                  : "Notifications you clear will appear here."
+                        }
+                    />
                 )}
                 {current?.nextCursor && (
                     <Button disabled={busy} onClick={loadMore}>

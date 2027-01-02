@@ -1,0 +1,108 @@
+.setup-guide {
+    padding: var(--tm-space-24);
+    margin-top: var(--tm-space-16);
+    background: var(--tm-surface);
+    border: 1px solid var(--tm-border);
+    border-radius: var(--tm-card-radius);
+    color: var(--tm-ink);
+}
+.setup-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: var(--tm-space-12);
+}
+.setup-heading h2 {
+    font-size: 19px;
+    font-weight: 650;
+    margin: 0 0 var(--tm-space-4);
+}
+.setup-heading p,
+.setup-step p {
+    margin: 0;
+    color: var(--tm-muted);
+    overflow-wrap: anywhere;
+}
+.setup-progress {
+    display: flex;
+    align-items: center;
+    gap: var(--tm-space-16);
+    margin: var(--tm-space-16) 0;
+}
+.setup-progress .ant-progress {
+    flex: 1;
+    max-width: 240px;
+    margin: 0;
+    min-width: 60px;
+}
+.setup-progress > span {
+    font-size: var(--font-size-small);
+    color: var(--tm-muted);
+}
+.setup-steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--tm-border);
+}
+.setup-step {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--tm-space-16);
+    padding: var(--tm-space-16) 0;
+    border-bottom: 1px solid var(--tm-border);
+}
+.setup-step:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+}
+.setup-step-icon {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--tm-radius);
+    color: var(--tm-muted);
+    background: var(--tm-fill);
+    font-size: 19px;
+}
+.setup-step-icon.is-done {
+    color: var(--tm-success);
+    background: var(--tm-success-subtle);
+}
+.setup-step h3 {
+    font-size: var(--font-size-base);
+    font-weight: 650;
+    margin: 0 0 var(--tm-space-4);
+}
+.setup-step small {
+    font-size: var(--font-size-small);
+    color: var(--tm-muted);
+    display: block;
+    margin-top: var(--tm-space-4);
+}
+.setup-step-action a {
+    font-weight: 550;
+    color: var(--tm-brand);
+}
+@media (max-width: 600px) {
+    .setup-guide {
+        padding: var(--tm-space-16);
+    }
+    .setup-step {
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: var(--tm-space-8) var(--tm-space-12);
+    }
+    .setup-step-action {
+        grid-column: 2;
+    }
+    .setup-guide .ant-btn,
+    .setup-step-action a {
+        min-height: var(--tm-touch-height);
+    }
+    .setup-step-action a {
+        display: inline-flex;
+        align-items: center;
+    }
+}

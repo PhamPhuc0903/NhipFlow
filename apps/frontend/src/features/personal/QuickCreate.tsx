@@ -2,7 +2,7 @@ import { Alert, Button, DatePicker, Form, Input, Modal, Select } from "antd";
 import type { CreateTicketInput, Priority, WorkspaceMember } from "@ticket/shared";
 import type { Dayjs } from "dayjs";
 import { useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useWorkspaces } from "../spaces/WorkspaceContext";
 import { ticketApi, ticketError } from "../tickets/TicketApi";
 import { priorities } from "../tickets/TicketStatuses";
@@ -15,14 +15,24 @@ type Draft = {
     assignees?: string[];
     due?: Dayjs;
 };
-export function QuickCreate({ onClose }: { onClose: () => void }) {
+export function QuickCreate({
+    onClose,
+    onCreated,
+    preferredSpaceId,
+}: {
+    onClose: () => void;
+    onCreated?: () => void;
+    preferredSpaceId?: string;
+}) {
     const { workspaces, error: spacesError } = useWorkspaces();
     const { pathname } = useLocation();
     const writable = (workspaces ?? []).filter((s) => s.role !== "viewer");
     const initial =
+        writable.find((s) => s.id === preferredSpaceId)?.id ??
         writable.find(
             (s) => pathname.startsWith("/spaces/" + s.id + "/") || pathname === "/spaces/" + s.id,
-        )?.id ?? writable[0]?.id;
+        )?.id ??
+        writable[0]?.id;
     const [form] = Form.useForm<Draft>();
     const selected = Form.useWatch("workspaceId", form);
     const [members, setMembers] = useState<{ space: string; rows: WorkspaceMember[] }>();
@@ -63,6 +73,7 @@ export function QuickCreate({ onClose }: { onClose: () => void }) {
                 status: "open",
             };
             const ticket = await ticketApi.create(input);
+            onCreated?.();
             onClose();
             navigate("/tasks/tickets/" + ticket.id);
         } catch (e) {
@@ -84,9 +95,19 @@ export function QuickCreate({ onClose }: { onClose: () => void }) {
         >
             {spacesError && <Alert type="error" showIcon title={spacesError} />}
             {!workspaces ? (
-                <Alert type="info" title="Loading Spaces…" />
+                !spacesError && <Alert type="info" title="Loading Spaces…" />
             ) : !writable.length ? (
-                <Alert type="info" title="Join or create a Space with write access first." />
+                !spacesError && (
+                    <Alert
+                        type="info"
+                        title="Join or create a Space with write access first."
+                        action={
+                            <Link to="/spaces" onClick={onClose}>
+                                Go to Spaces
+                            </Link>
+                        }
+                    />
+                )
             ) : (
                 <Form
                     form={form}

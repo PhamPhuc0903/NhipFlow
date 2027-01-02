@@ -32,7 +32,7 @@ export default function TasksPage() {
                     action={<Button onClick={reload}>Retry</Button>}
                 />
             )}
-            {!workspaces ? (
+            {!workspaces || error ? (
                 !error && <Spin className="tasks-loading" />
             ) : unavailable ? (
                 <Result

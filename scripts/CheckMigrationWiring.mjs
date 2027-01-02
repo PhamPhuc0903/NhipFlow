@@ -30,6 +30,7 @@ const localTests = new Map([
     ["TestDeployment.mjs", "node --test scripts/TestDeployment.mjs"],
     ["TestDesignTokens.mjs", "npm run check:design"],
     ["TestNavigationPreferences.mjs", "npm run check:navigation"],
+    ["TestOnboarding.mjs", "npm run check:onboarding"],
 ]);
 const packageScripts = JSON.parse(read("package.json")).scripts;
 assert.equal(
@@ -42,7 +43,11 @@ assert.equal(
     "node --experimental-strip-types --test scripts/TestNavigationPreferences.mjs",
     "check:navigation must run the navigation tests",
 );
-
+assert.equal(
+    packageScripts["check:onboarding"],
+    "node --experimental-strip-types --test scripts/TestOnboarding.mjs",
+    "check:onboarding must run setup guide tests",
+);
 const qualityCommands = [...quality.matchAll(/^[ \t]+run:[ \t]*(.+)$/gm)].map((m) => m[1].trim());
 for (const [name, command] of localTests) {
     assert.ok(scripts.includes(name), name + " missing from scripts directory");

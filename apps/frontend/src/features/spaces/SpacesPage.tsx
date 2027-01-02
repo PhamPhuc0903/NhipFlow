@@ -1,5 +1,5 @@
 import { FolderOutlined, RightOutlined, TeamOutlined, PlusOutlined } from "@ant-design/icons";
-import { Alert, Button, Empty, Input, Modal, Select, Spin, Tag, Typography } from "antd";
+import { Alert, Button, Input, Modal, Select, Spin, Tag, Typography } from "antd";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { NewSpaceButton } from "./NewSpaceButton";
@@ -8,6 +8,7 @@ import { organizationApi, type Organization } from "./OrganizationApi";
 import { OrganizationSettings } from "./OrganizationSettings";
 import { useLiveRevision } from "../realtime/LiveStore";
 import { ticketError } from "../tickets/TicketApi";
+import { EmptyState } from "../../components/EmptyState";
 import "./Spaces.css";
 
 export default function SpacesPage() {
@@ -177,7 +178,35 @@ export default function SpacesPage() {
                     ))}
                 </div>
             ) : (
-                <Empty description="No accessible Spaces in this view" />
+                !error &&
+                !orgError && (
+                    <EmptyState
+                        icon={<FolderOutlined />}
+                        title={
+                            workspaces.length === 0 && canCreate
+                                ? "Create your first Space"
+                                : "No spaces in this view"
+                        }
+                        description={
+                            canCreate
+                                ? "A Space brings related tickets, notes and people together."
+                                : "Ask an organization administrator for access, or switch to another organization."
+                        }
+                        actions={
+                            canCreate ? (
+                                <NewSpaceButton
+                                    type="primary"
+                                    label="Create a space"
+                                    organizationId={organization?.id}
+                                    organizationName={organization?.name}
+                                    onCreated={(space) => navigate("/spaces/" + space.id)}
+                                />
+                            ) : selection !== "all" ? (
+                                <Button onClick={() => setSelection("all")}>Show all spaces</Button>
+                            ) : undefined
+                        }
+                    />
+                )
             )}
             <Modal
                 title="Create an organization"
