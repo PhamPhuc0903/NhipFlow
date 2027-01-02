@@ -2,7 +2,7 @@ import { PageErrorBoundary } from "../../components/PageErrorBoundary";
 import { TimerProvider } from "../../features/personal/TimerProvider";
 import { TimerDialog } from "../../features/personal/TimerControls";
 import { LiveConnection } from "../../features/realtime/LiveConnection";
-import { Drawer, Grid } from "antd";
+import { Drawer } from "antd";
 import { useCallback, useEffect, useState } from "react";
 import { Outlet, useLocation, useMatch } from "react-router-dom";
 import { BreadCrumbs } from "../BreadCrumbs";
@@ -13,12 +13,50 @@ import "./MainLayout.css";
 import { WorkspaceProvider } from "../../features/spaces/WorkspaceProvider";
 import { useAuth } from "../../features/auth/AuthContext";
 import { TicketTabContext } from "../../features/tickets/TicketTabContext";
+import { useMediaQuery } from "../../hooks/useMediaQuery";
+import {
+    defaultNavigationPreferences,
+    navigationStorageKey,
+    parseNavigationPreferences,
+    revealNavigation,
+} from "../../config/NavigationPreferences";
 
 export const MainLayout = () => {
-    const [collapsed, setCollapsed] = useState(false);
     const { account } = useAuth();
+    return <AccountLayout key={account?.id} accountId={account?.id ?? "anonymous"} />;
+};
+
+function AccountLayout({ accountId }: { accountId: string }) {
     const { pathname } = useLocation();
-    const recentKey = "tm-recents-" + account?.id;
+    const preferencesKey = navigationStorageKey(accountId);
+    const [preferences, setPreferences] = useState(() => {
+        try {
+            return revealNavigation(
+                parseNavigationPreferences(localStorage.getItem(preferencesKey)),
+                pathname,
+            );
+        } catch {
+            return revealNavigation(defaultNavigationPreferences(), pathname);
+        }
+    });
+    const [previousPath, setPreviousPath] = useState(pathname);
+    const isMobile = useMediaQuery("(max-width: 767px)");
+    const [drawerOpen, setDrawerOpen] = useState(false);
+    if (previousPath !== pathname) {
+        setPreviousPath(pathname);
+        setPreferences((old) => revealNavigation(old, pathname));
+        setDrawerOpen(false);
+    }
+    if (!isMobile && drawerOpen) setDrawerOpen(false);
+    useEffect(() => {
+        try {
+            localStorage.setItem(preferencesKey, JSON.stringify(preferences));
+        } catch {
+            // Navigation remains usable when browser storage is disabled.
+        }
+    }, [preferencesKey, preferences]);
+
+    const recentKey = "tm-recents-" + accountId;
     const [recents, setRecents] = useState<string[]>(() => {
         try {
             const saved: unknown = JSON.parse(sessionStorage.getItem(recentKey) ?? "[]");
@@ -67,9 +105,6 @@ export const MainLayout = () => {
 
     const [query, setQuery] = useState("");
     const isSchedule = useMatch("/schedule");
-    const screens = Grid.useBreakpoint();
-    const isMobile = screens.md === false;
-    const [drawerOpen, setDrawerOpen] = useState(false);
 
     return (
         <>
@@ -81,8 +116,15 @@ export const MainLayout = () => {
                         <div className="main-layout">
                             {!isMobile && (
                                 <SideBar
-                                    collapsed={collapsed}
-                                    onToggle={() => setCollapsed(!collapsed)}
+                                    collapsed={preferences.collapsed}
+                                    onToggle={() =>
+                                        setPreferences((old) => ({
+                                            ...old,
+                                            collapsed: !old.collapsed,
+                                        }))
+                                    }
+                                    preferences={preferences}
+                                    onPreferencesChange={setPreferences}
                                 />
                             )}
 
@@ -102,11 +144,18 @@ export const MainLayout = () => {
                             <Drawer
                                 title="Workspace"
                                 placement="left"
-                                size={260}
+                                size="min(90vw, 300px)"
                                 open={isMobile && drawerOpen}
                                 onClose={() => setDrawerOpen(false)}
+                                destroyOnHidden
+                                className="navigation-drawer"
+                                styles={{ body: { padding: 0, background: "var(--tm-rail)" } }}
                             >
-                                <NavigationMenu onNavigate={() => setDrawerOpen(false)} />
+                                <NavigationMenu
+                                    preferences={preferences}
+                                    onPreferencesChange={setPreferences}
+                                    onNavigate={() => setDrawerOpen(false)}
+                                />
                             </Drawer>
                         </div>
                     </TicketTabContext.Provider>
@@ -114,4 +163,4 @@ export const MainLayout = () => {
             </WorkspaceProvider>
         </>
     );
-};
+}

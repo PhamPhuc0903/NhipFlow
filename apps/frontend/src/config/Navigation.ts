@@ -1,28 +1,78 @@
-import { NotificationIcon, TaskIcon, SpaceIcon, ScheduleIcon } from "../assets";
+export type NavigationItem = { label: string; href: string };
+export type NavigationGroupId =
+    "workspace" | "projects" | "service" | "collaboration" | "configuration";
+export type NavigationGroup = {
+    id: NavigationGroupId;
+    label: string;
+    items: readonly NavigationItem[];
+};
 
-export const navigation = [
-    { label: "Overview", href: "/dashboard", icon: TaskIcon },
-    { label: "Notifications", href: "/notifications", icon: NotificationIcon },
-    { label: "My Work", href: "/my-work", icon: TaskIcon },
-    { label: "Space chat", href: "/chat", icon: SpaceIcon },
-    { label: "Requests", href: "/requests", icon: TaskIcon },
-    { label: "Service desk", href: "/service-desk", icon: TaskIcon },
-    { label: "Changes & releases", href: "/changes", icon: ScheduleIcon },
-    { label: "Inventory", href: "/inventory", icon: TaskIcon },
-    { label: "Incidents", href: "/incidents", icon: TaskIcon },
-    { label: "Customer portal", href: "/portal", icon: TaskIcon },
-    { label: "Tasks", href: "/tasks", icon: TaskIcon },
-    { label: "Portfolio", href: "/portfolio", icon: SpaceIcon },
-    { label: "Workload", href: "/workload", icon: TaskIcon },
-    { label: "Timeline", href: "/timeline", icon: ScheduleIcon },
-    { label: "Custom Fields", href: "/fields", icon: TaskIcon },
-    { label: "Integrations", href: "/integrations", icon: SpaceIcon },
-    { label: "Workflows", href: "/workflows", icon: TaskIcon },
-    { label: "Reports", href: "/reports", icon: TaskIcon },
-    { label: "Spaces", href: "/spaces", icon: SpaceIcon },
-    { label: "Knowledge base", href: "/knowledge", icon: SpaceIcon },
-    { label: "Pages", href: "/pages", icon: SpaceIcon },
-    { label: "Recents", href: "/recents", icon: ScheduleIcon },
-    { label: "Data management", href: "/data", icon: SpaceIcon },
-    { label: "Schedule", href: "/schedule", icon: ScheduleIcon },
+export const navigationGroups: readonly NavigationGroup[] = [
+    {
+        id: "workspace",
+        label: "Workspace",
+        items: [
+            { label: "Overview", href: "/dashboard" },
+            { label: "My Work", href: "/my-work" },
+            { label: "Notifications", href: "/notifications" },
+            { label: "Schedule", href: "/schedule" },
+        ],
+    },
+    {
+        id: "projects",
+        label: "Project management",
+        items: [
+            { label: "Tasks", href: "/tasks" },
+            { label: "Spaces", href: "/spaces" },
+            { label: "Portfolio", href: "/portfolio" },
+            { label: "Workload", href: "/workload" },
+            { label: "Timeline", href: "/timeline" },
+            { label: "Reports", href: "/reports" },
+        ],
+    },
+    {
+        id: "service",
+        label: "Service management",
+        items: [
+            { label: "Requests", href: "/requests" },
+            { label: "Service desk", href: "/service-desk" },
+            { label: "Incidents", href: "/incidents" },
+            { label: "Changes & releases", href: "/changes" },
+            { label: "Inventory", href: "/inventory" },
+            { label: "Customer portal", href: "/portal" },
+        ],
+    },
+    {
+        id: "collaboration",
+        label: "Collaboration",
+        items: [
+            { label: "Space chat", href: "/chat" },
+            { label: "Pages", href: "/pages" },
+            { label: "Knowledge base", href: "/knowledge" },
+            { label: "Recents", href: "/recents" },
+        ],
+    },
+    {
+        id: "configuration",
+        label: "Configuration",
+        items: [
+            { label: "Custom Fields", href: "/fields" },
+            { label: "Integrations", href: "/integrations" },
+            { label: "Workflows", href: "/workflows" },
+            { label: "Data management", href: "/data" },
+        ],
+    },
 ];
+
+// Shared by breadcrumbs and the command palette, so every page stays discoverable.
+export const navigation = navigationGroups.flatMap((group) => group.items);
+
+export function isNavigationPath(pathname: string, href: string) {
+    return pathname === href || pathname.startsWith(href + "/");
+}
+
+export function getNavigationGroup(pathname: string) {
+    return navigationGroups.find((group) =>
+        group.items.some((item) => isNavigationPath(pathname, item.href)),
+    )?.id;
+}
