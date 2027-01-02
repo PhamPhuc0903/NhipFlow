@@ -14,12 +14,15 @@ import {
     SunOutlined,
     SearchOutlined,
     SettingOutlined,
+    CompressOutlined,
+    ExpandOutlined,
     UserOutlined,
 } from "@ant-design/icons";
 
 import { QuickCreate } from "../../features/personal/QuickCreate";
 import { TimerHeaderButton } from "../../features/personal/TimerControls";
 import { useAppearance } from "../../contexts/AppearanceContext";
+import { resolveShortcut } from "../../config/DisplayPreferences";
 import { useAuth } from "../../features/auth/AuthContext";
 import { errorMessage } from "../../features/auth/AuthApi";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -32,7 +35,7 @@ type HeaderProps = {
 
 export function Header({ avatarUrl, onMenuClick, search }: HeaderProps) {
     const { account, logout } = useAuth();
-    const { dark, setAppearance } = useAppearance();
+    const { dark, setAppearance, density, setDensity, singleKeyShortcuts } = useAppearance();
     const navigate = useNavigate();
     const { pathname } = useLocation();
     const [modal, contextHolder] = Modal.useModal();
@@ -40,66 +43,49 @@ export function Header({ avatarUrl, onMenuClick, search }: HeaderProps) {
 
     const [createOpen, setCreateOpen] = useState(false);
     const [helpOpen, setHelpOpen] = useState(false);
-    const leader = useRef(0);
+    const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+    const leader = useRef<number | null>(null);
     useEffect(() => {
         function shortcut(event: KeyboardEvent) {
-            if (event.defaultPrevented || event.repeat || event.isComposing) return;
-            const key = event.key.toLowerCase();
-            // The command palette was already global, including while focused on search.
-            if ((event.ctrlKey || event.metaKey) && !event.altKey && key === "k") {
-                if (createOpen || helpOpen) return;
-                event.preventDefault();
-                setPaletteOpen((open) => !open);
-                return;
-            }
-            const target = event.target instanceof HTMLElement ? event.target : null;
-            if (
-                target?.closest("input,textarea,select,[contenteditable],[role=combobox]") ||
-                document.querySelector('[role="dialog"][aria-modal="true"]')
-            ) {
-                leader.current = 0;
-                return;
-            }
-            if (event.ctrlKey || event.metaKey || event.altKey) return;
-            if (key === "g") {
-                leader.current = performance.now();
-                return;
-            }
-            if (leader.current && performance.now() - leader.current < 1200) {
-                const path: { [key: string]: string } = {
-                    m: "/my-work",
-                    i: "/notifications",
-                    c: "/chat",
-                    t: "/tasks",
-                };
-                leader.current = 0;
-                if (path[key]) {
-                    event.preventDefault();
-                    navigate(path[key]);
-                    return;
-                }
-            }
-            leader.current = 0;
-            if (key === "c") {
-                event.preventDefault();
-                setCreateOpen(true);
-            }
-            if (event.key === "?") {
-                event.preventDefault();
-                setHelpOpen(true);
-            }
+            const target = event.target instanceof Element ? event.target : null;
+            const result = resolveShortcut(event, {
+                enabled: singleKeyShortcuts,
+                interactive: Boolean(
+                    target?.closest(
+                        "input,textarea,select,button,a,[contenteditable]:not([contenteditable=false]),[role=combobox],[role=menu],[role=menuitem],[role=slider],[role=textbox]",
+                    ),
+                ),
+                dialogOpen:
+                    createOpen ||
+                    helpOpen ||
+                    accountMenuOpen ||
+                    paletteOpen ||
+                    Boolean(document.querySelector('[role="dialog"][aria-modal="true"]')),
+                paletteOpen,
+                leaderAt: leader.current,
+                now: performance.now(),
+            });
+            leader.current = result.leaderAt;
+            if (!result.action) return;
+            event.preventDefault();
+            if (result.action === "search") setPaletteOpen((open) => !open);
+            else if (result.action === "create") setCreateOpen(true);
+            else if (result.action === "help") setHelpOpen(true);
+            else navigate(result.action);
         }
+        leader.current = null;
         window.addEventListener("keydown", shortcut);
         return () => window.removeEventListener("keydown", shortcut);
-    }, [navigate, createOpen, helpOpen]);
+    }, [navigate, createOpen, helpOpen, paletteOpen, accountMenuOpen, singleKeyShortcuts]);
     return (
-        <header className="header">
+        <header className={"header" + (search ? " header--schedule" : "")}>
             {onMenuClick && (
                 <Button
                     className="header__menu"
                     icon={<MenuOutlined />}
                     onClick={onMenuClick}
                     aria-label="Open menu"
+                    aria-haspopup="dialog"
                 />
             )}
             <div className="header__context">
@@ -172,8 +158,19 @@ export function Header({ avatarUrl, onMenuClick, search }: HeaderProps) {
                     </dd>
                 </dl>
                 <p className="personal-muted">
-                    Single-key shortcuts are disabled while typing or when a dialog is open.
+                    {singleKeyShortcuts
+                        ? "Single-key shortcuts are disabled while using controls or when a dialog is open."
+                        : "Single-key shortcuts are off. Workspace search remains available."}
                 </p>
+                <Button
+                    type="link"
+                    onClick={() => {
+                        setHelpOpen(false);
+                        navigate("/profile");
+                    }}
+                >
+                    Manage shortcut preferences
+                </Button>
             </Modal>
             <div className="header__avatar">
                 {search && (
@@ -205,6 +202,8 @@ export function Header({ avatarUrl, onMenuClick, search }: HeaderProps) {
                 <Dropdown
                     trigger={["click"]}
                     placement="bottomRight"
+                    open={accountMenuOpen}
+                    onOpenChange={setAccountMenuOpen}
                     menu={{
                         items: [
                             { key: "admin", label: "Manage Spaces" },
@@ -220,6 +219,19 @@ export function Header({ avatarUrl, onMenuClick, search }: HeaderProps) {
                                 icon: dark ? <SunOutlined /> : <MoonOutlined />,
                             },
                             {
+                                key: "density",
+                                label:
+                                    density === "compact"
+                                        ? "Comfortable density"
+                                        : "Compact density",
+                                icon:
+                                    density === "compact" ? (
+                                        <ExpandOutlined />
+                                    ) : (
+                                        <CompressOutlined />
+                                    ),
+                            },
+                            {
                                 key: "shortcuts",
                                 label: "Keyboard shortcuts",
                                 icon: <QuestionCircleOutlined />,
@@ -227,9 +239,12 @@ export function Header({ avatarUrl, onMenuClick, search }: HeaderProps) {
                             { key: "logout", label: "Log out", icon: <LogoutOutlined /> },
                         ],
                         onClick: ({ key }) => {
+                            setAccountMenuOpen(false);
                             if (key === "admin") navigate("/spaces");
                             if (key === "settings") navigate("/profile");
                             if (key === "appearance") setAppearance(dark ? "light" : "dark");
+                            if (key === "density")
+                                setDensity(density === "compact" ? "comfortable" : "compact");
                             if (key === "shortcuts") setHelpOpen(true);
                             if (key === "logout")
                                 modal.confirm({
@@ -252,6 +267,8 @@ export function Header({ avatarUrl, onMenuClick, search }: HeaderProps) {
                         className="header__avatar-button"
                         type="button"
                         aria-label="Account menu"
+                        aria-haspopup="menu"
+                        aria-expanded={accountMenuOpen}
                         title={account?.fullName}
                     >
                         <Avatar

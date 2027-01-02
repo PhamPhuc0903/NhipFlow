@@ -96,3 +96,13 @@ Tasks uses a semantic, horizontally scrollable List table instead of reusing Kan
 Ticket Detail separates properties and description from Work, Custom fields, Attachments, Development & links, and History tabs. Panels mount on first visit and remain mounted while switching tabs. Saving and confirmed saved feedback use the existing asynchronous update flow. Comments are available via the visible Comments control; on compact screens they open on demand. No database schema, routes or credentials are changed.
 
 The workspace UX test runs via `npm run check:workspace-ux` on Node 22+ with explicit TypeScript stripping, and is registered in quality CI and the migration wiring check.
+
+## Phase 20 — Accessibility, mobile and display density
+
+Account settings now expose Comfortable and Compact density and an independent Single-key shortcuts switch. Preferences persist per browser in the versioned `tm-display-v1` local-storage record; they are not account-synced. Comfortable is the default. The first-paint HTML applies the saved density, and compact Ant Design sizing and workspace spacing only activate at widths of at least 768px with a fine primary pointer. Fonts and contrast tokens stay unchanged.
+
+On small screens, the ticket List renders the same semantic table as stacked cards with visible field labels, sorting, bulk selection, inline status and assignee controls. Desktop retains the table and pins the identifying column during horizontal scroll. The mobile filter toggle hides secondary controls but not the current search or applied filter chips; saved views and custom filters are available by expanding it. Other specialist data tables retain their horizontal scroll areas.
+
+Keyboard users can Tab to the Skip to main content link, navigate directly to the main landmark on path changes without disrupting query-only filters, use status selection instead of dragging cards, and search/close the assignee popup with keyboard focus restored on explicit close. Letter shortcuts can be disabled while Ctrl/Command + K remains enabled; shortcuts ignore interactive controls, open dialogs, IME composition, repetitions and unintended modifiers. The built-in reduced-motion policy remains active.
+
+Run `npm run check:display` (explicit TypeScript stripping on Node 22+) alongside the other quality gates. This phase improves selected workspace controls and mobile layouts; it is not a claim of formal WCAG conformance. Full application-wide accessibility/performance regression continues in Phase 22.

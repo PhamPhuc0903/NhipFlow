@@ -126,7 +126,7 @@ export function TimerHeaderButton() {
         <Tooltip title="Time tracker">
             <Button
                 type="text"
-                aria-label="Open time tracker"
+                aria-label={ctx.timer ? "Open time tracker (timer running)" : "Open time tracker"}
                 className={ctx.timer ? "personal-header-timer is-active" : "personal-header-timer"}
                 icon={<ClockCircleOutlined />}
                 onClick={() => ctx.setOpen(true)}

@@ -9,6 +9,7 @@ import {
     Input,
     Radio,
     Space,
+    Switch,
     Typography,
 } from "antd";
 import { UserOutlined } from "@ant-design/icons";
@@ -20,6 +21,7 @@ import { NotificationPreferencesPanel } from "../personal/NotificationPreference
 import { AccountSecurityPanel } from "./AccountSecurityPanel";
 import { SessionPanel } from "./SessionPanel";
 import { useAppearance, type Appearance } from "../../contexts/AppearanceContext";
+import type { Density } from "../../config/DisplayPreferences";
 import { ProfileStats } from "./ProfileStats";
 import "./Auth.css";
 
@@ -27,7 +29,14 @@ type ProfileForm = Omit<ProfileUpdate, "dob"> & { dob: Dayjs | null };
 
 export default function ProfilePage() {
     const { account, updateProfile, forgetSession } = useAuth();
-    const { appearance, setAppearance } = useAppearance();
+    const {
+        appearance,
+        setAppearance,
+        density,
+        setDensity,
+        singleKeyShortcuts,
+        setSingleKeyShortcuts,
+    } = useAppearance();
     const [sessionRevision, setSessionRevision] = useState(0);
     const [profileBusy, setProfileBusy] = useState(false);
     const [passwordBusy, setPasswordBusy] = useState(false);
@@ -143,6 +152,43 @@ export default function ProfilePage() {
                     ]}
                     onChange={(e) => setAppearance(e.target.value as Appearance)}
                 />
+            </Card>
+            <Card title="Display and accessibility">
+                <div className="profile-display-settings">
+                    <div>
+                        <Typography.Title level={5}>Display density</Typography.Title>
+                        <Typography.Paragraph type="secondary" id="profile-density-help">
+                            Compact fits more rows on desktop. Touch devices keep comfortable
+                            controls.
+                        </Typography.Paragraph>
+                        <Radio.Group
+                            aria-label="Display density"
+                            aria-describedby="profile-density-help"
+                            optionType="button"
+                            value={density}
+                            options={[
+                                { label: "Comfortable", value: "comfortable" },
+                                { label: "Compact", value: "compact" },
+                            ]}
+                            onChange={(e) => setDensity(e.target.value as Density)}
+                        />
+                    </div>
+                    <div className="profile-shortcut-setting">
+                        <div>
+                            <Typography.Title level={5}>Single-key shortcuts</Typography.Title>
+                            <Typography.Text type="secondary" id="profile-shortcut-help">
+                                Turn off letter shortcuts. Ctrl / Command + K always remains
+                                available.
+                            </Typography.Text>
+                        </div>
+                        <Switch
+                            aria-label="Single-key shortcuts"
+                            aria-describedby="profile-shortcut-help"
+                            checked={singleKeyShortcuts}
+                            onChange={setSingleKeyShortcuts}
+                        />
+                    </div>
+                </div>
             </Card>
             <NotificationPreferencesPanel />
             <AccountSecurityPanel
